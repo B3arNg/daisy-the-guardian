@@ -1,0 +1,80 @@
+"""Build public/game/daisy.png from the 3x-upscaled source sprites.
+
+Frames (each CROP_W x CROP_H): 0 idle, 1 blink, 2-5 munch, 6 happy (eyes closed).
+Run: python scripts/build-daisy-sprites.py
+"""
+from PIL import Image
+
+SRC_IDLE = 'public/pixel-assets/daisy_hamster.png'
+SRC_MUNCH = 'Assets/munching_hamster_chesse.gif'
+SCALE = 3
+CROP = (12, 4, 52, 58)  # native-pixel box that holds the hamster in every frame
+CROP_W, CROP_H = CROP[2] - CROP[0], CROP[3] - CROP[1]
+
+
+def native(img):
+    img = img.convert('RGBA')
+    px = img.load()
+    out = Image.new('RGBA', (img.width // SCALE, img.height // SCALE))
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x * SCALE + 1, y * SCALE + 1]
+            # drop the soft ground shadow (semi-transparent); the scene draws its own
+            shadow = abs(r - 214) < 12 and abs(g - 198) < 14 and abs(b - 192) < 12  # opaque GIF shadow
+            out.putpixel((x, y), (r, g, b, 255) if a > 200 and not shadow else (0, 0, 0, 0))
+    return out.crop(CROP)
+
+
+def lum(c):
+    return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+
+
+def eye_boxes(frame):
+    """Find the two eyes: dark opaque pixels in the upper face area."""
+    px = frame.load()
+    pts = [(x, y) for y in range(12, 26) for x in range(4, 30)
+           if px[x, y][3] and lum(px[x, y]) < 60]
+    left = [p for p in pts if p[0] < 16]
+    right = [p for p in pts if p[0] >= 16]
+    box = lambda ps: (min(p[0] for p in ps), min(p[1] for p in ps), max(p[0] for p in ps), max(p[1] for p in ps))
+    return [box(left), box(right)]
+
+
+def close_eyes(frame, happy=False):
+    f = frame.copy()
+    px = f.load()
+    for (x0, y0, x1, y1) in eye_boxes(frame):
+        fur = px[x0, y0 - 2]
+        for y in range(y0 - 1, y1 + 2):
+            for x in range(x0 - 1, x1 + 2):
+                c = px[x, y]
+                if c[3] and (lum(c) < 60 or (c[0] > 200 and c[1] > 200 and c[2] > 200) or abs(c[0]-c[2]) < 25 and lum(c) < 140):
+                    px[x, y] = fur
+        ink = (43, 26, 22, 255)
+        mid = (y0 + y1) // 2 + 1
+        if happy:  # ^ ^
+            cx = (x0 + x1) // 2
+            for dx in range(-2, 3):
+                px[cx + dx, mid - (2 - abs(dx)) // 1 + 1] = ink
+        else:
+            for x in range(x0, x1 + 1):
+                px[x, mid] = ink
+    return f
+
+
+idle = native(Image.open(SRC_IDLE))
+frames = [idle, close_eyes(idle)]
+gif = Image.open(SRC_MUNCH)
+for i in range(gif.n_frames):
+    gif.seek(i)
+    frames.append(native(gif.copy()))
+frames.append(close_eyes(idle, happy=True))
+
+sheet = Image.new('RGBA', (CROP_W * len(frames), CROP_H))
+for i, fr in enumerate(frames):
+    sheet.paste(fr, (i * CROP_W, 0))
+sheet.save('public/game/daisy.png', optimize=True)
+print('frames', len(frames), 'size', CROP_W, CROP_H, 'eyes', eye_boxes(idle))
+
+# portrait for the dialogue box and panels: head and shoulders
+idle.crop((0, 2, CROP_W, 2 + 40)).save('public/game/daisy-face.png', optimize=True)

@@ -1,9 +1,13 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Daisy the Guardian - 16-Bit Emotional Sanctuary',
-  description: 'Your retro 16-bit emotional tracker and mindful companion.',
+  title: 'Nhà Daisy',
+  description: 'Làm một món cho Daisy mỗi khi lòng bạn có chuyện. Cô hamster sẽ cất nó vào kệ hũ.',
+}
+
+export const viewport: Viewport = {
+  themeColor: '#1d1420',
 }
 
 export default function RootLayout({
@@ -12,16 +16,14 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="vi">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
-        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+        {/* Tiny5 and VT323 both ship the Vietnamese subset; the old Press Start 2P did not. */}
+        <link href="https://fonts.googleapis.com/css2?family=Tiny5&family=VT323&display=swap" rel="stylesheet" />
       </head>
-      <body className="bg-canvas text-ink font-sans antialiased">
-        {children}
-      </body>
+      <body className="min-h-dvh antialiased">{children}</body>
     </html>
   )
 }

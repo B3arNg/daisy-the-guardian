@@ -1,8 +1,8 @@
 # Daisy the Guardian
 
-A private emotional-wellness sanctuary in a cozy 16-bit retro style. Craft a mood treat through a three-step emotion wheel, attach a note, and review your history as a filterable archive and a weekly rhythm chart.
+A private mood journal as a small pixel game (Vietnamese UI). In Daisy the hamster's room, making a treat in the kitchen logs how you feel; Daisy eats it, the treat becomes a jar on her shelf (history) and a mark on the wall calendar (week and month).
 
-Stack: Next.js 16 (App Router), React 19, Tailwind CSS v4, Supabase (Postgres, Auth, Realtime). Fonts are Google Fonts `<link>` tags in `src/app/layout.tsx`.
+Stack: Next.js 16 (App Router), React 19, Tailwind CSS v4, Supabase (Postgres, Auth, Realtime). Scenes are drawn on `<canvas>` (`src/game/`). Fonts are Google Fonts `<link>` tags in `src/app/layout.tsx` (Tiny5, VT323). Add `?hour=22` to the URL to preview another time of day.
 
 ## Run
 
