@@ -6,7 +6,7 @@ description: "The app is a small pixel game: a hamster's room at real local time
 
 # Daisy's Room
 
-Replaced the boxed "Pixel Hearth" dashboard on 2026-11-23 (plan: `docs/exec-plans/active/daisy-room-redesign.md`). The old dashboard read as a generic template; the rule now is that every feature lives in the scene or in a window opened from it.
+Replaced the boxed "Pixel Hearth" dashboard on 2026-11-23 (plan: `docs/exec-plans/completed/daisy-room-redesign.md`). The old dashboard read as a generic template; the rule now is that every feature lives in the scene or in a window opened from it.
 
 ## Structure
 

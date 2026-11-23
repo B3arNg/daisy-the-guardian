@@ -4,13 +4,13 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Repo state (2026-11-23)
 
-- `develop` at `0768faf`: username sign-in, Night Hearth fixes, RLS fix migration, README cleanup (all committed, not pushed).
-- Feature branch `feature/daisy-room` in Orca worktree `D:/Code/orca/worktrees/daisy-the-guardian/daisy-room`: the Daisy's Room redesign below.
+- `develop` at the merge of `feature/daisy-room` (Daisy's Room redesign) on top of `0768faf` (username sign-in, Night Hearth fixes, RLS migration). Nothing pushed; `main` and production unchanged.
+- Orca worktree `D:/Code/orca/worktrees/daisy-the-guardian/daisy-room` (branch `feature/daisy-room`) kept for follow-up work.
 - Supabase `tyqvfgvxoiwkwrckzanu` is the only hosted project and holds production data.
 
-## Active: Daisy's Room redesign (direction 1)
+## Daisy's Room redesign (direction 1): merged into develop, awaiting owner review
 
-Owner asked (2026-11-23) to replace the boxed dashboard, which looked simple and AI-made, with a real game scene, "làm hết khả năng". Plan and decisions: `docs/exec-plans/active/daisy-room-redesign.md`. Design rules: `docs/DESIGN.md`.
+Owner asked (2026-11-23) to replace the boxed dashboard, which looked simple and AI-made, with a real game scene, "làm hết khả năng". Plan and decisions: `docs/exec-plans/completed/daisy-room-redesign.md`. Design rules: `docs/DESIGN.md`.
 
 Done on the branch:
 - Signed-out screen: Daisy's house at real time of day, Daisy peeking from the window, sign-in form as a wooden window; Vietnamese auth copy (`src/lib/auth-messages.ts`). Auth logic unchanged.
@@ -20,10 +20,12 @@ Done on the branch:
 - Tests: `test/room-stats.test.mjs` (streak, buckets, filters, labels completeness, auth messages). lint 0 errors, 22/22 tests, build pass.
 - Own browser checks in Orca (Chromium) with a throwaway seeded user: login by username, kitchen flow saved `Surprise/Amazed/Awe` + Vietnamese note (row verified in the DB), new jar sparkle, cheese 12 to 13, eating sequence; night, day, sleep and 390/768 px layouts by screenshot.
 
+- Browser acceptance by Antigravity via Orca (Orca browser, Electron 43 / Chromium 150, isolated profile, 1452/768/390 with mobile emulation at device scale 1): all 10 items passed (sign-in and Vietnamese error, HUD and hotspots, kitchen flow 13 to 14 with jar and shelf entry, shelf filters and chip counts, calendar counts, night/sleep, keyboard focus/trap/return, reduced motion, no horizontal scroll, 0 console errors). Report: worktree `temp-artifact/acceptance-report.md`. One follow-up fix: the greeting used the email prefix before the profile loaded; the room now waits for the username (re-checked).
+- Merged revision re-checked in the canonical checkout: lint 0 errors, 22/22 tests, build pass. Throwaway user deleted (3 logs, 2 users, 2 profiles remain); test browser profiles deleted.
+
 Open:
-- [ ] Browser acceptance by Antigravity (delegated): keyboard, reduced motion, 390/768/1452, shelf filters, calendar counts, sign-up form, console.
-- [ ] Delete the throwaway user `nighttest` after acceptance (`temp-artifact/fixture.mjs down` in the canonical checkout).
-- [ ] Merge `feature/daisy-room` into `develop` after review; push and deploy only with the owner's go-ahead.
+- [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
+- [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
 - [ ] Unused dependencies `recharts` and `lucide-react` can be removed in a later change.
 
 ## Open items carried over
