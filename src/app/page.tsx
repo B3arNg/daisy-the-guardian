@@ -9,7 +9,8 @@ import DaisyHome from '../components/room/DaisyHome';
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const [profileName, setProfileName] = useState<string | null>(null);
+  // the username is loaded before the room opens, so Daisy greets the right name
+  const [profile, setProfile] = useState<{ userId: string; name: string | null } | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -31,15 +32,21 @@ export default function Home() {
       .select('username')
       .eq('user_id', userId)
       .maybeSingle()
-      .then(({ data }) => {
-        if (!cancelled) setProfileName(data?.username ?? null);
-      });
+      .then(
+        ({ data }) => {
+          if (!cancelled) setProfile({ userId, name: data?.username ?? null });
+        },
+        () => {
+          if (!cancelled) setProfile({ userId, name: null });
+        },
+      );
     return () => {
       cancelled = true;
     };
   }, [userId]);
 
-  if (loading) {
+  const profileReady = !session || profile?.userId === session.user.id;
+  if (loading || !profileReady) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4" role="status">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -51,6 +58,6 @@ export default function Home() {
 
   if (!session) return <Auth />;
 
-  const username = profileName || session.user.email?.split('@')[0] || 'bạn';
+  const username = profile?.name || session.user.email?.split('@')[0] || 'bạn';
   return <DaisyHome userId={session.user.id} username={username} />;
 }
