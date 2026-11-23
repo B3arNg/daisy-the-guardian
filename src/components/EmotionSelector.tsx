@@ -270,7 +270,7 @@ export default function EmotionSelector() {
                   You are reflecting on <span className="font-bold text-accent-ink underline">{tertiary}</span> ({core} / {secondary}).
                 </p>
                 <textarea
-                  className="w-full bg-canvas pixel-box pixel-inset p-3 font-vt text-2xl text-ink focus:outline-none placeholder:text-faint"
+                  className="w-full bg-canvas pixel-box pixel-inset p-3 font-vt text-2xl text-ink focus-visible:outline-3 focus-visible:outline-dashed focus-visible:outline-gold focus-visible:outline-offset-2 placeholder:text-faint"
                   rows={3}
                   placeholder="Record your thoughts or what triggered this feeling..."
                   value={note}

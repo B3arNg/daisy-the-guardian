@@ -22,7 +22,7 @@ Design system is **Pixel Hearth** — warm parchment canvas (`#FFFDF0` / `#FDF6E
 | Sprites & Assets | **16-bit Pixel Sprites** | Located in `public/pixel-assets/` with clean alpha transparency |
 | Charts | **Stepped 16-Bit Bar Chart** | Custom responsive pixel rhythm chart with snack markers |
 | Language | **TypeScript 5** | |
-| Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres + Auth + Realtime. No API routes, no server actions |
+| Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres + Auth + Realtime. One API route (`/api/auth/sign-in`, username sign-in); no server actions |
 | Lint | ESLint 9 + `eslint-config-next` 16.2.6 | `npm run lint` runs bare `eslint` |
 | Tests | **none** | No test runner, no CI workflow in-repo |
 | Deploy | Vercel project `daisy-the-guardian` (Hobby team `b3arnqm`) | Live at `https://daisytheguardian.space` and `daisy-the-guardian.vercel.app` |
@@ -75,8 +75,7 @@ policies first** — without them the calls fail silently at the policy layer.
 
 ## 5. Auth & Security
 
-- Supabase Auth: email/password (`signUp`, `signInWithPassword`) and Google OAuth
-  (`signInWithOAuth`).
+- Supabase Auth: sign-in by username or email + password, sign-up with username + email, and Google OAuth. A username (`public.profiles`, created by the `on_auth_user_created` trigger from signup metadata) is resolved to its account by `/api/auth/sign-in` with the server-only service-role key; the browser receives session tokens only and calls `setSession`. Email sign-in stays in the browser. Accounts without a profile (Google, older) sign in by email. Migration: `supabase/migrations/20261117161232_profiles_username.sql`.
 - `src/app/page.tsx` is the gate: `getSession()` on mount plus an `onAuthStateChange`
   subscription; unauthenticated renders `<Auth />`.
 - **Only the anon key exists.** `.env.local` holds `NEXT_PUBLIC_SUPABASE_URL` and
@@ -106,10 +105,7 @@ No test suite exists — `lint` + `build` is the whole gate. Branches: `develop`
 
 ## 8. Known Gaps
 
-- No tests, no in-repo CI workflow.
-- `README.md` is untouched boilerplate and actively misleading (see font drift above).
-- `lint_results.txt` and `design_base64.txt` sit at the repo root as build/scratch residue —
-  they belong in `temp-artifact/`.
+- Only a small username sign-in test (`npm test`); no in-repo CI workflow.
 - No error tracking (no Sentry/PostHog).
 - Roadmap ideas (AI mood insights, streaks, mood triggers, PDF export) live in `docs/references/implementation-summary.md`
   and are unstarted.

@@ -101,7 +101,7 @@ export default function Dashboard({ limit, showFilters = false }: { limit?: numb
                 <button
                   key={t}
                   onClick={() => setTimeframe(t)}
-                  className={`px-3 py-1 font-pixel text-[9px] uppercase transition-all ${
+                  className={`px-3 py-2.5 sm:py-1 font-pixel text-[9px] uppercase transition-all ${
                     timeframe === t 
                       ? 'bg-gold text-on-gold pixel-box'
                       : 'text-muted hover:text-ink'
@@ -116,7 +116,7 @@ export default function Dashboard({ limit, showFilters = false }: { limit?: numb
             <select
               value={selectedEmotion}
               onChange={e => setSelectedEmotion(e.target.value)}
-              className="px-3 py-1.5 bg-surface pixel-box font-pixel text-[9px] text-ink focus:outline-none"
+              className="px-3 py-2.5 sm:py-1.5 bg-surface pixel-box font-pixel text-[9px] text-ink focus-visible:outline-3 focus-visible:outline-dashed focus-visible:outline-gold focus-visible:outline-offset-2"
             >
               <option value="all">★ All Moods</option>
               <option value="Joy">🧀 Joy (Toast)</option>
@@ -208,7 +208,7 @@ export default function Dashboard({ limit, showFilters = false }: { limit?: numb
                     <span>🧀</span>
                     <span>Daisy rewarded: +1 Treat</span>
                   </span>
-                  <span className="opacity-50">#LOG-{log.id.slice(0, 4)}</span>
+                  <span className="text-muted">#LOG-{log.id.slice(0, 4)}</span>
                 </div>
               </div>
             );

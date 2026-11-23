@@ -146,7 +146,7 @@ export default function Auth() {
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   required
-                  className="w-full px-4 py-2.5 bg-canvas pixel-box pixel-inset font-vt text-2xl text-ink focus:outline-none placeholder:text-faint"
+                  className="w-full px-4 py-2.5 bg-canvas pixel-box pixel-inset font-vt text-2xl text-ink focus-visible:outline-3 focus-visible:outline-dashed focus-visible:outline-gold focus-visible:outline-offset-2 placeholder:text-faint"
                 />
               </div>
             ) : (
@@ -169,7 +169,7 @@ export default function Auth() {
                     maxLength={20}
                     pattern="[A-Za-z0-9_.]{3,20}"
                     title={USERNAME_HINT}
-                    className="w-full px-4 py-2.5 bg-canvas pixel-box pixel-inset font-vt text-2xl text-ink focus:outline-none placeholder:text-faint"
+                    className="w-full px-4 py-2.5 bg-canvas pixel-box pixel-inset font-vt text-2xl text-ink focus-visible:outline-3 focus-visible:outline-dashed focus-visible:outline-gold focus-visible:outline-offset-2 placeholder:text-faint"
                   />
                   <p className="mt-1 font-silk text-[9px] text-faint">{USERNAME_HINT}</p>
                 </div>
@@ -185,7 +185,7 @@ export default function Auth() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full px-4 py-2.5 bg-canvas pixel-box pixel-inset font-vt text-2xl text-ink focus:outline-none placeholder:text-faint"
+                    className="w-full px-4 py-2.5 bg-canvas pixel-box pixel-inset font-vt text-2xl text-ink focus-visible:outline-3 focus-visible:outline-dashed focus-visible:outline-gold focus-visible:outline-offset-2 placeholder:text-faint"
                   />
                 </div>
               </>
@@ -201,7 +201,7 @@ export default function Auth() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full px-4 py-2.5 bg-canvas pixel-box pixel-inset font-vt text-2xl text-ink focus:outline-none placeholder:text-faint"
+                className="w-full px-4 py-2.5 bg-canvas pixel-box pixel-inset font-vt text-2xl text-ink focus-visible:outline-3 focus-visible:outline-dashed focus-visible:outline-gold focus-visible:outline-offset-2 placeholder:text-faint"
               />
             </div>
 
