@@ -23,6 +23,8 @@ Done on the branch:
 - Browser acceptance by Antigravity via Orca (Orca browser, Electron 43 / Chromium 150, isolated profile, 1452/768/390 with mobile emulation at device scale 1): all 10 items passed (sign-in and Vietnamese error, HUD and hotspots, kitchen flow 13 to 14 with jar and shelf entry, shelf filters and chip counts, calendar counts, night/sleep, keyboard focus/trap/return, reduced motion, no horizontal scroll, 0 console errors). Report: worktree `temp-artifact/acceptance-report.md`. One follow-up fix: the greeting used the email prefix before the profile loaded; the room now waits for the username (re-checked).
 - Merged revision re-checked in the canonical checkout: lint 0 errors, 22/22 tests, build pass. Throwaway user deleted (3 logs, 2 users, 2 profiles remain); test browser profiles deleted.
 
+- 2026-11-24, owner said the art still looked like MS Paint: room and house redrawn with shaded pixel art (hue-shifted ramps in `src/game/palette.ts`, coloured outlines, bevels, contact shadows, anti-aliased curves, texture). Checked by screenshots at day, dawn, night, 390 and 768 px with a throwaway user (deleted); lint, 22/22 tests, build pass. Drawing only; behaviour unchanged, so the earlier acceptance still applies. Merged into `develop`.
+
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
 - [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
