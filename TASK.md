@@ -25,6 +25,8 @@ Done on the branch:
 
 - 2026-11-24, owner said the art still looked like MS Paint: room and house redrawn with shaded pixel art (hue-shifted ramps in `src/game/palette.ts`, coloured outlines, bevels, contact shadows, anti-aliased curves, texture). Checked by screenshots at day, dawn, night, 390 and 768 px with a throwaway user (deleted); lint, 22/22 tests, build pass. Drawing only; behaviour unchanged, so the earlier acceptance still applies. Merged into `develop`.
 
+- 2026-11-24, Aseprite pipeline: static art now lives in `art/room.aseprite` and `art/outside.aseprite` (layered); `npm run art` exports to `public/game` (needs `ASEPRITE`, e.g. `D:/Utilities/Aseprite/Aseprite.v1.3.14.2/Aseprite.exe`). Export verified pixel-identical to the code-drawn art, then the fridge and the basket bed were redrawn (before/after in the worktree `temp-artifact/before-after-room.png`). Sleep overlay re-checked. Palette reduction via indexed mode rejected (breaks translucent shadows).
+
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
 - [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
