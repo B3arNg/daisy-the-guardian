@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_H, ROOM_W, WHEEL, drawBedFront, drawBowl, drawWheel, drawWheelFront, drawLighting, drawMarker, drawParticles, drawStatic, drawWindow,
+  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, WHEEL, drawBowl, drawWheel, drawWheelFront, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawWindowSky,
   type HotspotId, type Particle,
 } from '../../game/room';
 import { Daisy, DAISY_H, DAISY_W } from '../../game/daisy';
@@ -149,6 +149,12 @@ export default function RoomScene({
     if (!ctx || !b || !l) return;
     const img = new Image();
     img.src = '/game/daisy.png';
+    // room art exported from art/room.aseprite
+    const base = new Image();
+    base.src = ROOM_ART.base;
+    const bedFront = new Image();
+    bedFront.src = ROOM_ART.bedFront;
+    const ready = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0;
 
     let raf = 0;
     let last = performance.now();
@@ -168,7 +174,7 @@ export default function RoomScene({
 
       const key = `${now.getHours()}:${now.getMinutes()}|${part}|${lg.length}|${lg.slice(0, 12).map(x => x.id).join(',')}|${wk.map(x => x.dominant).join(',')}`;
       if (key !== staticKey) {
-        drawStatic(l, { now, logs: lg, week: wk });
+        drawLiveDecor(l, { now, logs: lg, week: wk });
         staticKey = key;
       }
 
@@ -192,8 +198,10 @@ export default function RoomScene({
       });
 
       // compose
+      b.clearRect(0, 0, ROOM_W, ROOM_H);
+      drawWindowSky(b, part, rm ? 0 : t);
+      if (ready(base)) b.drawImage(base, 0, 0);
       b.drawImage(layer, 0, 0);
-      drawWindow(b, part, rm ? 0 : t);
 
       const drawDaisy = () => {
         const x = Math.round(d.x - DAISY_W / 2);
@@ -217,7 +225,7 @@ export default function RoomScene({
         { y: BOWL.y, draw: () => drawBowl(b, bowl.current.treat, bite) },
         { y: WHEEL.y + WHEEL.r + 6, draw: () => drawWheel(b, d.wheelAngle) },
       ];
-      if (d.mode === 'sleep') layers.push({ y: 999, draw: () => { drawDaisy(); drawBedFront(b); } });
+      if (d.mode === 'sleep') layers.push({ y: 999, draw: () => { drawDaisy(); if (ready(bedFront)) b.drawImage(bedFront, 0, 0); } });
       else if (d.inWheel) layers.push({ y: WHEEL.y + WHEEL.r + 7, draw: () => { drawDaisy(); drawWheelFront(b); } });
       else layers.push({ y: d.y, draw: drawDaisy });
       layers.sort((p, q) => p.y - q.y).forEach(x => x.draw());
