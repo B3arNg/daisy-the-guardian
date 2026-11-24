@@ -28,5 +28,8 @@ Replaced the boxed "Pixel Hearth" dashboard on 2026-11-23 (plan: `docs/exec-plan
 ## Assets
 
 - `public/game/daisy.png`: 40x54 frames (idle, blink, munch x4, happy), built from the 3x-upscaled source sprites by `scripts/build-daisy-sprites.py`. `public/game/daisy-face.png`: portrait.
-- `public/pixel-assets/*.png`: food sprites used large in windows (one per core emotion). Room props and the small treats are drawn in code (`src/game/sprites.ts`).
+- `art/room.aseprite`, `art/outside.aseprite`: the static scene art, one layer per area (wall, floor, kitchen, window, decor, bed; far, ground, house, garden). They are the source of truth: edit them in Aseprite, then run `npm run art` (set `ASEPRITE` to the executable, e.g. `D:/Utilities/Aseprite/Aseprite.v1.3.14.2/Aseprite.exe`) to export `public/game/room.png`, `outside.png` and every `*-front` layer as its own PNG (drawn over Daisy). Keep window glass and the sky transparent; the code draws the sky behind them. Commit the exported PNGs so builds do not need Aseprite.
+- Code draws only what changes: sky, clock hands, calendar date and week, jars, wheel, bowl, Daisy, particles, lighting (`src/game/room.ts`, `src/game/outside.ts`).
+- Palette reduction with Aseprite's indexed mode was tried and rejected: it breaks the semi-transparent contact shadows on the layers.
+- `public/pixel-assets/*.png`: food sprites used large in windows (one per core emotion).
 - `?hour=0..23` on the URL previews another time of day without changing the clock.
