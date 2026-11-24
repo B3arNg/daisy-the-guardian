@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from 'react';
-import { HOUSE_FOCUS_X, OUT_H, OUT_W, SKY_EXTRA, drawOutsideDynamic, drawOutsideStatic, drawSkyExtension } from '../game/outside';
+import { HOUSE_FOCUS_X, OUTSIDE_ART, OUT_H, OUT_W, SKY_EXTRA, drawOutsideDynamic, drawOutsideSky, drawSkyExtension } from '../game/outside';
 
 const TALL = OUT_H + SKY_EXTRA;
 import { dayPart } from '../game/stats';
@@ -27,6 +27,8 @@ export default function OutsideScene({ hourOverride = null }: { hourOverride?: n
     if (!b || !l) return;
     const img = new Image();
     img.src = '/game/daisy.png';
+    const art = new Image();
+    art.src = OUTSIDE_ART;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let view = { k: 1, sx: 0, sy: 0, w: OUT_W, h: OUT_H };
@@ -63,13 +65,16 @@ export default function OutsideScene({ hourOverride = null }: { hourOverride?: n
       const now = new Date();
       if (hourOverride !== null) now.setHours(hourOverride);
       const p = dayPart(now);
-      if (p !== part) {
+      const key = `${p}|${art.complete && art.naturalWidth > 0}`;
+      if (key !== part) {
+        l.clearRect(0, 0, OUT_W, TALL);
         drawSkyExtension(l, p);
         l.save();
         l.translate(0, SKY_EXTRA);
-        drawOutsideStatic(l, p);
+        drawOutsideSky(l, p);
+        if (art.complete && art.naturalWidth > 0) l.drawImage(art, 0, 0);
         l.restore();
-        part = p;
+        part = key;
       }
       if (t > nextBlink) {
         blinkUntil = t + 150;

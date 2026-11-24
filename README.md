@@ -12,6 +12,7 @@ npm run dev     # http://localhost:3000
 npm run lint
 npm test
 npm run build
+npm run art     # re-export art/*.aseprite to public/game (needs Aseprite; set ASEPRITE)
 ```
 
 Create `.env.local` (Git-ignored) with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY` (used only by `/api/auth/sign-in` for username sign-in). Never commit or expose these values.

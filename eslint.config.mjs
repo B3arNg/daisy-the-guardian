@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // scratch files and one-off generators
+    "temp-artifact/**",
   ]),
 ]);
 
