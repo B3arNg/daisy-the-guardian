@@ -127,3 +127,106 @@ export function hash(x: number, y: number, seed = 0) {
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** Ordered-dither threshold in [0, 1) for pixel (x, y). */
 export const bayer = (x: number, y: number) => (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+
+/**
+ * Bevelled block lit from the top-left: outline, base fill, one highlight row and column,
+ * one shadow row and column. `round` trims the outline corners for a softer silhouette.
+ */
+export function bevel(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  ramp: readonly string[],
+  base: number,
+  opts: { outline?: string | false; round?: boolean; hi?: number; lo?: number } = {},
+) {
+  const o = opts.outline === undefined ? ramp[0] : opts.outline;
+  const hi = ramp[Math.min(ramp.length - 1, base + (opts.hi ?? 1))];
+  const lo = ramp[Math.max(0, base - (opts.lo ?? 1))];
+  if (o) rect(ctx, x, y, w, h, o);
+  const ix = o ? x + 1 : x, iy = o ? y + 1 : y, iw = o ? w - 2 : w, ih = o ? h - 2 : h;
+  rect(ctx, ix, iy, iw, ih, ramp[base]);
+  hline(ctx, ix, iy, iw, hi);
+  vline(ctx, ix, iy, ih, hi);
+  hline(ctx, ix, iy + ih - 1, iw, lo);
+  vline(ctx, ix + iw - 1, iy, ih, lo);
+  if (o && opts.round) {
+    ctx.clearRect(x, y, 1, 1);
+    ctx.clearRect(x + w - 1, y, 1, 1);
+    ctx.clearRect(x, y + h - 1, 1, 1);
+    ctx.clearRect(x + w - 1, y + h - 1, 1, 1);
+  }
+}
+
+/**
+ * Filled ellipse with a one-pixel anti-aliased rim: pixels the edge only partly covers get
+ * `edge` (a tone between the fill and the background) instead of a hard stair-step.
+ */
+export function aaEllipse(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, fill: string, edge?: string) {
+  const x0 = Math.floor(cx - rx - 1), x1 = Math.ceil(cx + rx + 1);
+  const y0 = Math.floor(cy - ry - 1), y1 = Math.ceil(cy + ry + 1);
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const dx = (x + 0.5 - cx) / (rx + 0.5), dy = (y + 0.5 - cy) / (ry + 0.5);
+      const d = Math.sqrt(dx * dx + dy * dy);
+      const soft = 1 / Math.max(2, Math.min(rx, ry));
+      if (d <= 1 - soft * 0.5) {
+        ctx.fillStyle = fill;
+        ctx.fillRect(x, y, 1, 1);
+      } else if (edge && d <= 1 + soft * 0.4) {
+        ctx.fillStyle = edge;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+}
+
+/** Circle band between radii r0 and r1, coloured by angle: lit top-left, shaded bottom-right. */
+export function shadedRing(
+  ctx: Ctx, cx: number, cy: number, r0: number, r1: number, light: string, mid: string, dark: string,
+) {
+  for (let y = -r1 - 1; y <= r1 + 1; y++) {
+    for (let x = -r1 - 1; x <= r1 + 1; x++) {
+      const d = Math.hypot(x + 0.5 - 0.5, y + 0.5 - 0.5);
+      if (d < r0 - 0.5 || d > r1 + 0.5) continue;
+      const lit = (-x - y) / (Math.SQRT2 * Math.max(1, d)); // 1 at top-left, -1 at bottom-right
+      ctx.fillStyle = lit > 0.45 ? light : lit < -0.35 ? dark : mid;
+      ctx.fillRect(cx + x, cy + y, 1, 1);
+    }
+  }
+}
+
+/** Sprinkle 1-2 px specks of the given colours over a rectangle (wood grain, speckles, grass). */
+export function speckle(
+  ctx: Ctx, x: number, y: number, w: number, h: number, colors: readonly string[], density: number, seed = 0, len = 1,
+) {
+  const n = Math.round(w * h * density);
+  for (let i = 0; i < n; i++) {
+    const px = x + Math.floor(hash(i, seed, 101) * w);
+    const py = y + Math.floor(hash(i, seed, 202) * h);
+    ctx.fillStyle = colors[Math.floor(hash(i, seed, 303) * colors.length)];
+    ctx.fillRect(px, py, Math.min(len, x + w - px), 1);
+  }
+}
+
+/** Translucent shadow (contact shadows on floor and wall); the result stays a flat colour. */
+export function shade(ctx: Ctx, x: number, y: number, w: number, h: number, alpha = 0.25, tint = '30,12,24') {
+  ctx.fillStyle = `rgba(${tint},${alpha})`;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+/** Soft oval contact shadow under an object standing on the floor. */
+export function floorShadow(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, alpha = 0.28) {
+  for (let dy = -ry; dy <= ry; dy++) {
+    const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry + 0.25))));
+    ctx.fillStyle = `rgba(30,12,24,${alpha})`;
+    ctx.fillRect(Math.round(cx - half), Math.round(cy + dy), half * 2 + 1, 1);
+    if (half > 2) {
+      ctx.fillStyle = `rgba(30,12,24,${alpha * 0.5})`;
+      ctx.fillRect(Math.round(cx - half - 2), Math.round(cy + dy), 2, 1);
+      ctx.fillRect(Math.round(cx + half + 1), Math.round(cy + dy), 2, 1);
+    }
+  }
+}
