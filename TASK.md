@@ -33,6 +33,8 @@ Done on the branch:
 
 - Room lamp at 75cd77a: click or keyboard toggles a warm 100-pixel radial light centred in the shade. Follows dusk/night until manually toggled for the current visit. Codex checked integrated RoomScene in Orca Chromium 150.0.7871.250 with local fixture props: click off, Enter on, sampled pixels at distances 0/24/52/84/108, unchanged beyond the radius. Localhost served the updated bundle. Build and 22 tests passed; lint had two existing warnings.
 
+- Wheel fit at 86598b5: larger recessed drum, unchanged Daisy sprite size, moving inner treads and foreground lip. Codex reproduced the old overlap, visually checked the integrated running pose in Orca Chromium 150.0.7871.250 with deterministic local fixture timing, and confirmed petting exits exercise. Localhost serves the candidate; build and 22 tests pass, lint has two existing warnings.
+
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
 - [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
