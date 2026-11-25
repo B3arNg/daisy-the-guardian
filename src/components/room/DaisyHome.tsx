@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { supabase } from '../../utils/supabase';
 import { useEmotionLogs, type NewLog } from '../../hooks/useEmotionLogs';
-import { lastNDays, streak } from '../../game/stats';
+import { dayPart, lastNDays, streak } from '../../game/stats';
 import type { HotspotId } from '../../game/room';
 import type { CoreEmotion } from '../../game/emotionMeta';
 import { IDLE_LINES, OBJECT_LABEL, PET_LINES, SLEEP_LINES, afterTreat, greeting, nudge, pickLine } from '../../game/copy';
@@ -138,6 +138,7 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
 
       <main className="flex min-h-0 flex-1 flex-col items-center gap-4 px-3 pb-3 sm:px-5">
         <RoomScene
+          autoLampOn={['dusk', 'night'].includes(dayPart(now))}
           logs={logs}
           week={week}
           reduced={reduced}

@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawWheelTread, drawWindowSky,
-  type HotspotId, type Particle,
+  type HotspotId, type RoomObject, type Particle,
 } from '../../game/room';
 import { Daisy, DAISY_H, DAISY_W } from '../../game/daisy';
 import { dayPart, isSleepTime, type DayBucket, type EmotionLog } from '../../game/stats';
@@ -18,7 +18,7 @@ export interface FeedSignal {
 }
 
 const MIN_VIEW = 112; // narrowest slice of the room (logical px) shown on small screens
-const ORDER: HotspotId[] = ['kitchen', 'calendar', 'shelf'];
+const ORDER: RoomObject[] = ['kitchen', 'calendar', 'lamp', 'shelf'];
 
 interface Layout {
   k: number; // device pixels per room pixel
@@ -45,6 +45,7 @@ export default function RoomScene({
   week,
   reduced,
   hourOverride,
+  autoLampOn,
   feed,
   onOpen,
   onPet,
@@ -56,6 +57,7 @@ export default function RoomScene({
   week: readonly DayBucket[];
   reduced: boolean;
   hourOverride: number | null;
+  autoLampOn: boolean;
   feed: FeedSignal | null;
   onOpen: (id: HotspotId) => void;
   onPet: (sleeping: boolean) => void;
@@ -69,17 +71,20 @@ export default function RoomScene({
   const layerRef = useRef<HTMLDivElement>(null);
   const daisyBtnRef = useRef<HTMLButtonElement>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
-  const [hover, setHover] = useState<HotspotId | null>(null);
+  const [hover, setHover] = useState<RoomObject | null>(null);
+
+  const [lampOverride, setLampOverride] = useState<boolean | null>(null);
+  const lampOn = lampOverride ?? autoLampOn;
 
   // mutable game state, read by the animation loop
   const daisy = useRef(new Daisy());
   const particles = useRef<Particle[]>([]);
   const bowl = useRef<{ treat: CoreEmotion | null }>({ treat: null });
   const cam = useRef({ x: 80, manualUntil: 0 });
-  const hoverRef = useRef<HotspotId | null>(null);
-  const live = useRef({ logs, week, reduced, hourOverride, layout, onAte });
+  const hoverRef = useRef<RoomObject | null>(null);
+  const live = useRef({ logs, week, reduced, hourOverride, layout, onAte, lampOn });
   useLayoutEffect(() => {
-    live.current = { logs, week, reduced, hourOverride, layout, onAte };
+    live.current = { logs, week, reduced, hourOverride, layout, onAte, lampOn };
   });
 
   // ---- size ----
@@ -253,7 +258,7 @@ export default function RoomScene({
       else layers.push({ y: d.y, draw: drawDaisy });
       layers.sort((p, q) => p.y - q.y).forEach(x => x.draw());
       if (d.inWheel && !rm) drawWheelTread(b, d.wheelAngle);
-      drawLighting(b, part);
+      drawLighting(b, part, live.current.lampOn);
       drawParticles(b, particles.current);
       if (hoverRef.current) drawMarker(b, HOTSPOTS[hoverRef.current], rm ? 0 : t);
 
@@ -304,7 +309,7 @@ export default function RoomScene({
     drag.current = null;
   };
 
-  const setHot = (id: HotspotId | null) => {
+  const setHot = (id: RoomObject | null) => {
     hoverRef.current = id;
     setHover(id);
   };
@@ -360,12 +365,13 @@ export default function RoomScene({
                     type="button"
                     className="on-dark pointer-events-auto absolute cursor-pointer bg-transparent"
                     style={{ left: r.x * layout.s, top: r.y * layout.s, width: r.w * layout.s, height: r.h * layout.s }}
-                    onClick={() => onOpen(id)}
+                    onClick={() => id === 'lamp' ? setLampOverride(prev => !(prev ?? autoLampOn)) : onOpen(id)}
+                    aria-pressed={id === 'lamp' ? lampOn : undefined}
                     onMouseEnter={() => setHot(id)}
                     onMouseLeave={() => setHot(null)}
                     onFocus={() => setHot(id)}
                     onBlur={() => setHot(null)}
-                    aria-label={`${OBJECT_LABEL[id]}: ${OBJECT_HINT[id]}`}
+                    aria-label={id === 'lamp' ? OBJECT_LABEL.lamp : `${OBJECT_LABEL[id]}: ${OBJECT_HINT[id]}`}
                   />
                 );
               })}
@@ -386,7 +392,7 @@ export default function RoomScene({
                   }}
                   aria-hidden
                 >
-                  {OBJECT_LABEL[hover]}
+                  {hover === 'lamp' ? (lampOn ? 'T?t ??n' : 'B?t ??n') : OBJECT_LABEL[hover]}
                 </div>
               )}
             </div>

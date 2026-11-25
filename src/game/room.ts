@@ -24,7 +24,9 @@ export const ROOM_ART = {
 export type HotspotId = 'kitchen' | 'shelf' | 'calendar';
 export interface Rect { x: number; y: number; w: number; h: number }
 
-export const HOTSPOTS: Record<HotspotId, Rect> = {
+export type RoomObject = HotspotId | 'lamp';
+export const HOTSPOTS: Record<RoomObject, Rect> = {
+  lamp: { x: 197, y: 40, w: 21, h: 67 },
   kitchen: { x: 4, y: 40, w: 98, h: 70 },
   calendar: { x: 172, y: 36, w: 24, h: 32 },
   shelf: { x: 219, y: 30, w: 37, h: 44 },
@@ -38,7 +40,7 @@ export const EAT = { x: 160, y: 112 };
 export const BED = { x: 236, y: 111 };
 /** Daisy's feet when she runs in the painted wheel. */
 export const WHEEL = { x: 34, y: 133 };
-export const LAMP = { x: 208, y: 58 };
+export const LAMP = { x: 208, y: 53 };
 export const WALK = { minX: 60, maxX: 212, minY: 113, maxY: 138 };
 export const SHELF_SLOTS = 10;
 
@@ -217,34 +219,50 @@ const TINT: Record<DayPart, string | null> = {
   night: '#5d6199',
 };
 
-let glowCache: HTMLCanvasElement | null = null;
-/** Lamp light as stepped rings (posterised, no gradient), added on top with 'lighter'. */
-function glow() {
-  if (glowCache) return glowCache;
-  const r = 52;
-  const c = document.createElement('canvas');
-  c.width = c.height = r * 2;
-  const g = c.getContext('2d')!;
-  for (const [f, a] of [[1, 0.05], [0.72, 0.06], [0.46, 0.07], [0.24, 0.08]] as const) {
-    ellipse(g, r, r, Math.round(r * f), Math.round(r * f * 0.85), `rgba(255,196,120,${a})`);
-  }
-  glowCache = c;
-  return c;
+// The shade is centred at (208, 53) in the 256 x 144 painting.
+const LIGHT_RADIUS = 100;
+const lightingCache = new Map<DayPart, HTMLCanvasElement>();
+
+function litRoomFilter(part: DayPart) {
+  const cached = lightingCache.get(part);
+  if (cached) return cached;
+  const canvas = document.createElement('canvas');
+  canvas.width = ROOM_W;
+  canvas.height = ROOM_H;
+  const g = canvas.getContext('2d')!;
+  const tint = TINT[part] ?? '#ffffff';
+  const field = g.createRadialGradient(LAMP.x, LAMP.y, 0, LAMP.x, LAMP.y, LIGHT_RADIUS);
+  // Allow the original paint colours to show through near the bulb. At the edge
+  // the room receives only the ambient tint for the current time of day.
+  field.addColorStop(0, '#fffaf0');
+  field.addColorStop(0.22, '#fff2df');
+  field.addColorStop(1, tint);
+  g.fillStyle = field;
+  g.fillRect(0, 0, ROOM_W, ROOM_H);
+  lightingCache.set(part, canvas);
+  return canvas;
 }
 
-export function drawLighting(ctx: Ctx, part: DayPart) {
+let warmLight: CanvasGradient | null = null;
+
+export function drawLighting(ctx: Ctx, part: DayPart, lampOn: boolean) {
   const tint = TINT[part];
-  if (!tint) return;
+  if (!lampOn && !tint) return;
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
-  ctx.fillStyle = tint;
+  if (lampOn) {
+    if (tint) ctx.drawImage(litRoomFilter(part), 0, 0);
+    if (!warmLight) {
+      warmLight = ctx.createRadialGradient(LAMP.x, LAMP.y, 0, LAMP.x, LAMP.y, LIGHT_RADIUS);
+      warmLight.addColorStop(0, 'rgba(255,210,137,0.52)');
+      warmLight.addColorStop(0.36, 'rgba(255,205,132,0.19)');
+      warmLight.addColorStop(1, 'rgba(255,205,132,0)');
+    }
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = warmLight;
+  } else {
+    ctx.fillStyle = tint!;
+  }
   ctx.fillRect(0, 0, ROOM_W, ROOM_H);
   ctx.restore();
-  if (part === 'night' || part === 'dusk') {
-    const g = glow();
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.drawImage(g, LAMP.x - g.width / 2, LAMP.y - g.height / 2 + 14);
-    ctx.restore();
-  }
 }
