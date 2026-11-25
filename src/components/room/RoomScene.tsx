@@ -2,13 +2,13 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawWheelLip, drawWheelTread, drawWindowSky,
+  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawWheelTread, drawWindowSky,
   type HotspotId, type RoomObject, type Particle,
 } from '../../game/room';
 import { Daisy, DAISY_H, DAISY_W } from '../../game/daisy';
 import { dayPart, isSleepTime, type DayBucket, type EmotionLog } from '../../game/stats';
-import { TREATS } from '../../game/sprites';
-import { ellipse } from '../../game/pixel';
+import { RUNNER, RUN_COLORS, TREATS } from '../../game/sprites';
+import { ellipse, rect, sprite } from '../../game/pixel';
 import type { CoreEmotion } from '../../game/emotionMeta';
 import { OBJECT_HINT, OBJECT_LABEL } from '../../game/copy';
 
@@ -232,10 +232,23 @@ export default function RoomScene({
         }
       }
       b.drawImage(layer, 0, 0);
-      drawWheelTread(b, rm ? 0 : d.wheelAngle);
-      if (!d.inWheel) drawWheelLip(b);
+
 
       const drawDaisy = () => {
+        if (d.onWheelPath) {
+          const step = rm ? 0 : d.stride;
+          const reach = [-2, 0, 2, 0][step];
+          b.save();
+          b.translate(Math.round(d.x), Math.round(d.y));
+          b.scale(d.facing, 1);
+          rect(b, -7 + reach, -2, 4, 2, RUN_COLORS.d);
+          rect(b, 3 - reach, -2, 4, 2, RUN_COLORS.d);
+          rect(b, -6 + reach, -1, 3, 1, RUN_COLORS.p);
+          rect(b, 4 - reach, -1, 3, 1, RUN_COLORS.p);
+          sprite(b, RUNNER, RUN_COLORS, -11, -12 - step % 2);
+          b.restore();
+          return;
+        }
         const x = Math.round(d.x - DAISY_W / 2);
         const y = Math.round(d.y - DAISY_H - d.lift);
         if (!d.inWheel && d.mode !== 'sleep') ellipse(b, Math.round(d.x), Math.round(d.y) - 1, 10, 2, 'rgba(50,24,12,0.30)');
@@ -259,7 +272,17 @@ export default function RoomScene({
       if (d.mode === 'sleep') layers.push({ y: 999, draw: () => { drawDaisy(); if (ready(bedFront)) b.drawImage(bedFront, 0, 0); } });
       else layers.push({ y: d.y, draw: drawDaisy });
       layers.sort((p, q) => p.y - q.y).forEach(x => x.draw());
-      if (d.inWheel) drawWheelLip(b);
+      if (d.inWheel) {
+        // Repaint only the curved near edge from the original open wheel.
+        if (ready(base)) {
+          for (let dx = -12; dx <= 12; dx++) {
+            const x = 33 + dx;
+            const y = Math.round(119 + Math.sqrt(16 * 16 - dx * dx)) - 2;
+            b.drawImage(base, x, y, 1, 3, x, y, 1, 3);
+          }
+        }
+        if (!rm) drawWheelTread(b, d.wheelAngle);
+      }
       drawLighting(b, part, live.current.lampOn);
       drawParticles(b, particles.current);
       if (hoverRef.current) drawMarker(b, HOTSPOTS[hoverRef.current], rm ? 0 : t);
@@ -286,7 +309,9 @@ export default function RoomScene({
         const btn = daisyBtnRef.current;
         if (btn) {
           btn.style.left = `${(d.x - 13) * lay.s}px`;
-          btn.style.top = `${(d.y - 40 - d.lift) * lay.s}px`;
+          const height = d.onWheelPath ? 17 : 40;
+          btn.style.height = `${height * lay.s}px`;
+          btn.style.top = `${(d.y - height - d.lift) * lay.s}px`;
         }
       }
       raf = requestAnimationFrame(tick);

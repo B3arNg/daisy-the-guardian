@@ -5,7 +5,7 @@ export const DAISY_W = 32;
 export const DAISY_H = 43;
 export const FRAME = { idle: 0, blink: 1, munch: [2, 3, 4, 5], happy: 6 } as const;
 
-export type DaisyMode = 'idle' | 'walk' | 'toWheel' | 'wheel' | 'toBowl' | 'eat' | 'savour' | 'hop' | 'toBed' | 'sleep';
+export type DaisyMode = 'idle' | 'walk' | 'toWheel' | 'enterWheel' | 'wheel' | 'exitWheel' | 'toBowl' | 'eat' | 'savour' | 'hop' | 'toBed' | 'sleep';
 
 export interface DaisyEvents {
   onArriveBowl?: () => void;
@@ -30,13 +30,25 @@ export class Daisy {
   private walkT = 0;
   private wakeMode: DaisyMode = 'idle';
   private wheelT = 0;
+  private wheelDepth = 0;
+  private afterWheel: 'idle' | 'hop' | 'toBowl' | 'toBed' = 'idle';
+  get onWheelPath() {
+    return this.mode === 'enterWheel' || this.mode === 'wheel' || this.mode === 'exitWheel';
+  }
+  get stride() {
+    return Math.floor(this.walkT * 10) % 4;
+  }
   /** Wheel rotation in radians. */
   wheelAngle = 0;
   events: DaisyEvents = {};
 
   /** Starts the feeding sequence. */
   feed(reduced: boolean) {
-    if (this.mode === 'wheel') this.leaveWheel();
+    if (this.onWheelPath && !reduced) {
+      this.leaveWheel('toBowl');
+      return;
+    }
+    this.wheelDepth = 0;
     this.tx = EAT.x;
     this.ty = EAT.y;
     if (reduced || this.mode === 'sleep') {
@@ -50,18 +62,43 @@ export class Daisy {
 
   pet() {
     if (this.mode === 'sleep' || this.mode === 'eat' || this.mode === 'toBowl') return false;
-    if (this.mode === 'wheel') this.leaveWheel();
+    if (this.onWheelPath) {
+      if (this.mode === 'exitWheel') return false;
+      this.leaveWheel('hop');
+      return true;
+    }
     this.wakeMode = this.mode === 'walk' ? 'walk' : 'idle';
     this.mode = 'hop';
     this.hopT = 0;
     return true;
   }
 
-  private leaveWheel() {
-    this.x = WALK.minX + 4;
-    this.y = Math.max(WALK.minY, Math.min(WALK.maxY, WHEEL.y));
-    this.mode = 'idle';
-    this.timer = rand(1.5, 3);
+  private leaveWheel(next: 'idle' | 'hop' | 'toBowl' | 'toBed' = 'idle') {
+    this.mode = 'exitWheel';
+    this.afterWheel = next;
+    this.facing = 1;
+  }
+
+  private crossWheelRim(dt: number) {
+    const entering = this.mode === 'enterWheel';
+    this.wheelDepth = Math.min(1, Math.max(0, this.wheelDepth + (entering ? dt : -dt) / 0.65));
+    const depth = this.wheelDepth;
+    this.x = WHEEL.x + 22 * (1 - depth);
+    this.y = WHEEL.y + 3 * (1 - depth) - 6 * Math.sin(Math.PI * depth);
+    if (entering && depth === 1) {
+      this.mode = 'wheel';
+      this.wheelT = rand(5, 9);
+    } else if (!entering && depth === 0) {
+      this.mode = this.afterWheel;
+      this.timer = rand(1.5, 3);
+      this.hopT = 0;
+      this.wakeMode = 'idle';
+      if (this.mode === 'toBed' || this.mode === 'toBowl') {
+        const target = this.mode === 'toBed' ? BED : EAT;
+        this.tx = target.x;
+        this.ty = target.y;
+      }
+    }
   }
 
   get inWheel() {
@@ -87,7 +124,11 @@ export class Daisy {
 
     // bedtime: go to the basket unless busy eating
     if (sleepTime && !['sleep', 'toBed', 'toBowl', 'eat', 'savour'].includes(this.mode)) {
-      if (this.mode === 'wheel') this.leaveWheel();
+      if (this.onWheelPath && !reduced) {
+        if (this.mode !== 'exitWheel' || this.afterWheel !== 'toBowl') this.leaveWheel('toBed');
+        this.crossWheelRim(dt);
+        return;
+      }
       this.tx = BED.x;
       this.ty = BED.y;
       if (reduced) {
@@ -107,8 +148,8 @@ export class Daisy {
       case 'idle':
         if (!reduced && (this.timer -= dt) <= 0) {
           if (Math.random() < 0.2) {
-            this.tx = WHEEL.x;
-            this.ty = WHEEL.y;
+            this.tx = WHEEL.x + 22;
+            this.ty = WHEEL.y + 3;
             this.mode = 'toWheel';
           } else {
             this.tx = Math.round(rand(WALK.minX, WALK.maxX));
@@ -116,6 +157,10 @@ export class Daisy {
             this.mode = 'walk';
           }
         }
+        break;
+      case 'enterWheel':
+      case 'exitWheel':
+        this.crossWheelRim(dt);
         break;
       case 'wheel':
         this.wheelT -= dt;
@@ -137,8 +182,9 @@ export class Daisy {
           if (this.mode === 'toBowl') this.arriveBowl();
           else if (this.mode === 'toBed') this.mode = 'sleep';
           else if (this.mode === 'toWheel') {
-            this.mode = 'wheel';
-            this.wheelT = rand(5, 9);
+            this.mode = 'enterWheel';
+            this.facing = -1;
+            this.wheelDepth = 0;
           }
           else {
             this.mode = 'idle';
