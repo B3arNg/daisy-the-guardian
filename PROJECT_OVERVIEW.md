@@ -18,7 +18,7 @@ Design system is **Daisy's Room** (`docs/DESIGN.md`): wood frames, paper windows
 | Framework | **Next.js 16.2.6** (App Router) | `next dev` uses Turbopack. `next.config.ts` is empty |
 | UI | **React 19.2.4** | Client components; scenes are `<canvas>` with HTML buttons over the objects |
 | Styling | **Tailwind CSS v4** via `@tailwindcss/postcss` | Tokens and `.px-frame`, `.px-btn`, `.px-input`, `.px-plaque` in `src/app/globals.css` |
-| Art | Code-drawn pixel scenes + sprites | Room/outside drawn in `src/game/`; Daisy sheet `public/game/daisy.png` (built by `scripts/build-daisy-sprites.py`); food sprites `public/pixel-assets/` |
+| Art | Layered Aseprite scenes + canvas sprites | Painted room/house exported from art/ to public/game/; live props, lighting and exercise-wheel tread drawn in `src/game/`; Daisy sheet `public/game/daisy.png` (built by `scripts/build-daisy-sprites.py`); food sprites `public/pixel-assets/` |
 | Language | **TypeScript 5** | |
 | Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres + Auth + Realtime. One API route (`/api/auth/sign-in`, username sign-in); no server actions |
 | Lint | ESLint 9 + `eslint-config-next` 16.2.6 | `npm run lint` runs bare `eslint` |

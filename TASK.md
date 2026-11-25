@@ -29,6 +29,8 @@ Done on the branch:
 
 - 2026-11-25, owner: code-drawn art still looked like line drawing. Scenes replaced with AI-painted pixel art (Antigravity `image-generator`, owner picked variant 3), pixelized to 256x144 / 64 colours, hand-edited (wallpaper, planks, clock), split into Aseprite layers with front/mask layers; Daisy 32x43. Checked in Orca: sign-in house (day), room day and night (sleep overlay, night sky in the window), feeding flow (row saved, cheese 12 to 13, jar added), 390 and 768 px. lint, 22/22 tests, build pass. Antigravity image quota hit once (resets in hours); wall texture was added by hand instead.
 
+- Local follow-up at 117b8d8: wheel tread animates during exercise and a dusk/night floor overlay softens painted sunlight. Codex checked RoomScene with fixture props in Orca (Electron 43.8.10 / Chromium 150.0.7871.250): moving tread, static wheel at night with reduced motion, day/night floor pixels and kitchen callback. Sleeping Daisy still breathes. No backend or phone acceptance this pass. Build passed, 22 tests passed, ESLint reported two existing warnings.
+
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
 - [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
