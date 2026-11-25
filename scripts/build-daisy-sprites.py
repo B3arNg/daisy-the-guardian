@@ -1,6 +1,6 @@
 """Build public/game/daisy.png from the 3x-upscaled source sprites.
 
-Frames (each CROP_W x CROP_H): 0 idle, 1 blink, 2-5 munch, 6 happy (eyes closed).
+Frames (each 32x43 after scaling): 0 idle, 1 blink, 2-5 munch, 6 happy (eyes closed).
 Run: python scripts/build-daisy-sprites.py
 """
 from PIL import Image
@@ -70,9 +70,23 @@ for i in range(gif.n_frames):
     frames.append(native(gif.copy()))
 frames.append(close_eyes(idle, happy=True))
 
-sheet = Image.new('RGBA', (CROP_W * len(frames), CROP_H))
+# The room is 256x144, so Daisy is scaled to 32x43 to match its pixel size.
+OUT_W, OUT_H = 32, 43
+
+
+def scaled(frame):
+    small = frame.resize((OUT_W, OUT_H), Image.BOX)
+    px = small.load()
+    for y in range(OUT_H):
+        for x in range(OUT_W):
+            r, g, b, a = px[x, y]
+            px[x, y] = (r, g, b, 255) if a > 110 else (0, 0, 0, 0)
+    return small
+
+
+sheet = Image.new('RGBA', (OUT_W * len(frames), OUT_H))
 for i, fr in enumerate(frames):
-    sheet.paste(fr, (i * CROP_W, 0))
+    sheet.paste(scaled(fr), (i * OUT_W, 0))
 sheet.save('public/game/daisy.png', optimize=True)
 print('frames', len(frames), 'size', CROP_W, CROP_H, 'eyes', eye_boxes(idle))
 

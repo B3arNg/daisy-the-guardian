@@ -17,7 +17,7 @@ Replaced the boxed "Pixel Hearth" dashboard on 2026-11-23 (plan: `docs/exec-plan
 
 ## Rules
 
-1. **Shading, not flat fills.** Props use the hue-shifted ramps in `src/game/palette.ts` (shadows toward purple-red, highlights toward yellow), one light source at the window (upper left), outlines in the darkest tone of the object's own ramp, bevels on wood and cabinets, contact shadows on floor and wall, and texture (grain, weave, speckle). Curves get a one-pixel anti-aliased rim (`aaEllipse`, `shadedRing`). Flat single-colour shapes read as MS Paint; avoid them.
+1. **Painted pixel clusters, not lines.** The scenes follow the style reference: chunky pixels, colour clusters with soft organic edges, hue-shifted light, few hard lines. Code-drawn primitives (1 px outlines, perfect ellipses) read as MS Paint next to them; keep code drawing to small live overlays.
 2. **Pixel integrity.** Scenes render at logical resolution and are scaled by whole device pixels (`imageSmoothingEnabled = false`, `image-rendering: pixelated`). Lighting is posterised (stepped rings, flat tints), never smooth gradients. Narrow screens show a slice of the room that follows Daisy and can be dragged.
 3. **UI palette** (tokens in `src/app/globals.css`): night `#1d1420` around the scene; wood `#3b2418` / `#6b4026` / `#9a6038` / `#c98f5a` / `#e8c08a`; paper `#fbf1dc` / `#f3e2bf`, ink `#2b1a16`, ink-soft `#5c4436`; honey `#f2b53a` for the one main action; berry for errors, leaf for success. Emotion colours live only in `src/game/emotionMeta.ts`.
 4. **Type.** Tiny5 for titles, labels and numbers; VT323 for dialogue and body (20 px minimum). Both have the Vietnamese subset; Press Start 2P and Silkscreen do not, so they were dropped. Avoid stacked uppercase diacritics (Ồ, Ế) in VT323 lines; they render offset.
@@ -27,9 +27,9 @@ Replaced the boxed "Pixel Hearth" dashboard on 2026-11-23 (plan: `docs/exec-plan
 
 ## Assets
 
-- `public/game/daisy.png`: 40x54 frames (idle, blink, munch x4, happy), built from the 3x-upscaled source sprites by `scripts/build-daisy-sprites.py`. `public/game/daisy-face.png`: portrait.
-- `art/room.aseprite`, `art/outside.aseprite`: the static scene art, one layer per area (wall, floor, kitchen, window, decor, bed; far, ground, house, garden). They are the source of truth: edit them in Aseprite, then run `npm run art` (set `ASEPRITE` to the executable, e.g. `D:/Utilities/Aseprite/Aseprite.v1.3.14.2/Aseprite.exe`) to export `public/game/room.png`, `outside.png` and every `*-front` layer as its own PNG (drawn over Daisy). Keep window glass and the sky transparent; the code draws the sky behind them. Commit the exported PNGs so builds do not need Aseprite.
-- Code draws only what changes: sky, clock hands, calendar date and week, jars, wheel, bowl, Daisy, particles, lighting (`src/game/room.ts`, `src/game/outside.ts`).
-- Palette reduction with Aseprite's indexed mode was tried and rejected: it breaks the semi-transparent contact shadows on the layers.
-- `public/pixel-assets/*.png`: food sprites used large in windows (one per core emotion).
+- Scenes are 256x144 logical pixels (Daisy 32x43), scaled by whole device pixels. Up to 16 rows of plain wall at the top may be cropped to reach a bigger scale.
+- The room and the house are AI-painted pixel art, made with Antigravity's `image-generator` subagent from the style reference `art/source/style-reference.png` (raw results in `art/source/`), turned into real pixel art by `scripts/pixelize.py` (exact grid, 64 colours, no dithering), then edited by hand: wallpaper and chair rail, floor planks, clock face without hands.
+- `art/room.aseprite` (layers `base`, `bed-front`, `glass-mask`) and `art/outside.aseprite` (`base`, `window-front`, `sky-mask`) are the source of truth. Edit them in Aseprite and run `npm run art` (set `ASEPRITE`, e.g. `D:/Utilities/Aseprite/Aseprite.v1.3.14.2/Aseprite.exe`). Layers named `*-front` are exported alone and drawn over Daisy; `*-mask` layers are exported alone and mark where code may paint (the night sky behind the window, stars over the outside sky). Commit the exported PNGs so builds do not need Aseprite.
+- Code draws only what changes (`src/game/room.ts`, `src/game/outside.ts`): clock hands, calendar date and week, jars on the shelves (10 slots), the treat in the painted bowl, the dawn/dusk/night sky through the glass, Daisy, particles, tint and lamp light. Positions of these overlays are constants in those files; re-measure them if the painting changes.
+- `public/game/daisy.png`: 32x43 frames (idle, blink, munch x4, happy), built by `scripts/build-daisy-sprites.py`; `public/pixel-assets/*.png`: food sprites used large in the windows.
 - `?hour=0..23` on the URL previews another time of day without changing the clock.

@@ -1,8 +1,8 @@
 // Daisy's behaviour: wander, blink, hop when petted, walk to the bowl and eat, sleep at night.
-import { BED, BOWL, WALK, WHEEL } from './room';
+import { BED, EAT, WALK, WHEEL } from './room';
 
-export const DAISY_W = 40;
-export const DAISY_H = 54;
+export const DAISY_W = 32;
+export const DAISY_H = 43;
 export const FRAME = { idle: 0, blink: 1, munch: [2, 3, 4, 5], happy: 6 } as const;
 
 export type DaisyMode = 'idle' | 'walk' | 'toWheel' | 'wheel' | 'toBowl' | 'eat' | 'savour' | 'hop' | 'toBed' | 'sleep';
@@ -13,7 +13,7 @@ export interface DaisyEvents {
 }
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
-const SPEED = 28; // logical px per second
+const SPEED = 22; // logical px per second
 
 export class Daisy {
   x = 150;
@@ -37,8 +37,8 @@ export class Daisy {
   /** Starts the feeding sequence. */
   feed(reduced: boolean) {
     if (this.mode === 'wheel') this.leaveWheel();
-    this.tx = BOWL.x;
-    this.ty = BOWL.y - 4;
+    this.tx = EAT.x;
+    this.ty = EAT.y;
     if (reduced || this.mode === 'sleep') {
       this.x = this.tx;
       this.y = this.ty;
@@ -58,8 +58,8 @@ export class Daisy {
   }
 
   private leaveWheel() {
-    this.x = WHEEL.x + WHEEL.r + 8;
-    this.y = Math.max(WALK.minY, Math.min(WALK.maxY, WHEEL.y + WHEEL.r + 2));
+    this.x = WALK.minX + 4;
+    this.y = Math.max(WALK.minY, Math.min(WALK.maxY, WHEEL.y));
     this.mode = 'idle';
     this.timer = rand(1.5, 3);
   }
@@ -89,7 +89,7 @@ export class Daisy {
     if (sleepTime && !['sleep', 'toBed', 'toBowl', 'eat', 'savour'].includes(this.mode)) {
       if (this.mode === 'wheel') this.leaveWheel();
       this.tx = BED.x;
-      this.ty = BED.y + 3;
+      this.ty = BED.y;
       if (reduced) {
         this.x = this.tx;
         this.y = this.ty;
@@ -97,8 +97,8 @@ export class Daisy {
       } else this.mode = 'toBed';
     }
     if (!sleepTime && (this.mode === 'sleep' || this.mode === 'toBed')) {
-      this.x = BED.x - 44;
-      this.y = 168;
+      this.x = BED.x - 36;
+      this.y = 128;
       this.mode = 'idle';
       this.timer = rand(1, 2);
     }
@@ -108,7 +108,7 @@ export class Daisy {
         if (!reduced && (this.timer -= dt) <= 0) {
           if (Math.random() < 0.2) {
             this.tx = WHEEL.x;
-            this.ty = WHEEL.y + WHEEL.r - 2;
+            this.ty = WHEEL.y;
             this.mode = 'toWheel';
           } else {
             this.tx = Math.round(rand(WALK.minX, WALK.maxX));
@@ -190,7 +190,7 @@ export class Daisy {
 
   /** Vertical offset in pixels (hop arc, walking bob, sleep breathing). */
   get lift() {
-    if (this.mode === 'hop') return Math.round(Math.sin((this.hopT / 0.5) * Math.PI) * 9);
+    if (this.mode === 'hop') return Math.round(Math.sin((this.hopT / 0.5) * Math.PI) * 7);
     if (this.mode === 'wheel') return Math.floor(this.walkT / 0.07) % 2;
     if (this.mode === 'walk' || this.mode === 'toWheel' || this.mode === 'toBowl' || this.mode === 'toBed') return Math.floor(this.walkT / 0.13) % 2;
     if (this.mode === 'sleep') return Math.floor(this.walkT / 1.4) % 2 ? 0 : -1;
@@ -198,6 +198,6 @@ export class Daisy {
   }
 
   hit(lx: number, ly: number) {
-    return lx >= this.x - 16 && lx <= this.x + 16 && ly >= this.y - 50 && ly <= this.y;
+    return lx >= this.x - 13 && lx <= this.x + 13 && ly >= this.y - 40 && ly <= this.y;
   }
 }
