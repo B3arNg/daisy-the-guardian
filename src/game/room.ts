@@ -39,7 +39,8 @@ export const EAT = { x: 160, y: 112 };
 /** Daisy's feet when she sleeps in the basket. */
 export const BED = { x: 236, y: 111 };
 /** Daisy's feet when she runs in the painted wheel. */
-export const WHEEL = { x: 34, y: 133 };
+const DRUM = { x: 34, y: 105, rx: 27, ry: 31 };
+export const WHEEL = { x: DRUM.x, y: DRUM.y + DRUM.ry - 1 };
 export const LAMP = { x: 208, y: 53 };
 export const WALK = { minX: 60, maxX: 212, minY: 113, maxY: 138 };
 export const SHELF_SLOTS = 10;
@@ -59,6 +60,7 @@ export interface LiveInput {
 
 export function drawLiveDecor(ctx: Ctx, { now, logs, week }: LiveInput) {
   ctx.clearRect(0, 0, ROOM_W, ROOM_H);
+  drawWheelBody(ctx);
   drawClockHands(ctx, now);
   drawCalendarInk(ctx, now, week);
   drawJars(ctx, logs);
@@ -160,14 +162,42 @@ export function drawWindowSky(ctx: Ctx, part: DayPart, t: number) {
   return true;
 }
 
-// Moving tread on the near rim of the painted wheel, visible around Daisy's feet.
+// Closed back and recessed running surface, behind the hamster.
+function drawWheelBody(ctx: Ctx) {
+  const { x, y, rx, ry } = DRUM;
+  ellipse(ctx, x - 3, y, rx + 2, ry + 1, '#683c33');
+  ellipse(ctx, x - 3, y - 1, rx + 1, ry, '#b86452');
+  ellipse(ctx, x, y, rx + 1, ry + 1, '#784337');
+  ellipse(ctx, x, y - 1, rx, ry, '#e8a076');
+  ellipse(ctx, x, y, rx - 1, ry - 1, '#a45846');
+  ellipse(ctx, x, y, rx - 2, ry - 2, '#75483e');
+  ellipse(ctx, x - 1, y - 1, rx - 4, ry - 5, '#925e4c');
+  ellipse(ctx, x - 3, y - 2, rx - 6, ry - 7, '#b77a5b');
+}
+
 export function drawWheelTread(ctx: Ctx, angle: number) {
-  for (let i = 0; i < 14; i++) {
-    const phase = angle + i * (Math.PI * 2 / 14);
-    const x = Math.cos(phase), y = Math.sin(phase);
-    if (y < 0 && Math.abs(x) < 0.85) continue;
-    line(ctx, 33 + 16 * x, 119 + 16 * y, 33 + 17 * x, 119 + 17 * y, '#ae5543');
-    dot(ctx, 33 + 16 * x, 119 + 16 * y, '#e89966');
+  const { x, y, rx, ry } = DRUM;
+  for (let i = 0; i < 18; i++) {
+    const phase = angle + i * (Math.PI * 2 / 18);
+    const dx = Math.cos(phase), dy = Math.sin(phase);
+    if (i % 3 === 0) {
+      line(ctx, x - 3, y - 2, x - 3 + (rx - 7) * dx, y - 2 + (ry - 8) * dy, '#9c654f');
+    }
+    line(ctx, x - 2 + (rx - 5) * dx, y - 1 + (ry - 5) * dy,
+      x + (rx - 3) * dx, y + (ry - 3) * dy, '#d99a72');
+  }
+  ellipse(ctx, x - 3, y - 2, 3, 3, '#85513f');
+  dot(ctx, x - 4, y - 3, '#efbf87');
+}
+
+// The near lip crosses the paws only while Daisy occupies the drum.
+export function drawWheelLip(ctx: Ctx) {
+  const { x, y, rx, ry } = DRUM;
+  for (let dx = -rx + 1; dx < rx; dx++) {
+    const curve = Math.sqrt(1 - (dx / rx) ** 2);
+    const edge = Math.round(y + ry * curve);
+    rect(ctx, x + dx, edge - 3, 1, 2, '#df9770');
+    rect(ctx, x + dx, edge - 1, 1, 2, '#a45846');
   }
 }
 

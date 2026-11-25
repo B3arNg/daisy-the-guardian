@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawWheelTread, drawWindowSky,
+  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawWheelLip, drawWheelTread, drawWindowSky,
   type HotspotId, type RoomObject, type Particle,
 } from '../../game/room';
 import { Daisy, DAISY_H, DAISY_W } from '../../game/daisy';
@@ -232,11 +232,13 @@ export default function RoomScene({
         }
       }
       b.drawImage(layer, 0, 0);
+      drawWheelTread(b, rm ? 0 : d.wheelAngle);
+      if (!d.inWheel) drawWheelLip(b);
 
       const drawDaisy = () => {
         const x = Math.round(d.x - DAISY_W / 2);
         const y = Math.round(d.y - DAISY_H - d.lift);
-        if (d.mode !== 'sleep') ellipse(b, Math.round(d.x), Math.round(d.y) - 1, 10, 2, 'rgba(50,24,12,0.30)');
+        if (!d.inWheel && d.mode !== 'sleep') ellipse(b, Math.round(d.x), Math.round(d.y) - 1, 10, 2, 'rgba(50,24,12,0.30)');
         if (!img.complete || !img.naturalWidth) return;
         const sx = d.frame * DAISY_W;
         if (d.facing < 0) {
@@ -257,7 +259,7 @@ export default function RoomScene({
       if (d.mode === 'sleep') layers.push({ y: 999, draw: () => { drawDaisy(); if (ready(bedFront)) b.drawImage(bedFront, 0, 0); } });
       else layers.push({ y: d.y, draw: drawDaisy });
       layers.sort((p, q) => p.y - q.y).forEach(x => x.draw());
-      if (d.inWheel && !rm) drawWheelTread(b, d.wheelAngle);
+      if (d.inWheel) drawWheelLip(b);
       drawLighting(b, part, live.current.lampOn);
       drawParticles(b, particles.current);
       if (hoverRef.current) drawMarker(b, HOTSPOTS[hoverRef.current], rm ? 0 : t);
