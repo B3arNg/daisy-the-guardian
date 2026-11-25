@@ -16,6 +16,7 @@ export const FLOOR_Y = 100;
 /** Bitmaps exported from art/room.aseprite. */
 export const ROOM_ART = {
   base: '/game/room.png',
+  eveningFloor: '/game/room-evening-floor.png',
   bedFront: '/game/room-bed-front.png',
   glassMask: '/game/room-glass-mask.png',
 };
@@ -155,6 +156,17 @@ export function drawWindowSky(ctx: Ctx, part: DayPart, t: number) {
     rect(ctx, x + i, y + h - 14 - hy2 + 12, 1, hy2, hill[0]);
   }
   return true;
+}
+
+// Moving tread on the near rim of the painted wheel, visible around Daisy's feet.
+export function drawWheelTread(ctx: Ctx, angle: number) {
+  for (let i = 0; i < 14; i++) {
+    const phase = angle + i * (Math.PI * 2 / 14);
+    const x = Math.cos(phase), y = Math.sin(phase);
+    if (y < 0 && Math.abs(x) < 0.85) continue;
+    line(ctx, 33 + 16 * x, 119 + 16 * y, 33 + 17 * x, 119 + 17 * y, '#ae5543');
+    dot(ctx, 33 + 16 * x, 119 + 16 * y, '#e89966');
+  }
 }
 
 export function drawTreatInBowl(ctx: Ctx, treat: CoreEmotion, bite: number) {

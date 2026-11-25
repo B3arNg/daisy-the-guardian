@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawWindowSky,
+  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawWheelTread, drawWindowSky,
   type HotspotId, type Particle,
 } from '../../game/room';
 import { Daisy, DAISY_H, DAISY_W } from '../../game/daisy';
@@ -157,6 +157,8 @@ export default function RoomScene({
     // room art exported from art/room.aseprite
     const base = new Image();
     base.src = ROOM_ART.base;
+    const eveningFloor = new Image();
+    eveningFloor.src = ROOM_ART.eveningFloor;
     const bedFront = new Image();
     bedFront.src = ROOM_ART.bedFront;
     const glassMask = new Image();
@@ -212,6 +214,9 @@ export default function RoomScene({
       // compose
       b.clearRect(0, 0, ROOM_W, ROOM_H);
       if (ready(base)) b.drawImage(base, 0, 0);
+      if ((part === 'night' || part === 'dusk') && ready(eveningFloor)) {
+        b.drawImage(eveningFloor, 0, 0);
+      }
       if (sky && ready(glassMask)) {
         sky.globalCompositeOperation = 'source-over';
         sky.clearRect(0, 0, ROOM_W, ROOM_H);
@@ -247,6 +252,7 @@ export default function RoomScene({
       if (d.mode === 'sleep') layers.push({ y: 999, draw: () => { drawDaisy(); if (ready(bedFront)) b.drawImage(bedFront, 0, 0); } });
       else layers.push({ y: d.y, draw: drawDaisy });
       layers.sort((p, q) => p.y - q.y).forEach(x => x.draw());
+      if (d.inWheel && !rm) drawWheelTread(b, d.wheelAngle);
       drawLighting(b, part);
       drawParticles(b, particles.current);
       if (hoverRef.current) drawMarker(b, HOTSPOTS[hoverRef.current], rm ? 0 : t);
