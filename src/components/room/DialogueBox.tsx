@@ -34,7 +34,7 @@ export default function DialogueBox({ line, lineId, reduced }: { line: string; l
         <p className="font-display text-sm text-ink-soft">Daisy</p>
         {/* the full line for screen readers; the animated copy is hidden from them */}
         <p className="sr-only" aria-live="polite">{line}</p>
-        <p className="text-2xl leading-tight sm:text-[26px]" aria-hidden>
+        <p className="text-2xl leading-tight" aria-hidden>
           {line.slice(0, shown)}
           {done && <span className="caret-blink ml-1 inline-block text-wood-500">▼</span>}
         </p>

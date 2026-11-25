@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, WHEEL, drawBowl, drawWheel, drawWheelFront, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawWindowSky,
+  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawWindowSky,
   type HotspotId, type Particle,
 } from '../../game/room';
 import { Daisy, DAISY_H, DAISY_W } from '../../game/daisy';
@@ -17,22 +17,27 @@ export interface FeedSignal {
   nonce: number;
 }
 
-const MIN_VIEW = 136; // narrowest slice of the room (logical px) shown on small screens
+const MIN_VIEW = 112; // narrowest slice of the room (logical px) shown on small screens
 const ORDER: HotspotId[] = ['kitchen', 'calendar', 'shelf'];
 
 interface Layout {
   k: number; // device pixels per room pixel
   viewW: number; // visible room width in room pixels
+  viewH: number; // visible room height (the top rows are cropped first)
   s: number; // CSS pixels per room pixel
 }
+
+/** Up to this many rows of plain wall at the top may be cropped to get a bigger scale. */
+const TOP_CROP = 16;
 
 function computeLayout(cssW: number, cssH: number, dpr: number): Layout {
   const devW = Math.max(1, Math.floor(cssW * dpr));
   const devH = Math.max(1, Math.floor(cssH * dpr));
-  let k = Math.max(1, Math.floor(devH / ROOM_H));
+  let k = Math.max(1, Math.floor(devH / (ROOM_H - TOP_CROP)));
   if (Math.floor(devW / ROOM_W) < k) k = Math.max(1, Math.min(k, Math.floor(devW / MIN_VIEW)));
   const viewW = Math.min(ROOM_W, Math.floor(devW / k));
-  return { k, viewW, s: k / dpr };
+  const viewH = Math.min(ROOM_H, Math.floor(devH / k));
+  return { k, viewW, viewH, s: k / dpr };
 }
 
 export default function RoomScene({
@@ -84,7 +89,7 @@ export default function RoomScene({
     const measure = () => {
       const r = el.getBoundingClientRect();
       const next = computeLayout(r.width, r.height, window.devicePixelRatio || 1);
-      setLayout(prev => (prev && prev.k === next.k && prev.viewW === next.viewW && prev.s === next.s ? prev : next));
+      setLayout(prev => (prev && prev.k === next.k && prev.viewW === next.viewW && prev.viewH === next.viewH && prev.s === next.s ? prev : next));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -114,7 +119,7 @@ export default function RoomScene({
         bowl.current.treat = null;
         const d = daisy.current;
         for (let i = 0; i < 5; i++) {
-          particles.current.push({ kind: 'heart', x: d.x - 10 + i * 5, y: d.y - 48, vx: (i - 2) * 3, vy: -14 - i * 2, life: 1.5, max: 1.5 });
+          particles.current.push({ kind: 'heart', x: d.x - 8 + i * 4, y: d.y - 40, vx: (i - 2) * 3, vy: -14 - i * 2, life: 1.5, max: 1.5 });
         }
         if (core) live.current.onAte(core);
       },
@@ -127,7 +132,7 @@ export default function RoomScene({
     if (!ready) return;
     if (prevCount.current !== null && logs.length > prevCount.current) {
       for (let i = 0; i < 6; i++) {
-        particles.current.push({ kind: 'sparkle', x: 255 + Math.cos(i) * 7, y: 38 + Math.sin(i) * 6, vx: Math.cos(i) * 8, vy: Math.sin(i) * 8 - 4, life: 0.9, max: 0.9 });
+        particles.current.push({ kind: 'sparkle', x: 225 + Math.cos(i) * 5, y: 36 + Math.sin(i) * 4, vx: Math.cos(i) * 8, vy: Math.sin(i) * 8 - 4, life: 0.9, max: 0.9 });
       }
     }
     prevCount.current = logs.length;
@@ -154,6 +159,13 @@ export default function RoomScene({
     base.src = ROOM_ART.base;
     const bedFront = new Image();
     bedFront.src = ROOM_ART.bedFront;
+    const glassMask = new Image();
+    glassMask.src = ROOM_ART.glassMask;
+    // scratch canvas for the dusk and night sky behind the window glass
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = ROOM_W;
+    skyCanvas.height = ROOM_H;
+    const sky = skyCanvas.getContext('2d');
     const ready = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0;
 
     let raf = 0;
@@ -183,11 +195,11 @@ export default function RoomScene({
       // particles
       if (d.mode === 'sleep' && !rm && (zedT += dt) > 1.6) {
         zedT = 0;
-        particles.current.push({ kind: 'zed', x: d.x + 12, y: d.y - 40, vx: 3, vy: -6, life: 2.2, max: 2.2 });
+        particles.current.push({ kind: 'zed', x: d.x + 10, y: d.y - 32, vx: 3, vy: -6, life: 2.2, max: 2.2 });
       }
       if (d.mode === 'eat' && !rm && (crumbT += dt) > 0.35) {
         crumbT = 0;
-        particles.current.push({ kind: 'crumb', x: BOWL.x - 4 + Math.random() * 8, y: BOWL.y - 8, vx: (Math.random() - 0.5) * 20, vy: -10, life: 0.6, max: 0.6, color: '#e8b77d' });
+        particles.current.push({ kind: 'crumb', x: BOWL.x - 4 + Math.random() * 8, y: BOWL.y - 6, vx: (Math.random() - 0.5) * 20, vy: -10, life: 0.6, max: 0.6, color: '#e8b77d' });
       }
       particles.current = particles.current.filter(p => {
         p.life -= dt;
@@ -199,14 +211,22 @@ export default function RoomScene({
 
       // compose
       b.clearRect(0, 0, ROOM_W, ROOM_H);
-      drawWindowSky(b, part, rm ? 0 : t);
       if (ready(base)) b.drawImage(base, 0, 0);
+      if (sky && ready(glassMask)) {
+        sky.globalCompositeOperation = 'source-over';
+        sky.clearRect(0, 0, ROOM_W, ROOM_H);
+        if (drawWindowSky(sky, part, rm ? 0 : t)) {
+          sky.globalCompositeOperation = 'destination-in';
+          sky.drawImage(glassMask, 0, 0);
+          b.drawImage(skyCanvas, 0, 0);
+        }
+      }
       b.drawImage(layer, 0, 0);
 
       const drawDaisy = () => {
         const x = Math.round(d.x - DAISY_W / 2);
         const y = Math.round(d.y - DAISY_H - d.lift);
-        if (d.mode !== 'sleep' && !d.inWheel) ellipse(b, Math.round(d.x), Math.round(d.y) - 1, 12, 2, 'rgba(50,24,12,0.30)');
+        if (d.mode !== 'sleep') ellipse(b, Math.round(d.x), Math.round(d.y) - 1, 10, 2, 'rgba(50,24,12,0.30)');
         if (!img.complete || !img.naturalWidth) return;
         const sx = d.frame * DAISY_W;
         if (d.facing < 0) {
@@ -221,12 +241,10 @@ export default function RoomScene({
       };
       const bite = bowl.current.treat ? Math.floor(d.eatProgress * (TREATS[bowl.current.treat].rows.length - 2)) : 0;
       // depth: things further back (smaller y) first
-      const layers: { y: number; draw: () => void }[] = [
-        { y: BOWL.y, draw: () => drawBowl(b, bowl.current.treat, bite) },
-        { y: WHEEL.y + WHEEL.r + 6, draw: () => drawWheel(b, d.wheelAngle) },
-      ];
+      const treat = bowl.current.treat;
+      const layers: { y: number; draw: () => void }[] = [];
+      if (treat) layers.push({ y: BOWL.y + 4, draw: () => drawTreatInBowl(b, treat, bite) });
       if (d.mode === 'sleep') layers.push({ y: 999, draw: () => { drawDaisy(); if (ready(bedFront)) b.drawImage(bedFront, 0, 0); } });
-      else if (d.inWheel) layers.push({ y: WHEEL.y + WHEEL.r + 7, draw: () => { drawDaisy(); drawWheelFront(b); } });
       else layers.push({ y: d.y, draw: drawDaisy });
       layers.sort((p, q) => p.y - q.y).forEach(x => x.draw());
       drawLighting(b, part);
@@ -248,13 +266,14 @@ export default function RoomScene({
         const cx = Math.round(cam.current.x);
 
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(buffer, cx, 0, lay.viewW, ROOM_H, 0, 0, lay.viewW * lay.k, ROOM_H * lay.k);
+        const cy = ROOM_H - lay.viewH;
+        ctx.drawImage(buffer, cx, cy, lay.viewW, lay.viewH, 0, 0, lay.viewW * lay.k, lay.viewH * lay.k);
 
-        if (layerRef.current) layerRef.current.style.transform = `translateX(${-cx * lay.s}px)`;
+        if (layerRef.current) layerRef.current.style.transform = `translate(${-cx * lay.s}px, ${-cy * lay.s}px)`;
         const btn = daisyBtnRef.current;
         if (btn) {
-          btn.style.left = `${(d.x - 16) * lay.s}px`;
-          btn.style.top = `${(d.y - 50 - d.lift) * lay.s}px`;
+          btn.style.left = `${(d.x - 13) * lay.s}px`;
+          btn.style.top = `${(d.y - 40 - d.lift) * lay.s}px`;
         }
       }
       raf = requestAnimationFrame(tick);
@@ -292,14 +311,14 @@ export default function RoomScene({
     }
     if (d.pet()) {
       for (let i = 0; i < 2; i++) {
-        particles.current.push({ kind: 'heart', x: d.x - 4 + i * 8, y: d.y - 50, vx: (i - 0.5) * 8, vy: -16, life: 1, max: 1 });
+        particles.current.push({ kind: 'heart', x: d.x - 4 + i * 8, y: d.y - 40, vx: (i - 0.5) * 8, vy: -16, life: 1, max: 1 });
       }
       onPet(false);
     }
   };
 
   const cssW = layout ? layout.viewW * layout.s : 0;
-  const cssH = layout ? ROOM_H * layout.s : 0;
+  const cssH = layout ? layout.viewH * layout.s : 0;
 
   return (
     <div ref={wrapRef} className="relative flex min-h-0 w-full flex-1 items-center justify-center">
@@ -314,7 +333,7 @@ export default function RoomScene({
         <canvas
           ref={canvasRef}
           width={layout ? layout.viewW * layout.k : 1}
-          height={layout ? ROOM_H * layout.k : 1}
+          height={layout ? layout.viewH * layout.k : 1}
           className="pixelated block touch-pan-y"
           style={{ width: cssW, height: cssH }}
           onPointerDown={onPointerDown}
@@ -348,7 +367,7 @@ export default function RoomScene({
                 ref={daisyBtnRef}
                 type="button"
                 className="on-dark pointer-events-auto absolute cursor-pointer rounded-full bg-transparent"
-                style={{ width: 32 * layout.s, height: 50 * layout.s }}
+                style={{ width: 26 * layout.s, height: 40 * layout.s }}
                 onClick={petDaisy}
                 aria-label="Xoa đầu Daisy"
               />

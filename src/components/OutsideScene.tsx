@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from 'react';
-import { HOUSE_FOCUS_X, OUTSIDE_ART, OUT_H, OUT_W, SKY_EXTRA, drawOutsideDynamic, drawOutsideSky, drawSkyExtension } from '../game/outside';
+import { HOUSE_FOCUS_X, OUTSIDE_ART, OUT_H, OUT_W, SKY_EXTRA, SKY_TOP, drawNightSky, drawOutsideDynamic } from '../game/outside';
+import { dayPart } from '../game/stats';
+import { dot, hash } from '../game/pixel';
 
 const TALL = OUT_H + SKY_EXTRA;
-import { dayPart } from '../game/stats';
 
 /** Full-bleed pixel scene of Daisy's house, scaled by whole device pixels and cropped to cover. */
 export default function OutsideScene({ hourOverride = null }: { hourOverride?: number | null }) {
@@ -28,7 +29,16 @@ export default function OutsideScene({ hourOverride = null }: { hourOverride?: n
     const img = new Image();
     img.src = '/game/daisy.png';
     const art = new Image();
-    art.src = OUTSIDE_ART;
+    art.src = OUTSIDE_ART.base;
+    const windowFront = new Image();
+    windowFront.src = OUTSIDE_ART.windowFront;
+    const skyMask = new Image();
+    skyMask.src = OUTSIDE_ART.skyMask;
+    const night = document.createElement('canvas');
+    night.width = OUT_W;
+    night.height = OUT_H;
+    const n = night.getContext('2d');
+    const ready = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let view = { k: 1, sx: 0, sy: 0, w: OUT_W, h: OUT_H };
@@ -65,16 +75,23 @@ export default function OutsideScene({ hourOverride = null }: { hourOverride?: n
       const now = new Date();
       if (hourOverride !== null) now.setHours(hourOverride);
       const p = dayPart(now);
-      const key = `${p}|${art.complete && art.naturalWidth > 0}`;
+      const key = `${p}|${ready(art)}`;
       if (key !== part) {
         l.clearRect(0, 0, OUT_W, TALL);
-        drawSkyExtension(l, p);
-        l.save();
-        l.translate(0, SKY_EXTRA);
-        drawOutsideSky(l, p);
-        if (art.complete && art.naturalWidth > 0) l.drawImage(art, 0, 0);
-        l.restore();
+        l.fillStyle = SKY_TOP;
+        l.fillRect(0, 0, OUT_W, SKY_EXTRA + 4);
+        if (ready(art)) l.drawImage(art, 0, SKY_EXTRA);
         part = key;
+      }
+      // night sky: stars and moon only where the painting shows sky
+      let nightSky: HTMLCanvasElement | null = null;
+      if (p === 'night' && n && ready(skyMask)) {
+        n.globalCompositeOperation = 'source-over';
+        n.clearRect(0, 0, OUT_W, OUT_H);
+        drawNightSky(n, reduced ? 0 : t);
+        n.globalCompositeOperation = 'destination-in';
+        n.drawImage(skyMask, 0, 0);
+        nightSky = night;
       }
       if (t > nextBlink) {
         blinkUntil = t + 150;
@@ -83,8 +100,11 @@ export default function OutsideScene({ hourOverride = null }: { hourOverride?: n
       b.drawImage(layer, 0, 0);
       b.save();
       b.translate(0, SKY_EXTRA);
-      drawOutsideDynamic(b, p, reduced ? 0 : t, img, t < blinkUntil);
+      drawOutsideDynamic(b, p, reduced ? 0 : t, img, t < blinkUntil, windowFront, nightSky);
       b.restore();
+      if (p === 'night') {
+        for (let i = 0; i < 40; i++) dot(b, Math.floor(hash(i, 61) * OUT_W), Math.floor(hash(i, 62) * SKY_EXTRA), hash(i, 63) > 0.8 ? '#ffffff' : '#c9d0f0');
+      }
       ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = '#1d1420';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
