@@ -27,6 +27,8 @@ Done on the branch:
 
 - 2026-11-24, Aseprite pipeline: static art now lives in `art/room.aseprite` and `art/outside.aseprite` (layered); `npm run art` exports to `public/game` (needs `ASEPRITE`, e.g. `D:/Utilities/Aseprite/Aseprite.v1.3.14.2/Aseprite.exe`). Export verified pixel-identical to the code-drawn art, then the fridge and the basket bed were redrawn (before/after in the worktree `temp-artifact/before-after-room.png`). Sleep overlay re-checked. Palette reduction via indexed mode rejected (breaks translucent shadows).
 
+- 2026-11-25, owner: code-drawn art still looked like line drawing. Scenes replaced with AI-painted pixel art (Antigravity `image-generator`, owner picked variant 3), pixelized to 256x144 / 64 colours, hand-edited (wallpaper, planks, clock), split into Aseprite layers with front/mask layers; Daisy 32x43. Checked in Orca: sign-in house (day), room day and night (sleep overlay, night sky in the window), feeding flow (row saved, cheese 12 to 13, jar added), 390 and 768 px. lint, 22/22 tests, build pass. Antigravity image quota hit once (resets in hours); wall texture was added by hand instead.
+
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
 - [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
