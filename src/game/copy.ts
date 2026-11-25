@@ -75,7 +75,7 @@ export const afterTreat = (core: CoreEmotion) => pick(AFTER_TREAT[core]);
 export const pickLine = pick;
 
 export const OBJECT_LABEL = {
-  lamp: '??n ??ng',
+  lamp: 'Đèn đứng',
   kitchen: 'Bếp nhỏ',
   shelf: 'Kệ hũ',
   calendar: 'Lịch tuần',

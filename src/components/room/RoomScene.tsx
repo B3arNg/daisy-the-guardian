@@ -392,7 +392,7 @@ export default function RoomScene({
                   }}
                   aria-hidden
                 >
-                  {hover === 'lamp' ? (lampOn ? 'T?t ??n' : 'B?t ??n') : OBJECT_LABEL[hover]}
+                  {hover === 'lamp' ? (lampOn ? 'Tắt đèn' : 'Bật đèn') : OBJECT_LABEL[hover]}
                 </div>
               )}
             </div>
