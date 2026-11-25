@@ -31,6 +31,8 @@ Done on the branch:
 
 - Local follow-up at 117b8d8: wheel tread animates during exercise and a dusk/night floor overlay softens painted sunlight. Codex checked RoomScene with fixture props in Orca (Electron 43.8.10 / Chromium 150.0.7871.250): moving tread, static wheel at night with reduced motion, day/night floor pixels and kitchen callback. Sleeping Daisy still breathes. No backend or phone acceptance this pass. Build passed, 22 tests passed, ESLint reported two existing warnings.
 
+- Room lamp at 75cd77a: click or keyboard toggles a warm 100-pixel radial light centred in the shade. Follows dusk/night until manually toggled for the current visit. Codex checked integrated RoomScene in Orca Chromium 150.0.7871.250 with local fixture props: click off, Enter on, sampled pixels at distances 0/24/52/84/108, unchanged beyond the radius. Localhost served the updated bundle. Build and 22 tests passed; lint had two existing warnings.
+
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
 - [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
