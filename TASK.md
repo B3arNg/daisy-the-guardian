@@ -33,7 +33,7 @@ Done on the branch:
 
 - Room lamp at 75cd77a: click or keyboard toggles a warm 100-pixel radial light centred in the shade. Follows dusk/night until manually toggled for the current visit. Codex checked integrated RoomScene in Orca Chromium 150.0.7871.250 with local fixture props: click off, Enter on, sampled pixels at distances 0/24/52/84/108, unchanged beyond the radius. Localhost served the updated bundle. Build and 22 tests passed; lint had two existing warnings.
 
-- Wheel fit at 86598b5: larger recessed drum, unchanged Daisy sprite size, moving inner treads and foreground lip. Codex reproduced the old overlap, visually checked the integrated running pose in Orca Chromium 150.0.7871.250 with deterministic local fixture timing, and confirmed petting exits exercise. Localhost serves the candidate; build and 22 tests pass, lint has two existing warnings.
+- Open wheel at 39c6859 supersedes the enclosed drum. Original painted frame, rotating spokes, side-on running sprite with four strides, and animated entry and exit. Codex checked integrated RoomScene with local fixtures in Orca Chromium 150.0.7871.250, capturing entry, all strides and exit. State checks passed for feeding, petting, bedtime and reduced-motion feeding during exercise. Build and all 22 tests passed; lint had two existing warnings.
 
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
