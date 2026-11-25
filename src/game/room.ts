@@ -160,6 +160,24 @@ export function drawWindowSky(ctx: Ctx, part: DayPart, t: number) {
   return true;
 }
 
+// Reveal the floor through the rotating spokes. Use the adjacent painted planks
+// from the same scanline so their horizontal seams continue through the opening.
+export function drawTurningSpokes(ctx: Ctx, base: HTMLImageElement, angle: number) {
+  const cx = 33, cy = 119, radius = 12;
+  for (let dy = -radius; dy <= radius; dy++) {
+    const half = Math.floor(Math.sqrt(radius * radius - dy * dy));
+    const width = 2 * half + 1;
+    ctx.drawImage(base, 70 - half, cy + dy, width, 1, cx - half, cy + dy, width, 1);
+  }
+  for (let spoke = 0; spoke < 3; spoke++) {
+    const a = angle - Math.PI / 2 + spoke * 2 * Math.PI / 3;
+    const x = cx + radius * Math.cos(a), y = cy + radius * Math.sin(a);
+    line(ctx, cx + 1, cy, x + 1, y, '#854436');
+    line(ctx, cx, cy, x, y, '#ba6450');
+  }
+  ellipse(ctx, cx, cy, 2, 2, '#97513e');
+}
+
 // Moving tread on the near rim of the painted wheel, visible around Daisy's feet.
 export function drawWheelTread(ctx: Ctx, angle: number) {
   for (let i = 0; i < 14; i++) {

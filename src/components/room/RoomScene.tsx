@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawWheelTread, drawWindowSky,
+  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawTurningSpokes, drawWheelTread, drawWindowSky,
   type HotspotId, type RoomObject, type Particle,
 } from '../../game/room';
 import { Daisy, DAISY_H, DAISY_W } from '../../game/daisy';
@@ -232,6 +232,7 @@ export default function RoomScene({
         }
       }
       b.drawImage(layer, 0, 0);
+      if (d.inWheel && !rm && ready(base)) drawTurningSpokes(b, base, d.wheelAngle);
 
 
       const drawDaisy = () => {
