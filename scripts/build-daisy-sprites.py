@@ -1,6 +1,6 @@
 """Build public/game/daisy.png from the 3x-upscaled source sprites.
 
-Frames (each 32x43 after scaling): 0 idle, 1 blink, 2-5 munch, 6 happy (eyes closed).
+Frames (each 32x43 after scaling): 0 idle, 1 blink, 2-5 munch, 6 happy (eyes closed), 7-10 running.
 Run: python scripts/build-daisy-sprites.py
 """
 from PIL import Image
@@ -84,11 +84,31 @@ def scaled(frame):
     return small
 
 
-sheet = Image.new('RGBA', (OUT_W * len(frames), OUT_H))
-for i, fr in enumerate(frames):
-    sheet.paste(scaled(fr), (i * OUT_W, 0))
+def wheel_stride(base, step):
+    """Lean the original coat and face into the stride; articulate its two pink paws."""
+    pose = Image.new('RGBA', base.size)
+    contact, passing, airborne, landing = [(-2, 0, 2, -2), (0, -2, 0, 0),
+                                           (2, -2, -2, 0), (0, 0, 0, -2)]
+    lx, ly, rx, ry = (contact, passing, airborne, landing)[step]
+    # Keep the head intact and incline the torso toward the nose.
+    head = base.crop((0, 0, OUT_W, 24))
+    pose.alpha_composite(head, (-1, 1))
+    for y in range(24, 39):
+        dx = round(-1 + (y - 24) / 7)
+        pose.alpha_composite(base.crop((0, y, OUT_W, y + 1)), (dx, y + 1))
+    for left, right, dx, dy in [(0, 13, lx, ly), (13, OUT_W, rx, ry)]:
+        paw = base.crop((left, 39, right, OUT_H))
+        pose.alpha_composite(paw, (left + dx, 39 + dy))
+    return pose
+
+
+poses = [scaled(frame) for frame in frames]
+poses.extend(wheel_stride(poses[0], step) for step in range(4))
+sheet = Image.new('RGBA', (OUT_W * len(poses), OUT_H))
+for i, pose in enumerate(poses):
+    sheet.paste(pose, (i * OUT_W, 0))
 sheet.save('public/game/daisy.png', optimize=True)
-print('frames', len(frames), 'size', CROP_W, CROP_H, 'eyes', eye_boxes(idle))
+print('frames', len(poses), 'size', CROP_W, CROP_H, 'eyes', eye_boxes(idle))
 
 # portrait for the dialogue box and panels: head and shoulders
 idle.crop((0, 2, CROP_W, 2 + 40)).save('public/game/daisy-face.png', optimize=True)

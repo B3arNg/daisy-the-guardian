@@ -7,8 +7,8 @@ import {
 } from '../../game/room';
 import { Daisy, DAISY_H, DAISY_W } from '../../game/daisy';
 import { dayPart, isSleepTime, type DayBucket, type EmotionLog } from '../../game/stats';
-import { RUNNER, RUN_COLORS, TREATS } from '../../game/sprites';
-import { ellipse, rect, sprite } from '../../game/pixel';
+import { TREATS } from '../../game/sprites';
+import { ellipse } from '../../game/pixel';
 import type { CoreEmotion } from '../../game/emotionMeta';
 import { OBJECT_HINT, OBJECT_LABEL } from '../../game/copy';
 
@@ -157,6 +157,7 @@ export default function RoomScene({
     layer.height = ROOM_H;
     const l = layer.getContext('2d');
     if (!ctx || !b || !l) return;
+    b.imageSmoothingEnabled = false;
     const img = new Image();
     img.src = '/game/daisy.png';
     // room art exported from art/room.aseprite
@@ -236,33 +237,21 @@ export default function RoomScene({
 
 
       const drawDaisy = () => {
-        if (d.onWheelPath) {
-          const step = rm ? 0 : d.stride;
-          const reach = [-2, 0, 2, 0][step];
-          b.save();
-          b.translate(Math.round(d.x), Math.round(d.y));
-          b.scale(d.facing, 1);
-          rect(b, -7 + reach, -2, 4, 2, RUN_COLORS.d);
-          rect(b, 3 - reach, -2, 4, 2, RUN_COLORS.d);
-          rect(b, -6 + reach, -1, 3, 1, RUN_COLORS.p);
-          rect(b, 4 - reach, -1, 3, 1, RUN_COLORS.p);
-          sprite(b, RUNNER, RUN_COLORS, -11, -12 - step % 2);
-          b.restore();
-          return;
-        }
-        const x = Math.round(d.x - DAISY_W / 2);
-        const y = Math.round(d.y - DAISY_H - d.lift);
-        if (!d.inWheel && d.mode !== 'sleep') ellipse(b, Math.round(d.x), Math.round(d.y) - 1, 10, 2, 'rgba(50,24,12,0.30)');
+        const width = Math.round(DAISY_W * d.renderScale);
+        const height = Math.round(DAISY_H * d.renderScale);
+        const x = Math.round(d.x - width / 2);
+        const y = Math.round(d.y - height - d.lift);
+        if (!d.onWheelPath && d.mode !== 'sleep') ellipse(b, Math.round(d.x), Math.round(d.y) - 1, 10, 2, 'rgba(50,24,12,0.30)');
         if (!img.complete || !img.naturalWidth) return;
         const sx = d.frame * DAISY_W;
         if (d.facing < 0) {
           b.save();
-          b.translate(x + DAISY_W, y);
+          b.translate(x + width, y);
           b.scale(-1, 1);
-          b.drawImage(img, sx, 0, DAISY_W, DAISY_H, 0, 0, DAISY_W, DAISY_H);
+          b.drawImage(img, sx, 0, DAISY_W, DAISY_H, 0, 0, width, height);
           b.restore();
         } else {
-          b.drawImage(img, sx, 0, DAISY_W, DAISY_H, x, y, DAISY_W, DAISY_H);
+          b.drawImage(img, sx, 0, DAISY_W, DAISY_H, x, y, width, height);
         }
       };
       const bite = bowl.current.treat ? Math.floor(d.eatProgress * (TREATS[bowl.current.treat].rows.length - 2)) : 0;
@@ -309,8 +298,10 @@ export default function RoomScene({
         if (layerRef.current) layerRef.current.style.transform = `translate(${-cx * lay.s}px, ${-cy * lay.s}px)`;
         const btn = daisyBtnRef.current;
         if (btn) {
-          btn.style.left = `${(d.x - 13) * lay.s}px`;
-          const height = d.onWheelPath ? 17 : 40;
+          const width = 26 * d.renderScale;
+          const height = 40 * d.renderScale;
+          btn.style.width = `${width * lay.s}px`;
+          btn.style.left = `${(d.x - width / 2) * lay.s}px`;
           btn.style.height = `${height * lay.s}px`;
           btn.style.top = `${(d.y - height - d.lift) * lay.s}px`;
         }

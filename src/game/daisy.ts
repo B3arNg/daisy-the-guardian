@@ -3,7 +3,7 @@ import { BED, EAT, WALK, WHEEL } from './room';
 
 export const DAISY_W = 32;
 export const DAISY_H = 43;
-export const FRAME = { idle: 0, blink: 1, munch: [2, 3, 4, 5], happy: 6 } as const;
+export const FRAME = { idle: 0, blink: 1, munch: [2, 3, 4, 5], happy: 6, run: [7, 8, 9, 10] } as const;
 
 export type DaisyMode = 'idle' | 'walk' | 'toWheel' | 'enterWheel' | 'wheel' | 'exitWheel' | 'toBowl' | 'eat' | 'savour' | 'hop' | 'toBed' | 'sleep';
 
@@ -34,6 +34,9 @@ export class Daisy {
   private afterWheel: 'idle' | 'hop' | 'toBowl' | 'toBed' = 'idle';
   get onWheelPath() {
     return this.mode === 'enterWheel' || this.mode === 'wheel' || this.mode === 'exitWheel';
+  }
+  get renderScale() {
+    return this.onWheelPath ? 1 - 0.42 * this.wheelDepth : 1;
   }
   get stride() {
     return Math.floor(this.walkT * 10) % 4;
@@ -229,6 +232,7 @@ export class Daisy {
   }
 
   get frame() {
+    if (this.onWheelPath) return FRAME.run[this.stride];
     if (this.mode === 'eat') return FRAME.munch[Math.floor(this.eatT / 0.17) % 4];
     if (this.mode === 'savour' || this.mode === 'hop' || this.mode === 'sleep') return FRAME.happy;
     return this.blinking > 0 ? FRAME.blink : FRAME.idle;

@@ -159,21 +159,3 @@ export const LADLE = ['.k.', '.k.', '.k.', '.k.', '.k.', '.k.', 'kkk', 'kwk', 'k
 export const SPATULA = ['.k.', '.k.', '.k.', '.k.', '.k.', 'kkk', 'kwk', 'kwk', 'kkk'];
 
 export const MUG = ['.kkkk..', '.kRRkkk', '.kRRk.k', '.kRRkkk', '..kk...'];
-
-
-// Side-on running pose. Feet are anchored to the track and alternate through four contacts.
-export const RUNNER = [
-  '...........dd...dd....',
-  '..........dbpd.dbpd...',
-  '....ddbbbbbbbbbbbbd...',
-  '..dbbbbhhhbbbhhhhbbd..',
-  '.dbbhhhhhhhhhhhhbkbbd.',
-  'dbbhhhhhhhhhhhccckbcpd',
-  'dbbhhhhhhhhhccwwccccd.',
-  'dbbhhhhhhhhcccwwwccd..',
-  '.dbbhhhhhhcccwwcccd...',
-  '..dbbbbhhccccccdd.....',
-  '....ddbbbbcccdd.......',
-];
-export const RUN_COLORS = { d: '#754535', b: '#bd8255', h: '#e4a465', c: '#f3d4a4',
-  w: '#fff2d6', p: '#e79884', k: '#402725' };
