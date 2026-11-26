@@ -244,7 +244,8 @@ export default function RoomScene({
         if (!d.onWheelPath && d.mode !== 'sleep') ellipse(b, Math.round(d.x), Math.round(d.y) - 1, 10, 2, 'rgba(50,24,12,0.30)');
         if (!img.complete || !img.naturalWidth) return;
         const sx = d.frame * DAISY_W;
-        if (d.facing < 0) {
+        // The source sprite faces left. Mirror only when travelling right.
+        if (d.facing > 0) {
           b.save();
           b.translate(x + width, y);
           b.scale(-1, 1);
