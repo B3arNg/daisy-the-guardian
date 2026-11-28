@@ -16,6 +16,7 @@ export const FLOOR_Y = 100;
 /** Bitmaps exported from art/room.aseprite. */
 export const ROOM_ART = {
   base: '/game/room.png',
+  lampLight: '/game/room-lamp-light.png',
   eveningFloor: '/game/room-evening-floor.png',
   bedFront: '/game/room-bed-front.png',
   glassMask: '/game/room-glass-mask.png',

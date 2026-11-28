@@ -1,20 +1,21 @@
 -- Export one .aseprite scene to PNGs for the web app.
--- <scene>.png = all visible layers except those named "*-front" or "*-mask";
+-- <scene>.png = visible base art without the front, mask, or light overlays;
 -- <scene>-<layer>.png = each "*-front" layer alone (drawn over Daisy at runtime) and each
 -- "*-mask" layer alone (white where the code may paint, e.g. the sky behind window glass).
+-- A *-light layer contains painted highlights drawn when its light is on.
 -- params: file=<art/scene.aseprite>, out=<public/game>
 local file, outDir = app.params.file, app.params.out
 local spr = app.open(file)
 local scene = app.fs.fileTitle(file)
-local visible, fronts = {}, {}
+local visible, overlays = {}, {}
 for _, l in ipairs(spr.layers) do
   visible[l] = l.isVisible
-  if l.name:match("%-front$") or l.name:match("%-mask$") then table.insert(fronts, l) end
+  if l.name:match("%-front$") or l.name:match("%-mask$") or l.name:match("%-light$") then table.insert(overlays, l) end
 end
-for _, l in ipairs(fronts) do l.isVisible = false end
+for _, l in ipairs(overlays) do l.isVisible = false end
 spr:saveCopyAs(app.fs.joinPath(outDir, scene .. ".png"))
 print("exported " .. scene .. ".png")
-for _, f in ipairs(fronts) do
+for _, f in ipairs(overlays) do
   for _, l in ipairs(spr.layers) do l.isVisible = (l == f) end
   spr:saveCopyAs(app.fs.joinPath(outDir, scene .. "-" .. f.name .. ".png"))
   print("exported " .. scene .. "-" .. f.name .. ".png")

@@ -163,6 +163,8 @@ export default function RoomScene({
     // room art exported from art/room.aseprite
     const base = new Image();
     base.src = ROOM_ART.base;
+    const lampLight = new Image();
+    lampLight.src = ROOM_ART.lampLight;
     const eveningFloor = new Image();
     eveningFloor.src = ROOM_ART.eveningFloor;
     const bedFront = new Image();
@@ -223,6 +225,7 @@ export default function RoomScene({
       if ((part === 'night' || part === 'dusk') && ready(eveningFloor)) {
         b.drawImage(eveningFloor, 0, 0);
       }
+      if (live.current.lampOn && ready(lampLight)) b.drawImage(lampLight, 0, 0);
       if (sky && ready(glassMask)) {
         sky.globalCompositeOperation = 'source-over';
         sky.clearRect(0, 0, ROOM_W, ROOM_H);
