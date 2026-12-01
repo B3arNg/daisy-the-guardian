@@ -17,6 +17,8 @@ export const FLOOR_Y = 100;
 export const ROOM_ART = {
   base: '/game/room.png',
   lampLight: '/game/room-lamp-light.png',
+  lampShade: '/game/room-lamp-shade.png',
+  lampShadeLight: '/game/room-lamp-shade-light.png',
   eveningFloor: '/game/room-evening-floor.png',
   bedFront: '/game/room-bed-front.png',
   glassMask: '/game/room-glass-mask.png',
@@ -41,7 +43,6 @@ export const EAT = { x: 160, y: 112 };
 export const BED = { x: 236, y: 111 };
 /** Daisy's feet when she runs in the painted wheel. */
 export const WHEEL = { x: 34, y: 133 };
-export const LAMP = { x: 208, y: 53 };
 export const WALK = { minX: 60, maxX: 212, minY: 113, maxY: 138 };
 export const SHELF_SLOTS = 10;
 
@@ -227,61 +228,4 @@ export function drawMarker(ctx: Ctx, r: Rect, t: number) {
     hline(ctx, x0 + d, y1 + d, L, col); rect(ctx, x0 + d, y1 - L + 1 + d, 1, L, col);
     hline(ctx, x1 - L + 1 + d, y1 + d, L, col); rect(ctx, x1 + d, y1 - L + 1 + d, 1, L, col);
   }
-}
-
-// ---------- lighting ----------
-
-const TINT: Record<DayPart, string | null> = {
-  day: null,
-  dawn: '#f5dccb',
-  dusk: '#e9bfa6',
-  night: '#5d6199',
-};
-
-// The shade is centred at (208, 53) in the 256 x 144 painting.
-const LIGHT_RADIUS = 100;
-const lightingCache = new Map<DayPart, HTMLCanvasElement>();
-
-function litRoomFilter(part: DayPart) {
-  const cached = lightingCache.get(part);
-  if (cached) return cached;
-  const canvas = document.createElement('canvas');
-  canvas.width = ROOM_W;
-  canvas.height = ROOM_H;
-  const g = canvas.getContext('2d')!;
-  const tint = TINT[part] ?? '#ffffff';
-  const field = g.createRadialGradient(LAMP.x, LAMP.y, 0, LAMP.x, LAMP.y, LIGHT_RADIUS);
-  // Allow the original paint colours to show through near the bulb. At the edge
-  // the room receives only the ambient tint for the current time of day.
-  field.addColorStop(0, '#fffaf0');
-  field.addColorStop(0.22, '#fff2df');
-  field.addColorStop(1, tint);
-  g.fillStyle = field;
-  g.fillRect(0, 0, ROOM_W, ROOM_H);
-  lightingCache.set(part, canvas);
-  return canvas;
-}
-
-let warmLight: CanvasGradient | null = null;
-
-export function drawLighting(ctx: Ctx, part: DayPart, lampOn: boolean) {
-  const tint = TINT[part];
-  if (!lampOn && !tint) return;
-  ctx.save();
-  ctx.globalCompositeOperation = 'multiply';
-  if (lampOn) {
-    if (tint) ctx.drawImage(litRoomFilter(part), 0, 0);
-    if (!warmLight) {
-      warmLight = ctx.createRadialGradient(LAMP.x, LAMP.y, 0, LAMP.x, LAMP.y, LIGHT_RADIUS);
-      warmLight.addColorStop(0, 'rgba(255,210,137,0.52)');
-      warmLight.addColorStop(0.36, 'rgba(255,205,132,0.19)');
-      warmLight.addColorStop(1, 'rgba(255,205,132,0)');
-    }
-    ctx.globalCompositeOperation = 'screen';
-    ctx.fillStyle = warmLight;
-  } else {
-    ctx.fillStyle = tint!;
-  }
-  ctx.fillRect(0, 0, ROOM_W, ROOM_H);
-  ctx.restore();
 }

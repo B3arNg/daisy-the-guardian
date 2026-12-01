@@ -125,6 +125,7 @@ export const OBJECT_LABEL = {
 } as const;
 
 export const OBJECT_HINT = {
+  lamp: 'Kéo chụp đèn · Chạm bật/tắt',
   kitchen: 'Làm một món để ghi lại cảm xúc',
   shelf: 'Xem lại các hũ đã cất',
   calendar: 'Xem tuần và tháng của bạn',

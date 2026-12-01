@@ -2,9 +2,9 @@
 
 Live work board: current job, open items, decisions, handoff. Architecture is in `PROJECT_OVERVIEW.md`. Keep this at 8 KB or less; when a job finishes, archive it to `docs/archive/TASK-through-<date>.md`.
 
-## Repo state (2026-11-23)
+## Local integration
 
-- `develop` at the merge of `feature/daisy-room` (Daisy's Room redesign) on top of `0768faf` (username sign-in, Night Hearth fixes, RLS migration). Nothing pushed; `main` and production unchanged.
+- The canonical Windows checkout is `D:/Code/daisy-the-guardian` on `develop`. The room redesign, open wheel and draggable standing lampshade are local changes awaiting owner review.
 - Orca worktree `D:/Code/orca/worktrees/daisy-the-guardian/daisy-room` (branch `feature/daisy-room`) kept for follow-up work.
 - Supabase `tyqvfgvxoiwkwrckzanu` is the only hosted project and holds production data.
 
@@ -31,7 +31,7 @@ Done on the branch:
 
 - Local follow-up at 117b8d8: wheel tread animates during exercise and a dusk/night floor overlay softens painted sunlight. Codex checked RoomScene with fixture props in Orca (Electron 43.8.10 / Chromium 150.0.7871.250): moving tread, static wheel at night with reduced motion, day/night floor pixels and kitchen callback. Sleeping Daisy still breathes. No backend or phone acceptance this pass. Build passed, 22 tests passed, ESLint reported two existing warnings.
 
-- Room lamp: the unlit Aseprite base preserves wallpaper and planks. The lamp-light layer restores both cones, shade highlights and floor pool before the time-of-day tint. The switch still follows dusk/night until manually toggled for the visit. Local verification uses an isolated RoomScene fixture.
+- Dragging the standing lampshade rotates the painted shade, cones, floor reflection and glow on a fixed pole. Tap, click, Enter or Space switches the lamp. [Implementation and local evidence](docs/archive/TASK-through-2026-12-01.md).
 
 - Open wheel at 39c6859 supersedes the enclosed drum. Original painted frame, rotating spokes, four running strides, and animated entry and exit. Codex checked integrated RoomScene with local fixtures in Orca Chromium 150.0.7871.250, capturing entry, all strides and exit. At bdcb313 the wheel poses use Daisy's actual face, coat and paws, with gradual scale and corrected facing. Codex checked all four strides and both crossings in the integrated browser fixture. State checks passed for feeding, petting, bedtime and reduced-motion feeding during exercise. Build and all 22 tests passed; lint had two existing warnings.
 

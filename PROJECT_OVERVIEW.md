@@ -1,9 +1,6 @@
 # Daisy the Guardian — Project Overview
 
-> Living document. Re-derive after any refactor that changes stack, schema, or data flow.
-> Sections 1-3 and 7-8 re-derived for the Daisy's Room redesign (branch `feature/daisy-room`, 2026-11-23).
->
-> Trimmed 2026-10-17: dated credential checkpoints moved to `docs/archive/PROJECT_OVERVIEW-through-2026-10-17.md`; rewrite sections in place, never append dated entries.
+> Current commands and architecture for the canonical Windows checkout at `D:/Code/daisy-the-guardian` on `develop`.
 
 ## 1. What This Is
 
@@ -18,11 +15,11 @@ Design system is **Daisy's Room** (`docs/DESIGN.md`): wood frames, paper windows
 | Framework | **Next.js 16.2.6** (App Router) | `next dev` uses Turbopack. `next.config.ts` is empty |
 | UI | **React 19.2.4** | Client components; scenes are `<canvas>` with HTML buttons over the objects |
 | Styling | **Tailwind CSS v4** via `@tailwindcss/postcss` | Tokens and `.px-frame`, `.px-btn`, `.px-input`, `.px-plaque` in `src/app/globals.css` |
-| Art | Layered Aseprite scenes + canvas sprites | Painted room/house exported from art/ to public/game/; lamp beams and floor highlights exported separately from the unlit room; live props, ambient lighting and exercise-wheel tread drawn in `src/game/`; Daisy sheet `public/game/daisy.png` (built by `scripts/build-daisy-sprites.py`); food sprites `public/pixel-assets/` |
+| Art | Aseprite scenes and Canvas 2D | `art/` exports to `public/game/`. The standing lamp has two painted shade states, a fixed pole and an additive light texture. `src/game/lamp.ts` projects the light and animates the shade. Daisy's sprite sheet comes from `scripts/build-daisy-sprites.py`. |
 | Language | **TypeScript 5** | |
 | Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres + Auth + Realtime. One API route (`/api/auth/sign-in`, username sign-in); no server actions |
 | Lint | ESLint 9 + `eslint-config-next` 16.2.6 | `npm run lint` runs bare `eslint` |
-| Tests | `node --test` (`npm test`) | Username sign-in API helpers and room stats/labels; no UI tests, no CI workflow |
+| Tests | `node --test` (`npm test`) | Username sign-in helpers, room stats, labels and lamp motion. Browser acceptance runs separately. |
 | Deploy | Vercel project `daisy-the-guardian` (Hobby team `b3arnqm`) | Live at `https://daisytheguardian.space` and `daisy-the-guardian.vercel.app` |
 
 **Next.js 16 caveat:** `AGENTS.md` warns that this Next version has breaking changes versus
@@ -96,7 +93,7 @@ npm start
 
 ## 8. Known Gaps
 
-- Unit tests cover API helpers and stats only; UI is verified in the browser. No in-repo CI workflow.
+- No in-repo CI workflow. Room interaction acceptance uses an actual browser.
 - No light/dark toggle: the room follows the clock instead.
 - No error tracking (no Sentry/PostHog).
 - Roadmap ideas (AI mood insights, streaks, mood triggers, PDF export) live in `docs/references/implementation-summary.md`

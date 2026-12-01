@@ -2,10 +2,11 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLighting, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawTurningSpokes, drawWheelTread, drawWindowSky,
+  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawTurningSpokes, drawWheelTread, drawWindowSky,
   type HotspotId, type RoomObject, type Particle,
 } from '../../game/room';
 import { Daisy, DAISY_H, DAISY_W } from '../../game/daisy';
+import { createLampRenderer, draggedLampAngle, returningLampAngle } from '../../game/lamp';
 import { dayPart, isSleepTime, type DayBucket, type EmotionLog } from '../../game/stats';
 import { TREATS } from '../../game/sprites';
 import { ellipse } from '../../game/pixel';
@@ -25,6 +26,15 @@ interface Layout {
   viewW: number; // visible room width in room pixels
   viewH: number; // visible room height (the top rows are cropped first)
   s: number; // CSS pixels per room pixel
+}
+
+interface SceneDrag {
+  kind: 'lamp' | 'camera';
+  pointerId: number;
+  x: number;
+  y: number;
+  initial: number;
+  moved: boolean;
 }
 
 /** Up to this many rows of plain wall at the top may be cropped to get a bigger scale. */
@@ -81,6 +91,9 @@ export default function RoomScene({
   const particles = useRef<Particle[]>([]);
   const bowl = useRef<{ treat: CoreEmotion | null }>({ treat: null });
   const cam = useRef({ x: 80, manualUntil: 0 });
+  const drag = useRef<SceneDrag | null>(null);
+  const tilt = useRef({ angle: 0, release: null as { angle: number; time: number } | null });
+  const suppressLampClick = useRef(false);
   const hoverRef = useRef<RoomObject | null>(null);
   const live = useRef({ logs, week, reduced, hourOverride, layout, onAte, lampOn });
   useLayoutEffect(() => {
@@ -163,8 +176,7 @@ export default function RoomScene({
     // room art exported from art/room.aseprite
     const base = new Image();
     base.src = ROOM_ART.base;
-    const lampLight = new Image();
-    lampLight.src = ROOM_ART.lampLight;
+    const lamp = createLampRenderer(b, ROOM_ART);
     const eveningFloor = new Image();
     eveningFloor.src = ROOM_ART.eveningFloor;
     const bedFront = new Image();
@@ -225,7 +237,12 @@ export default function RoomScene({
       if ((part === 'night' || part === 'dusk') && ready(eveningFloor)) {
         b.drawImage(eveningFloor, 0, 0);
       }
-      if (live.current.lampOn && ready(lampLight)) b.drawImage(lampLight, 0, 0);
+      const pose = tilt.current;
+      if (pose.release) {
+        pose.angle = returningLampAngle(pose.release.angle, Math.max(0, t - pose.release.time) / 1000, rm);
+        if (pose.angle === 0) pose.release = null;
+      }
+      if (ready(base)) lamp.draw(pose.angle, live.current.lampOn);
       if (sky && ready(glassMask)) {
         sky.globalCompositeOperation = 'source-over';
         sky.clearRect(0, 0, ROOM_W, ROOM_H);
@@ -277,7 +294,7 @@ export default function RoomScene({
         }
         if (!rm) drawWheelTread(b, d.wheelAngle);
       }
-      drawLighting(b, part, live.current.lampOn);
+      lamp.lightRoom(pose.angle, live.current.lampOn, part);
       drawParticles(b, particles.current);
       if (hoverRef.current) drawMarker(b, HOTSPOTS[hoverRef.current], rm ? 0 : t);
 
@@ -286,10 +303,10 @@ export default function RoomScene({
         const maxX = ROOM_W - lay.viewW;
         let target = cam.current.x;
         if (maxX <= 0) target = 0;
-        else if (hoverRef.current) {
-          const r = HOTSPOTS[hoverRef.current];
-          target = r.x + r.w / 2 - lay.viewW / 2;
-        } else if (performance.now() > cam.current.manualUntil) target = d.x - lay.viewW / 2;
+        else if (!drag.current && t > cam.current.manualUntil) {
+          const r = hoverRef.current && HOTSPOTS[hoverRef.current];
+          target = (r ? r.x + r.w / 2 : d.x) - lay.viewW / 2;
+        }
         target = Math.max(0, Math.min(maxX, target));
         cam.current.x = rm ? target : cam.current.x + (target - cam.current.x) * (1 - Math.exp(-dt * 4));
         cam.current.x = Math.max(0, Math.min(Math.max(0, maxX), cam.current.x));
@@ -316,25 +333,56 @@ export default function RoomScene({
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  // ---- drag to look around on narrow screens ----
-  const drag = useRef<{ x: number; cam: number } | null>(null);
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (!layout || layout.viewW >= ROOM_W) return;
-    drag.current = { x: e.clientX, cam: cam.current.x };
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!drag.current || !layout) return;
-    cam.current.x = drag.current.cam - (e.clientX - drag.current.x) / layout.s;
-    cam.current.manualUntil = performance.now() + 5000;
-  };
-  const endDrag = () => {
-    drag.current = null;
-  };
-
   const setHot = (id: RoomObject | null) => {
+    if (id && drag.current) return;
     hoverRef.current = id;
     setHover(id);
+  };
+
+  // The button and the background share one pointer owner until up, cancel or capture loss.
+  const beginDrag = (e: React.PointerEvent, kind: SceneDrag['kind']) => {
+    if (!layout || !e.isPrimary || e.button !== 0 || drag.current) return;
+    if (kind === 'camera' && layout.viewW >= ROOM_W) return;
+    drag.current = {
+      kind, pointerId: e.pointerId, x: e.clientX, y: e.clientY,
+      initial: kind === 'lamp' ? tilt.current.angle : cam.current.x, moved: false,
+    };
+    if (kind === 'lamp') {
+      tilt.current.release = null;
+      suppressLampClick.current = false;
+    }
+    setHot(null);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const g = drag.current;
+    if (!g || g.pointerId !== e.pointerId || !layout) return;
+    const dx = e.clientX - g.x;
+    if (!g.moved && Math.hypot(dx, e.clientY - g.y) <= 5) return;
+    g.moved = true;
+    if (g.kind === 'lamp') tilt.current.angle = draggedLampAngle(g.initial, dx / layout.s);
+    else cam.current.x = Math.max(0, Math.min(ROOM_W - layout.viewW, g.initial - dx / layout.s));
+  };
+  const endDrag = (e: React.PointerEvent, cancelled = false) => {
+    const g = drag.current;
+    if (!g || g.pointerId !== e.pointerId) return;
+    if (!cancelled) onPointerMove(e);
+    if (g.kind === 'lamp') {
+      const bounds = e.currentTarget.getBoundingClientRect();
+      suppressLampClick.current = cancelled || g.moved || e.clientX < bounds.left || e.clientX >= bounds.right
+        || e.clientY < bounds.top || e.clientY >= bounds.bottom;
+      tilt.current.release = { angle: tilt.current.angle, time: performance.now() };
+    }
+    if (g.kind === 'lamp' || g.moved) cam.current.manualUntil = performance.now() + 5000;
+    drag.current = null;
+  };
+  const cancelDrag = (e: React.PointerEvent) => endDrag(e, true);
+  const dragEvents = { onPointerMove, onPointerUp: endDrag, onPointerCancel: cancelDrag, onLostPointerCapture: cancelDrag };
+  const lampEvents = {
+    ...dragEvents,
+    onPointerDown: (e: React.PointerEvent) => beginDrag(e, 'lamp'),
+    'aria-pressed': lampOn,
+    'aria-description': OBJECT_HINT.lamp,
   };
 
   const petDaisy = () => {
@@ -370,10 +418,8 @@ export default function RoomScene({
           height={layout ? layout.viewH * layout.k : 1}
           className="pixelated block touch-pan-y"
           style={{ width: cssW, height: cssH }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
+          onPointerDown={e => beginDrag(e, 'camera')}
+          {...dragEvents}
           role="img"
           aria-label="Căn phòng của Daisy: bếp nhỏ bên trái, cửa sổ ở giữa, lịch tuần và kệ hũ bên phải, Daisy đang đi lại trên tấm thảm."
         />
@@ -386,13 +432,19 @@ export default function RoomScene({
                   <button
                     key={id}
                     type="button"
-                    className="on-dark pointer-events-auto absolute cursor-pointer bg-transparent"
+                    className={`on-dark pointer-events-auto absolute bg-transparent ${id === 'lamp' ? 'touch-none cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
                     style={{ left: r.x * layout.s, top: r.y * layout.s, width: r.w * layout.s, height: r.h * layout.s }}
-                    onClick={() => id === 'lamp' ? setLampOverride(prev => !(prev ?? autoLampOn)) : onOpen(id)}
-                    aria-pressed={id === 'lamp' ? lampOn : undefined}
+                    {...(id === 'lamp' ? lampEvents : {})}
+                    onClick={e => {
+                      if (id !== 'lamp') onOpen(id);
+                      else if (e.detail === 0 || !suppressLampClick.current) setLampOverride(prev => !(prev ?? autoLampOn));
+                    }}
                     onMouseEnter={() => setHot(id)}
                     onMouseLeave={() => setHot(null)}
-                    onFocus={() => setHot(id)}
+                    onFocus={e => {
+                      if (e.currentTarget.matches(':focus-visible')) cam.current.manualUntil = 0;
+                      setHot(id);
+                    }}
                     onBlur={() => setHot(null)}
                     aria-label={id === 'lamp' ? OBJECT_LABEL.lamp : `${OBJECT_LABEL[id]}: ${OBJECT_HINT[id]}`}
                   />
@@ -415,7 +467,7 @@ export default function RoomScene({
                   }}
                   aria-hidden
                 >
-                  {hover === 'lamp' ? (lampOn ? 'Tắt đèn' : 'Bật đèn') : OBJECT_LABEL[hover]}
+                  {hover === 'lamp' ? OBJECT_HINT.lamp : OBJECT_LABEL[hover]}
                 </div>
               )}
             </div>
