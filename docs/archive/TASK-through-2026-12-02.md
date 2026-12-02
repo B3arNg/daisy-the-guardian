@@ -24,3 +24,9 @@ Done on the branch:
 - Dragging the shade turns its light on a fixed pole. Tap, click, Enter or Space switches the lamp. [Original gesture and tests](docs/archive/TASK-through-2026-12-01.md). After owner review, the upper rim casts a fading reflection on the wallpaper and the unlit shade uses warm cloth folds. Matched day/night comparisons and local acceptance live in `temp-artifact/lamp-spill-and-fabric/acceptance/` in the canonical checkout.
 
 - Open wheel at 39c6859 supersedes the enclosed drum. Original painted frame, rotating spokes, four running strides, and animated entry and exit. Codex checked integrated RoomScene with local fixtures in Orca Chromium 150.0.7871.250, capturing entry, all strides and exit. At bdcb313 the wheel poses use Daisy's actual face, coat and paws, with gradual scale and corrected facing. Codex checked all four strides and both crossings in the integrated browser fixture. State checks passed for feeding, petting, bedtime and reduced-motion feeding during exercise. Build and all 22 tests passed; lint had two existing warnings.
+
+## Room interactions
+
+The owner approved the lamp at `f1912b7`. Build the wheel, petting, emotion jars and dish on the same Canvas loop. Keep the painted frame, sprite likeness, Vietnamese dialogue and existing journal actions. Separate painted moving parts in Aseprite, pivot glass at the plank, and drive the wheel from signed hand motion and foot contact. Fixed pivots (Matter.js constraints), local deformation (PixiJS mesh plane) and The Coding Train steering examples informed the earlier comparison. Small independent motions fit the existing renderer and need no new dependency.
+
+Verify in an isolated local room with Antigravity, integrate on canonical develop, then refresh the owner's existing signed-in localhost at a waking hour. Earlier room acceptance is [archived](docs/archive/TASK-through-2026-12-02.md).

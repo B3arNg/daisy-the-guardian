@@ -8,11 +8,11 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 - Orca worktree `D:/Code/orca/worktrees/daisy-the-guardian/daisy-room` (branch `feature/daisy-room`) kept for follow-up work.
 - Supabase `tyqvfgvxoiwkwrckzanu` is the only hosted project and holds production data.
 
-## Room interactions
+## Local room for owner review
 
-The owner approved the lamp at `f1912b7`. Build the wheel, petting, emotion jars and dish on the same Canvas loop. Keep the painted frame, sprite likeness, Vietnamese dialogue and existing journal actions. Separate painted moving parts in Aseprite, pivot glass at the plank, and drive the wheel from signed hand motion and foot contact. Fixed pivots (Matter.js constraints), local deformation (PixiJS mesh plane) and The Coding Train steering examples informed the earlier comparison. Small independent motions fit the existing renderer and need no new dependency.
+The approved lamp at `f1912b7` is the baseline. The wheel responds to the hand and Daisy's feet, strokes bend her existing sprite, and each occupied jar and the painted dish rock at their own base. The first Brave pass caught Chromium's synthesized click dropping taps. The corrected buttons consume one matching press/release, and a treat's exposed edge is included until it is eaten. Feeding in acceptance uses fixture-local logs. The owner preview uses the existing signed-in session at [14:00](http://localhost:3000/?hour=14).
 
-Verify in an isolated local room with Antigravity, integrate on canonical develop, then refresh the owner's existing signed-in localhost at a waking hour. Earlier room acceptance is [archived](docs/archive/TASK-through-2026-12-02.md).
+[Local review and verification evidence](temp-artifact/room-interactions/review.md) · [Earlier work and design decisions](docs/archive/TASK-through-2026-12-02.md).
 
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.

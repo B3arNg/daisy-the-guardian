@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, SHELF_SLOTS, drawBowl, drawJars, drawLiveDecor, drawMarker, drawParticles, drawWheel, drawWindowSky, jarAt, jarFoot,
+  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, SHELF_SLOTS, drawBowl, drawJars, drawLiveDecor, drawMarker, drawParticles, drawWheel, drawWindowSky, foodBounds, jarAt, jarFoot, touchesFood,
   type HotspotId, type RoomObject, type Particle,
 } from '../../game/room';
 import { Daisy } from '../../game/daisy';
@@ -93,6 +93,7 @@ export default function RoomScene({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const daisyBtnRef = useRef<HTMLButtonElement>(null);
+  const bowlBtnRef = useRef<HTMLButtonElement>(null);
   const daisyFocus = useRef(false);
   const hintId = useId();
   const [layout, setLayout] = useState<Layout | null>(null);
@@ -116,7 +117,7 @@ export default function RoomScene({
   const cam = useRef({ x: 80, manualUntil: 0 });
   const drag = useRef<SceneDrag | null>(null);
   const tilt = useRef({ angle: 0, release: null as { angle: number; time: number } | null });
-  const suppressClick = useRef(false);
+  const tapTarget = useRef<EventTarget | null>(null);
   const hoverRef = useRef<RoomObject | null>(null);
   const live = useRef({ logs, week, reduced, hourOverride, layout, onAte, lampOn });
   useLayoutEffect(() => {
@@ -226,6 +227,7 @@ export default function RoomScene({
     let staticKey = '';
     let zedT = 0;
     let previousBite = -1;
+    let lastDishHit = '';
 
     const tick = (t: number) => {
       const dt = Math.min(0.25, (t - last) / 1000);
@@ -339,6 +341,23 @@ export default function RoomScene({
         ctx.drawImage(buffer, cx, cy, lay.viewW, lay.viewH, 0, 0, lay.viewW * lay.k, lay.viewH * lay.k);
 
         if (layerRef.current) layerRef.current.style.transform = `translate(${-cx * lay.s}px, ${-cy * lay.s}px)`;
+        const dishButton = bowlBtnRef.current;
+        const dishHit = `${treat}|${bite}|${lay.s}`;
+        if (dishButton && lastDishHit !== dishHit) {
+          lastDishHit = dishHit;
+          const r = HOTSPOTS.bowl;
+          const food = treat && foodBounds(treat, bite);
+          const top = food ? Math.min(r.y, food.y - 2) : r.y;
+          dishButton.style.top = `${top * lay.s}px`;
+          dishButton.style.height = `${(r.y + r.h - top) * lay.s}px`;
+          // Trace the exposed food above the oval, keeping the bare floor beside it pannable.
+          const pt = (x: number, y: number) => `${(x - r.x) * lay.s}px ${(y - top) * lay.s}px`;
+          dishButton.style.clipPath = food ? `polygon(${[
+            pt(food.x - 2, top), pt(food.x + food.w + 2, top), pt(food.x + food.w + 2, 98),
+            pt(183, 98), pt(186, 103), pt(184, 108), pt(180, 111), pt(170, 111),
+            pt(165, 108), pt(164, 103), pt(167, 98), pt(food.x - 2, 98),
+          ].join(',')})` : 'ellipse(50% 50% at 50% 50%)';
+        }
         const btn = daisyBtnRef.current;
         if (btn) {
           const bounds = daisyBounds(d, rm);
@@ -400,8 +419,9 @@ export default function RoomScene({
     const side = p.x < BOWL.x ? -1 : 1;
     dish.current.kick(side * force);
     const treat = bowl.current.treat;
-    if (treat && Math.abs(p.x - BOWL.x) <= 6 && p.y <= BOWL.y + 1) {
-      crumbAt(particles.current, p, side * 5, treat);
+    if (treat) {
+      const bite = Math.floor(daisy.current.eatProgress * (TREATS[treat].rows.length - 2));
+      if (touchesFood(p, treat, bite, dish.current.value)) crumbAt(particles.current, p, side * 5, treat);
     }
   };
 
@@ -412,7 +432,7 @@ export default function RoomScene({
     const paper = owner === 'calendar' || owner === 'kitchen'
       || (owner === 'shelf' && jarAt(p.x, p.y, logs.length) === -1);
     const kind = paper ? 'camera' : owner;
-    suppressClick.current = false;
+    tapTarget.current = null;
     if (owner === 'camera' && layout.viewW >= ROOM_W) return;
     drag.current = { kind, pointerId: e.pointerId, x: e.clientX, y: e.clientY,
       initial: kind === 'lamp' ? tilt.current.angle : cam.current.x, moved: false,
@@ -468,8 +488,8 @@ export default function RoomScene({
     if (!g || g.pointerId !== e.pointerId) return;
     if (!cancelled) onPointerMove(e);
     const rect = e.currentTarget.getBoundingClientRect();
-    suppressClick.current = cancelled || g.moved || e.clientX < rect.left || e.clientX >= rect.right
-      || e.clientY < rect.top || e.clientY >= rect.bottom;
+    const inside = e.clientX >= rect.left && e.clientX < rect.right && e.clientY >= rect.top && e.clientY < rect.bottom;
+    tapTarget.current = !cancelled && !g.moved && inside ? e.currentTarget : null;
     if (g.kind === 'lamp') tilt.current.release = { angle: tilt.current.angle, time: performance.now() };
     if (g.kind === 'wheel') wheel.current.release(e.timeStamp, cancelled || reduced);
     if (g.moved || g.kind !== 'camera') cam.current.manualUntil = performance.now() + 5000;
@@ -477,8 +497,14 @@ export default function RoomScene({
   };
   const cancelDrag = (e: React.PointerEvent) => endDrag(e, true);
   const pointerEvents = { onPointerMove, onPointerUp: endDrag, onPointerCancel: cancelDrag, onLostPointerCapture: cancelDrag };
-  const canClick = (e: React.MouseEvent) => e.detail === 0
-    || (!suppressClick.current && !('isPrimary' in e.nativeEvent && e.nativeEvent.isPrimary === false));
+  const canClick = (e: React.MouseEvent) => {
+    if (e.detail === 0) return true;
+    // Primary ownership was established at pointerdown. Chromium's synthesized click
+    // can report isPrimary=false even for the only mouse or finger.
+    const tapped = tapTarget.current === e.currentTarget;
+    tapTarget.current = null;
+    return tapped;
+  };
 
   const petDaisy = () => {
     const d = daisy.current;
@@ -527,6 +553,7 @@ export default function RoomScene({
                 return (
                   <button
                     key={id}
+                    ref={id === 'bowl' ? bowlBtnRef : undefined}
                     type="button"
                     data-room-object={id}
                     className={`on-dark pointer-events-auto absolute bg-transparent ${physical ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}

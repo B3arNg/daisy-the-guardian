@@ -8,7 +8,7 @@ import { HEART, SPARKLE, TREATS, ZED } from './sprites';
 import { GOLD, INK, PAPER, ROSE, WOOD, rampOf } from './palette';
 import { EMOTION_META, isCoreEmotion, type CoreEmotion } from './emotionMeta';
 import type { DayBucket, DayPart, EmotionLog } from './stats';
-import { AXLE, type RockingMotion } from './roomMotion';
+import { AXLE, type RockingMotion, type RoomPoint } from './roomMotion';
 
 export const ROOM_W = 256;
 export const ROOM_H = 144;
@@ -208,6 +208,22 @@ export function drawWheel(ctx: Ctx, turn: HTMLImageElement, frame: HTMLImageElem
   ctx.drawImage(frame, 15, 115, 38, 26, 15, 115, 38, 26);
 }
 
+/** Food shares the dish pivot at (175, 108). The exposed part retreats into the well. */
+export function foodBounds(core: CoreEmotion, bite: number, angle = 0): Rect {
+  const rows = TREATS[core].rows;
+  const h = Math.max(2, rows.length - bite);
+  return { x: BOWL.x - 5 - (bite ? 2 : 0) - Math.round(angle * 6), y: BOWL.y + 1 - h, w: rows[0].length, h };
+}
+
+export function touchesFood(point: RoomPoint, core: CoreEmotion, bite: number, angle: number) {
+  const bounds = foodBounds(core, bite, angle);
+  const dx = point.x - BOWL.x, dy = point.y - (BOWL.y + 6);
+  const x = Math.floor(BOWL.x + dx * Math.cos(angle) + dy * Math.sin(angle) - bounds.x);
+  const y = Math.floor(BOWL.y + 6 - dx * Math.sin(angle) + dy * Math.cos(angle) - bounds.y);
+  return x >= 0 && x < bounds.w && y >= 0 && y < bounds.h && TREATS[core].rows[y][x] !== '.';
+}
+
+const treatArt = new Map<CoreEmotion, HTMLCanvasElement>();
 export function drawBowl(ctx: Ctx, body: HTMLImageElement, angle: number, treat: CoreEmotion | null, bite: number) {
   ellipse(ctx, 175, 108, 8, 1, 'rgba(85,45,30,.22)');
   ctx.save();
@@ -215,10 +231,17 @@ export function drawBowl(ctx: Ctx, body: HTMLImageElement, angle: number, treat:
   ctx.rotate(angle);
   ctx.drawImage(body, 166, 98, 18, 11, -9, -10, 18, 11);
   if (treat) {
-    const t = TREATS[treat];
-    const left = -5 - (bite ? 2 : 0) - Math.round(angle * 6);
-    const remaining = Math.max(2, t.rows.length - bite);
-    sprite(ctx, t.rows.slice(0, remaining), t.palette, left, -5 - remaining);
+    let art = treatArt.get(treat);
+    if (!art) {
+      const { rows, palette } = TREATS[treat];
+      art = document.createElement('canvas');
+      art.width = rows[0].length;
+      art.height = rows.length;
+      sprite(art.getContext('2d')!, rows, palette, 0, 0);
+      treatArt.set(treat, art);
+    }
+    const { x, y, w, h } = foodBounds(treat, bite, angle);
+    ctx.drawImage(art, 0, 0, w, h, x - BOWL.x, y - (BOWL.y + 6), w, h);
     // The near lip occludes the food at the bottom of the well.
     ctx.drawImage(body, 166, 103, 18, 6, -9, -5, 18, 6);
   }
