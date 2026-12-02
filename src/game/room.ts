@@ -19,6 +19,7 @@ export const ROOM_ART = {
   lampLight: '/game/room-lamp-light.png',
   lampShade: '/game/room-lamp-shade.png',
   lampShadeLight: '/game/room-lamp-shade-light.png',
+  lampSpillMask: '/game/room-lamp-spill-mask.png',
   eveningFloor: '/game/room-evening-floor.png',
   bedFront: '/game/room-bed-front.png',
   glassMask: '/game/room-glass-mask.png',

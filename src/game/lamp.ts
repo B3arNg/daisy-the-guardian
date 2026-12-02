@@ -16,7 +16,7 @@ export function returningLampAngle(from: number, seconds: number, reduced: boole
   return from * Math.exp(-9 * seconds) * (Math.cos(11 * seconds) + 9 / 11 * Math.sin(11 * seconds));
 }
 
-function projectedLight(angle: number) {
+function lowerLight(angle: number) {
   const mask = new Path2D();
   const cos = Math.cos(angle);
   const slope = -Math.tan(angle);
@@ -26,11 +26,9 @@ function projectedLight(angle: number) {
     mask.rect(left, y, Math.round(x + half) - left + 1, 1);
   };
   // Scan-convert on the room's pixel grid. The wall and its painted stripes stay put.
-  for (let y = Math.round(MOUNT_Y - 25 * cos); y < 107; y++) {
+  for (let y = MOUNT_Y; y < 107; y++) {
     const distance = (y - MOUNT_Y) / cos;
-    const half = distance < 0
-      ? Math.min(2.6 - distance * 0.44, 9 + (distance + 25) * 2)
-      : Math.min(2 + distance * 0.46, 4 + distance * 0.30);
+    const half = Math.min(2 + distance * 0.46, 4 + distance * 0.30);
     span(axisX(y), y, half / cos);
   }
   // The footprint lands on the horizontal floor, even when the source is tilted.
@@ -47,7 +45,7 @@ const TINT: Record<DayPart, string | null> = {
 };
 
 export function createLampRenderer(ctx: CanvasRenderingContext2D, art: {
-  lampLight: string; lampShade: string; lampShadeLight: string;
+  lampLight: string; lampShade: string; lampShadeLight: string; lampSpillMask: string;
 }) {
   const image = (src: string) => {
     const img = new Image();
@@ -57,18 +55,41 @@ export function createLampRenderer(ctx: CanvasRenderingContext2D, art: {
   const surfaces = image(art.lampLight);
   const shade = image(art.lampShade);
   const litShade = image(art.lampShadeLight);
+  const spill = image(art.lampSpillMask);
   const ready = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
-  let projection: { angle: number; mask: Path2D } | undefined;
+  const light = document.createElement('canvas');
+  light.width = ctx.canvas.width;
+  light.height = ctx.canvas.height;
+  const paint = light.getContext('2d')!;
+  paint.imageSmoothingEnabled = false;
+  let lastAngle = NaN;
+  let hadSpill = false;
   let glow: { angle: number; part: DayPart; warm: CanvasGradient; ambient: CanvasGradient } | undefined;
 
   function draw(angle: number, on: boolean) {
     if (on && ready(surfaces)) {
-      if (projection?.angle !== angle) projection = { angle, mask: projectedLight(angle) };
+      const hasSpill = ready(spill);
+      if (angle !== lastAngle || hasSpill !== hadSpill) {
+        paint.clearRect(0, 0, light.width, light.height);
+        paint.fill(lowerLight(angle));
+        if (hasSpill) {
+          // The mask begins at the painted top rim and turns with the fabric.
+          paint.save();
+          paint.translate(MOUNT_X, MOUNT_Y);
+          paint.rotate(angle);
+          paint.drawImage(spill, -MOUNT_X, -MOUNT_Y);
+          paint.restore();
+        }
+        // Apply the moving opacity to stationary material colours in room coordinates.
+        paint.globalCompositeOperation = 'source-in';
+        paint.drawImage(surfaces, 0, 0);
+        paint.globalCompositeOperation = 'source-over';
+        lastAngle = angle;
+        hadSpill = hasSpill;
+      }
       ctx.save();
-      ctx.clip(projection.mask);
-      // The texture stores the paint's RGB gain, so dusk planks retain their own colours.
       ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(surfaces, 0, 0);
+      ctx.drawImage(light, 0, 0);
       ctx.restore();
     }
     const sprite = on && ready(litShade) ? litShade : shade;
