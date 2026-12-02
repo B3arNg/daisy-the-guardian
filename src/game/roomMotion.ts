@@ -1,6 +1,7 @@
 export interface RoomPoint { x: number; y: number }
 
 export const AXLE = { x: 33, y: 119 };
+export const WHEEL_HOLD_MS = 180;
 const limit = (n: number, bound: number) => Math.max(-bound, Math.min(bound, n));
 
 /** Angle follows the hand while held. On release the axle has viscous drag and dry friction. */
@@ -35,7 +36,7 @@ export class WheelMotion {
   release(time: number, stop: boolean) {
     if (!this.hand) return;
     const held = Math.max(0, time - this.sampleTime);
-    this.speed = stop || held > 180 ? 0 : this.speed * Math.exp(-Math.max(0, held - 28) / 65);
+    this.speed = stop || held > WHEEL_HOLD_MS ? 0 : this.speed * Math.exp(-Math.max(0, held - 28) / 65);
     this.hand = null;
   }
 

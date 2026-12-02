@@ -8,7 +8,7 @@ import {
 import { Daisy } from '../../game/daisy';
 import { createDaisyRenderer, daisyBounds } from '../../game/daisySprite';
 import { createLampRenderer, draggedLampAngle, returningLampAngle } from '../../game/lamp';
-import { FurStroke, RockingMotion, WheelMotion, type RoomPoint } from '../../game/roomMotion';
+import { FurStroke, RockingMotion, WHEEL_HOLD_MS, WheelMotion, type RoomPoint } from '../../game/roomMotion';
 import { dayPart, isSleepTime, type DayBucket, type EmotionLog } from '../../game/stats';
 import { TREATS } from '../../game/sprites';
 import type { CoreEmotion } from '../../game/emotionMeta';
@@ -489,7 +489,9 @@ export default function RoomScene({
     if (!cancelled) onPointerMove(e);
     const rect = e.currentTarget.getBoundingClientRect();
     const inside = e.clientX >= rect.left && e.clientX < rect.right && e.clientY >= rect.top && e.clientY < rect.bottom;
-    tapTarget.current = !cancelled && !g.moved && inside ? e.currentTarget : null;
+    // Below the drag threshold lastTime is still pointerdown. Let a resting hand brake the rim.
+    const heldWheel = g.kind === 'wheel' && e.timeStamp - g.lastTime > WHEEL_HOLD_MS;
+    tapTarget.current = !cancelled && !g.moved && inside && !heldWheel ? e.currentTarget : null;
     if (g.kind === 'lamp') tilt.current.release = { angle: tilt.current.angle, time: performance.now() };
     if (g.kind === 'wheel') wheel.current.release(e.timeStamp, cancelled || reduced);
     if (g.moved || g.kind !== 'camera') cam.current.manualUntil = performance.now() + 5000;
