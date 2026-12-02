@@ -8,6 +8,7 @@ import { HEART, SPARKLE, TREATS, ZED } from './sprites';
 import { GOLD, INK, PAPER, ROSE, WOOD, rampOf } from './palette';
 import { EMOTION_META, isCoreEmotion, type CoreEmotion } from './emotionMeta';
 import type { DayBucket, DayPart, EmotionLog } from './stats';
+import { AXLE, type RockingMotion } from './roomMotion';
 
 export const ROOM_W = 256;
 export const ROOM_H = 144;
@@ -23,23 +24,28 @@ export const ROOM_ART = {
   eveningFloor: '/game/room-evening-floor.png',
   bedFront: '/game/room-bed-front.png',
   glassMask: '/game/room-glass-mask.png',
+  wheelTurn: '/game/room-wheel-turn.png',
+  wheelFront: '/game/room-wheel-front.png',
+  bowlBody: '/game/room-bowl-body.png',
 };
 
 export type HotspotId = 'kitchen' | 'shelf' | 'calendar';
 export interface Rect { x: number; y: number; w: number; h: number }
 
-export type RoomObject = HotspotId | 'lamp';
+export type RoomObject = HotspotId | 'lamp' | 'wheel' | 'bowl';
 export const HOTSPOTS: Record<RoomObject, Rect> = {
   lamp: { x: 197, y: 40, w: 21, h: 67 },
   kitchen: { x: 4, y: 40, w: 98, h: 70 },
   calendar: { x: 172, y: 36, w: 24, h: 32 },
-  shelf: { x: 219, y: 30, w: 37, h: 44 },
+  shelf: { x: 219, y: 28, w: 37, h: 46 },
+  wheel: { x: 15, y: 100, w: 38, h: 38 },
+  bowl: { x: 164, y: 96, w: 22, h: 15 },
 };
 
 /** Painted food bowl (centre of its rim). */
 export const BOWL = { x: 175, y: 102 };
 /** Where Daisy stands to eat, to the left of the bowl. */
-export const EAT = { x: 160, y: 112 };
+export const EAT = { x: 164, y: 123 };
 /** Daisy's feet when she sleeps in the basket. */
 export const BED = { x: 236, y: 111 };
 /** Daisy's feet when she runs in the painted wheel. */
@@ -56,15 +62,13 @@ const GLASS = { x: 116, y: 26, w: 52, h: 52 };
 
 export interface LiveInput {
   now: Date;
-  logs: readonly EmotionLog[]; // newest first
   week: readonly DayBucket[]; // oldest first, 7 days
 }
 
-export function drawLiveDecor(ctx: Ctx, { now, logs, week }: LiveInput) {
+export function drawLiveDecor(ctx: Ctx, { now, week }: LiveInput) {
   ctx.clearRect(0, 0, ROOM_W, ROOM_H);
   drawClockHands(ctx, now);
   drawCalendarInk(ctx, now, week);
-  drawJars(ctx, logs);
 }
 
 function drawClockHands(ctx: Ctx, now: Date) {
@@ -94,29 +98,53 @@ function drawCalendarInk(ctx: Ctx, now: Date, week: readonly DayBucket[]) {
   });
 }
 
-const JAR = [
-  '.llll.',
-  'kkkkkk',
-  'kwgggk',
-  'kwfffk',
-  'kffFFk',
-  'kFFFFk',
-  '.kkkk.',
-];
+export function jarFoot(index: number) {
+  return { x: 225 + index % 5 * 7, y: SHELVES[index < 5 ? 0 : 1] };
+}
 
-function drawJars(ctx: Ctx, logs: readonly EmotionLog[]) {
-  logs.slice(0, SHELF_SLOTS).forEach((log, i) => {
-    const plank = SHELVES[i < 5 ? 0 : 1];
-    const jx = 222 + (i % 5) * 7;
-    const meta = isCoreEmotion(log.core_emotion) ? EMOTION_META[log.core_emotion] : EMOTION_META.Joy;
-    const r = rampOf(meta.color);
-    shade(ctx, jx + 1, plank - 1, 5, 1, 0.22);
-    sprite(ctx, JAR, { l: WOOD[3], k: '#6d7d86', w: '#ffffff', g: '#dcecef', f: r[3], F: r[2] }, jx, plank - 7);
-  });
+export function jarAt(x: number, y: number, count: number) {
+  const col = Math.floor((x - 222) / 7);
+  const row = SHELVES.findIndex(foot => y >= foot - 10 && y < foot + 1);
+  const index = row * 5 + col;
+  return row >= 0 && col >= 0 && col < 5 && index < count ? index : -1;
+}
+
+const jarArt = new Map<CoreEmotion, HTMLCanvasElement>();
+function paintedJar(core: CoreEmotion) {
+  const cached = jarArt.get(core);
+  if (cached) return cached;
+  const jar = document.createElement('canvas');
+  jar.width = 6;
+  jar.height = 10;
+  const r = rampOf(EMOTION_META[core].color);
+  // Cork, glass shoulder, translucent well, meniscus and thick coloured foot.
+  sprite(jar.getContext('2d')!, [
+    '..ccs.', '.cCcs.', '..gsg.', '.hwggs', 'hw..gs',
+    'hwmmfs', 'hwmffs', 'hffFfs', '.gFFds', '.shgs.',
+  ], {
+    c: '#b17b50', C: '#deb181', s: '#87684f', g: '#b6afa0', h: '#a19a88',
+    w: '#fff1d0', m: r[3], f: r[2], F: r[1], d: '#837665',
+  }, 0, 0);
+  jarArt.set(core, jar);
+  return jar;
+}
+
+export function drawJars(ctx: Ctx, logs: readonly EmotionLog[], rocking: ReadonlyMap<string, RockingMotion>) {
   if (logs.length === 0) {
     rect(ctx, 228, 33, 14, 6, PAPER[1]);
     rect(ctx, 229, 34, 12, 4, PAPER[3]);
     hline(ctx, 230, 35, 9, PAPER[1]);
+  }
+  for (let i = 0; i < Math.min(logs.length, SHELF_SLOTS); i++) {
+    const log = logs[i];
+    const { x, y } = jarFoot(i);
+    const angle = rocking.get(log.id)?.value ?? 0;
+    shade(ctx, x - 2, y, 6, 1, 0.22);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.drawImage(paintedJar(isCoreEmotion(log.core_emotion) ? log.core_emotion : 'Joy'), -3, -10);
+    ctx.restore();
   }
 }
 
@@ -163,39 +191,38 @@ export function drawWindowSky(ctx: Ctx, part: DayPart, t: number) {
   return true;
 }
 
-// Reveal the floor through the rotating spokes. Use the adjacent painted planks
-// from the same scanline so their horizontal seams continue through the opening.
-export function drawTurningSpokes(ctx: Ctx, base: HTMLImageElement, angle: number) {
-  const cx = 33, cy = 119, radius = 12;
-  for (let dy = -radius; dy <= radius; dy++) {
-    const half = Math.floor(Math.sqrt(radius * radius - dy * dy));
-    const width = 2 * half + 1;
-    ctx.drawImage(base, 70 - half, cy + dy, width, 1, cx - half, cy + dy, width, 1);
+export function drawWheel(ctx: Ctx, turn: HTMLImageElement, frame: HTMLImageElement, angle: number) {
+  ctx.save();
+  ctx.translate(AXLE.x + 0.5, AXLE.y + 0.5);
+  ctx.rotate(angle);
+  ctx.drawImage(turn, 17, 103, 33, 33, -16.5, -16.5, 33, 33);
+  ctx.restore();
+  // Short seams in the rim turn under the fixed light. Keep the hoop and its wear marks.
+  for (let i = 0; i < 9; i++) {
+    const a = angle + i * Math.PI * 2 / 9;
+    const c = Math.cos(a), s = Math.sin(a);
+    const x = 34 + 15.8 * c, y = 119 + 15.7 * s;
+    dot(ctx, x, y, c - s > 0.5 ? '#db8b6c' : '#994b40');
+    dot(ctx, x + c, y + s, c - s > 0.5 ? '#bd7158' : '#874037');
   }
-  for (let spoke = 0; spoke < 3; spoke++) {
-    const a = angle - Math.PI / 2 + spoke * 2 * Math.PI / 3;
-    const x = cx + radius * Math.cos(a), y = cy + radius * Math.sin(a);
-    line(ctx, cx + 1, cy, x + 1, y, '#854436');
-    line(ctx, cx, cy, x, y, '#ba6450');
-  }
-  ellipse(ctx, cx, cy, 2, 2, '#97513e');
+  ctx.drawImage(frame, 15, 115, 38, 26, 15, 115, 38, 26);
 }
 
-// Moving tread on the near rim of the painted wheel, visible around Daisy's feet.
-export function drawWheelTread(ctx: Ctx, angle: number) {
-  for (let i = 0; i < 14; i++) {
-    const phase = angle + i * (Math.PI * 2 / 14);
-    const x = Math.cos(phase), y = Math.sin(phase);
-    if (y < 0 && Math.abs(x) < 0.85) continue;
-    line(ctx, 33 + 16 * x, 119 + 16 * y, 33 + 17 * x, 119 + 17 * y, '#ae5543');
-    dot(ctx, 33 + 16 * x, 119 + 16 * y, '#e89966');
+export function drawBowl(ctx: Ctx, body: HTMLImageElement, angle: number, treat: CoreEmotion | null, bite: number) {
+  ellipse(ctx, 175, 108, 8, 1, 'rgba(85,45,30,.22)');
+  ctx.save();
+  ctx.translate(175, 108);
+  ctx.rotate(angle);
+  ctx.drawImage(body, 166, 98, 18, 11, -9, -10, 18, 11);
+  if (treat) {
+    const t = TREATS[treat];
+    const left = -5 - (bite ? 2 : 0) - Math.round(angle * 6);
+    const remaining = Math.max(2, t.rows.length - bite);
+    sprite(ctx, t.rows.slice(0, remaining), t.palette, left, -5 - remaining);
+    // The near lip occludes the food at the bottom of the well.
+    ctx.drawImage(body, 166, 103, 18, 6, -9, -5, 18, 6);
   }
-}
-
-export function drawTreatInBowl(ctx: Ctx, treat: CoreEmotion, bite: number) {
-  const t = TREATS[treat];
-  const rows = bite > 0 ? t.rows.slice(0, Math.max(2, t.rows.length - bite)) : t.rows;
-  sprite(ctx, rows, t.palette, BOWL.x - 5, BOWL.y - t.rows.length + (t.rows.length - rows.length));
+  ctx.restore();
 }
 
 export interface Particle {

@@ -15,11 +15,11 @@ Design system is **Daisy's Room** (`docs/DESIGN.md`): wood frames, paper windows
 | Framework | **Next.js 16.2.6** (App Router) | `next dev` uses Turbopack. `next.config.ts` is empty |
 | UI | **React 19.2.4** | Client components; scenes are `<canvas>` with HTML buttons over the objects |
 | Styling | **Tailwind CSS v4** via `@tailwindcss/postcss` | Tokens and `.px-frame`, `.px-btn`, `.px-input`, `.px-plaque` in `src/app/globals.css` |
-| Art | Aseprite scenes and Canvas 2D | `art/` exports to `public/game/`. The lamp has two painted shade states, a fixed pole, a surface light texture and an upper spill mask. `src/game/lamp.ts` turns the shade and its light. Daisy's sprite sheet comes from `scripts/build-daisy-sprites.py`. |
+| Art | Aseprite scenes and Canvas 2D | `art/` exports to `public/game/`. Separate layers move the lampshade, light spill, wheel spokes and glazed dish. `src/game/lamp.ts` turns the shade and its light. Daisy's sprite sheet comes from `scripts/build-daisy-sprites.py`. |
 | Language | **TypeScript 5** | |
 | Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres + Auth + Realtime. One API route (`/api/auth/sign-in`, username sign-in); no server actions |
 | Lint | ESLint 9 + `eslint-config-next` 16.2.6 | `npm run lint` runs bare `eslint` |
-| Tests | `node --test` (`npm test`) | Username sign-in helpers, room stats, labels and lamp motion. Browser acceptance runs separately. |
+| Tests | `node --test` (`npm test`) | Sign-in, room stats, labels, lamp, wheel inertia, rocking and petting. Browser acceptance runs separately. |
 | Deploy | Vercel project `daisy-the-guardian` (Hobby team `b3arnqm`) | Live at `https://daisytheguardian.space` and `daisy-the-guardian.vercel.app` |
 
 **Next.js 16 caveat:** `AGENTS.md` warns that this Next version has breaking changes versus

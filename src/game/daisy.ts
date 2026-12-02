@@ -16,12 +16,12 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const SPEED = 22; // logical px per second
 
 export class Daisy {
-  x = 150;
-  y = 166;
+  x = 137;
+  y = 129;
   facing: 1 | -1 = 1;
   mode: DaisyMode = 'idle';
-  private tx = 150;
-  private ty = 166;
+  private tx = this.x;
+  private ty = this.y;
   private timer = rand(1, 3);
   private blinkIn = rand(2, 4);
   private blinking = 0;
@@ -41,9 +41,13 @@ export class Daisy {
   get stride() {
     return Math.floor(this.walkT * 10) % 4;
   }
-  /** Wheel rotation in radians. */
-  wheelAngle = 0;
   events: DaisyEvents = {};
+
+  /** She stays under the hand, unless she's already going somewhere on purpose. */
+  stroke() {
+    if (this.mode === 'walk') this.mode = 'idle';
+    if (this.mode === 'idle') this.timer = 1.3;
+  }
 
   /** Starts the feeding sequence. */
   feed(reduced: boolean) {
@@ -118,6 +122,19 @@ export class Daisy {
   update(dt: number, opts: { reduced: boolean; sleepTime: boolean }) {
     const { reduced, sleepTime } = opts;
     this.walkT += dt;
+    if (reduced && (this.onWheelPath || this.mode === 'toWheel' || this.mode === 'walk')) {
+      const headingToBowl = this.mode === 'exitWheel' && this.afterWheel === 'toBowl';
+      if (this.onWheelPath) { this.x = WHEEL.x + 22; this.y = WHEEL.y + 3; }
+      this.wheelDepth = 0;
+      this.mode = 'idle';
+      if (headingToBowl) this.feed(true);
+    } else if (reduced && this.mode === 'toBowl') {
+      this.feed(true);
+    } else if (reduced && this.mode === 'toBed' && sleepTime) {
+      this.x = BED.x;
+      this.y = BED.y;
+      this.mode = 'sleep';
+    }
 
     if (this.blinking > 0) this.blinking -= dt;
     else if ((this.blinkIn -= dt) <= 0) {
@@ -167,7 +184,6 @@ export class Daisy {
         break;
       case 'wheel':
         this.wheelT -= dt;
-        this.wheelAngle += dt * 7;
         if (this.wheelT <= 0) this.leaveWheel();
         break;
       case 'walk':
@@ -241,13 +257,10 @@ export class Daisy {
   /** Vertical offset in pixels (hop arc, walking bob, sleep breathing). */
   get lift() {
     if (this.mode === 'hop') return Math.round(Math.sin((this.hopT / 0.5) * Math.PI) * 7);
-    if (this.mode === 'wheel') return Math.floor(this.walkT / 0.07) % 2;
+    if (this.mode === 'wheel') return this.stride === 1 || this.stride === 3 ? 1 : 0;
     if (this.mode === 'walk' || this.mode === 'toWheel' || this.mode === 'toBowl' || this.mode === 'toBed') return Math.floor(this.walkT / 0.13) % 2;
     if (this.mode === 'sleep') return Math.floor(this.walkT / 1.4) % 2 ? 0 : -1;
     return 0;
   }
 
-  hit(lx: number, ly: number) {
-    return lx >= this.x - 13 && lx <= this.x + 13 && ly >= this.y - 40 && ly <= this.y;
-  }
 }

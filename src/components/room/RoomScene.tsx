@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, drawLiveDecor, drawMarker, drawParticles, drawTreatInBowl, drawTurningSpokes, drawWheelTread, drawWindowSky,
+  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, SHELF_SLOTS, drawBowl, drawJars, drawLiveDecor, drawMarker, drawParticles, drawWheel, drawWindowSky, jarAt, jarFoot,
   type HotspotId, type RoomObject, type Particle,
 } from '../../game/room';
-import { Daisy, DAISY_H, DAISY_W } from '../../game/daisy';
+import { Daisy } from '../../game/daisy';
+import { createDaisyRenderer, daisyBounds } from '../../game/daisySprite';
 import { createLampRenderer, draggedLampAngle, returningLampAngle } from '../../game/lamp';
+import { FurStroke, RockingMotion, WheelMotion, type RoomPoint } from '../../game/roomMotion';
 import { dayPart, isSleepTime, type DayBucket, type EmotionLog } from '../../game/stats';
 import { TREATS } from '../../game/sprites';
-import { ellipse } from '../../game/pixel';
 import type { CoreEmotion } from '../../game/emotionMeta';
 import { OBJECT_HINT, OBJECT_LABEL } from '../../game/copy';
 
@@ -19,7 +20,8 @@ export interface FeedSignal {
 }
 
 const MIN_VIEW = 112; // narrowest slice of the room (logical px) shown on small screens
-const ORDER: RoomObject[] = ['kitchen', 'calendar', 'lamp', 'shelf'];
+const ORDER: RoomObject[] = ['kitchen', 'calendar', 'lamp', 'shelf', 'wheel', 'bowl'];
+type PointerOwner = RoomObject | 'daisy' | 'camera';
 
 interface Layout {
   k: number; // device pixels per room pixel
@@ -29,12 +31,23 @@ interface Layout {
 }
 
 interface SceneDrag {
-  kind: 'lamp' | 'camera';
+  kind: PointerOwner;
   pointerId: number;
   x: number;
   y: number;
   initial: number;
   moved: boolean;
+  last: RoomPoint;
+  lastTime: number;
+  travel: number;
+}
+
+function crumbAt(list: Particle[], point: RoomPoint, sideways: number, core: CoreEmotion) {
+  const colors = Object.values(TREATS[core].palette);
+  for (let i = 0; i < 2; i++) {
+    list.push({ kind: 'crumb', ...point, vx: sideways + (i ? 6 : -4), vy: i ? -12 : -17,
+      life: 0.39 + i * 0.08, max: 0.5, color: colors[colors.length - 1 - i] });
+  }
 }
 
 /** Up to this many rows of plain wall at the top may be cropped to get a bigger scale. */
@@ -80,6 +93,8 @@ export default function RoomScene({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const daisyBtnRef = useRef<HTMLButtonElement>(null);
+  const daisyFocus = useRef(false);
+  const hintId = useId();
   const [layout, setLayout] = useState<Layout | null>(null);
   const [hover, setHover] = useState<RoomObject | null>(null);
 
@@ -88,12 +103,20 @@ export default function RoomScene({
 
   // mutable game state, read by the animation loop
   const daisy = useRef(new Daisy());
+  const wheel = useRef(new WheelMotion());
+  const fur = useRef(new FurStroke());
+  const dish = useRef(new RockingMotion());
+  const jars = useRef(new Map<string, RockingMotion>());
+  const brushedJar = useRef<number>(-1);
+  const lastBrush = useRef<RoomPoint | null>(null);
+  const brushDirection = useRef(0);
+  const shelfKey = useRef(-1);
   const particles = useRef<Particle[]>([]);
   const bowl = useRef<{ treat: CoreEmotion | null }>({ treat: null });
   const cam = useRef({ x: 80, manualUntil: 0 });
   const drag = useRef<SceneDrag | null>(null);
   const tilt = useRef({ angle: 0, release: null as { angle: number; time: number } | null });
-  const suppressLampClick = useRef(false);
+  const suppressClick = useRef(false);
   const hoverRef = useRef<RoomObject | null>(null);
   const live = useRef({ logs, week, reduced, hourOverride, layout, onAte, lampOn });
   useLayoutEffect(() => {
@@ -127,16 +150,20 @@ export default function RoomScene({
   useEffect(() => {
     if (!feed) return;
     bowl.current.treat = feed.core;
+    if (!live.current.reduced) dish.current.kick(-1.8);
     daisy.current.feed(live.current.reduced);
   }, [feed]);
 
   useEffect(() => {
     daisy.current.events = {
+      onArriveBowl: () => {
+        if (!live.current.reduced) dish.current.kick(2.7);
+      },
       onFinishEating: () => {
         const core = bowl.current.treat;
         bowl.current.treat = null;
         const d = daisy.current;
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; !live.current.reduced && i < 5; i++) {
           particles.current.push({ kind: 'heart', x: d.x - 8 + i * 4, y: d.y - 40, vx: (i - 2) * 3, vy: -14 - i * 2, life: 1.5, max: 1.5 });
         }
         if (core) live.current.onAte(core);
@@ -148,9 +175,10 @@ export default function RoomScene({
   const prevCount = useRef<number | null>(null);
   useEffect(() => {
     if (!ready) return;
-    if (prevCount.current !== null && logs.length > prevCount.current) {
+    if (!live.current.reduced && prevCount.current !== null && logs.length > prevCount.current) {
+      const foot = jarFoot(0);
       for (let i = 0; i < 6; i++) {
-        particles.current.push({ kind: 'sparkle', x: 225 + Math.cos(i) * 5, y: 36 + Math.sin(i) * 4, vx: Math.cos(i) * 8, vy: Math.sin(i) * 8 - 4, life: 0.9, max: 0.9 });
+        particles.current.push({ kind: 'sparkle', x: foot.x + Math.cos(i) * 4, y: foot.y - 6 + Math.sin(i) * 3, vx: Math.cos(i) * 8, vy: Math.sin(i) * 8 - 4, life: 0.9, max: 0.9 });
       }
     }
     prevCount.current = logs.length;
@@ -171,11 +199,14 @@ export default function RoomScene({
     const l = layer.getContext('2d');
     if (!ctx || !b || !l) return;
     b.imageSmoothingEnabled = false;
-    const img = new Image();
-    img.src = '/game/daisy.png';
+    const drawDaisy = createDaisyRenderer();
     // room art exported from art/room.aseprite
     const base = new Image();
     base.src = ROOM_ART.base;
+    const wheelTurn = new Image(), wheelFront = new Image(), bowlBody = new Image();
+    wheelTurn.src = ROOM_ART.wheelTurn;
+    wheelFront.src = ROOM_ART.wheelFront;
+    bowlBody.src = ROOM_ART.bowlBody;
     const lamp = createLampRenderer(b, ROOM_ART);
     const eveningFloor = new Image();
     eveningFloor.src = ROOM_ART.eveningFloor;
@@ -194,7 +225,7 @@ export default function RoomScene({
     let last = performance.now();
     let staticKey = '';
     let zedT = 0;
-    let crumbT = 0;
+    let previousBite = -1;
 
     const tick = (t: number) => {
       const dt = Math.min(0.25, (t - last) / 1000);
@@ -206,23 +237,41 @@ export default function RoomScene({
       const sleepTime = isSleepTime(now);
       const d = daisy.current;
 
-      const key = `${now.getHours()}:${now.getMinutes()}|${part}|${lg.length}|${lg.slice(0, 12).map(x => x.id).join(',')}|${wk.map(x => x.dominant).join(',')}`;
+      const key = `${now.toDateString()}|${now.getHours()}:${now.getMinutes()}|${wk.map(x => x.dominant).join(',')}`;
       if (key !== staticKey) {
-        drawLiveDecor(l, { now, logs: lg, week: wk });
+        drawLiveDecor(l, { now, week: wk });
         staticKey = key;
       }
 
       d.update(dt, { reduced: rm, sleepTime });
+      wheel.current.step(dt, rm, d.inWheel ? d.stride : null);
+      if (rm) {
+        dish.current.reset();
+        fur.current.reset();
+        jars.current.clear();
+        particles.current.length = 0;
+      } else {
+        fur.current.step(dt);
+        dish.current.step(dt);
+        for (const [id, rocking] of jars.current) {
+          rocking.step(dt);
+          if (rocking.value === 0) jars.current.delete(id);
+        }
+      }
 
       // particles
       if (d.mode === 'sleep' && !rm && (zedT += dt) > 1.6) {
         zedT = 0;
         particles.current.push({ kind: 'zed', x: d.x + 10, y: d.y - 32, vx: 3, vy: -6, life: 2.2, max: 2.2 });
       }
-      if (d.mode === 'eat' && !rm && (crumbT += dt) > 0.35) {
-        crumbT = 0;
-        particles.current.push({ kind: 'crumb', x: BOWL.x - 4 + Math.random() * 8, y: BOWL.y - 6, vx: (Math.random() - 0.5) * 20, vy: -10, life: 0.6, max: 0.6, color: '#e8b77d' });
+      const treat = bowl.current.treat;
+      const bite = treat ? Math.floor(d.eatProgress * (TREATS[treat].rows.length - 2)) : 0;
+      if (d.mode === 'eat' && treat && !rm && bite !== previousBite) {
+        const face = daisyBounds(d, rm);
+        crumbAt(particles.current, { x: face.x + face.w * 0.63, y: face.y + face.h * 0.51 }, 2, treat);
+        dish.current.kick(bite % 2 ? -1.4 : 1.7);
       }
+      previousBite = d.mode === 'eat' ? bite : -1;
       particles.current = particles.current.filter(p => {
         p.life -= dt;
         p.x += p.vx * dt;
@@ -253,50 +302,23 @@ export default function RoomScene({
         }
       }
       b.drawImage(layer, 0, 0);
-      if (d.inWheel && !rm && ready(base)) drawTurningSpokes(b, base, d.wheelAngle);
-
-
-      const drawDaisy = () => {
-        const width = Math.round(DAISY_W * d.renderScale);
-        const height = Math.round(DAISY_H * d.renderScale);
-        const x = Math.round(d.x - width / 2);
-        const y = Math.round(d.y - height - d.lift);
-        if (!d.onWheelPath && d.mode !== 'sleep') ellipse(b, Math.round(d.x), Math.round(d.y) - 1, 10, 2, 'rgba(50,24,12,0.30)');
-        if (!img.complete || !img.naturalWidth) return;
-        const sx = d.frame * DAISY_W;
-        // The source sprite faces left. Mirror only when travelling right.
-        if (d.facing > 0) {
-          b.save();
-          b.translate(x + width, y);
-          b.scale(-1, 1);
-          b.drawImage(img, sx, 0, DAISY_W, DAISY_H, 0, 0, width, height);
-          b.restore();
-        } else {
-          b.drawImage(img, sx, 0, DAISY_W, DAISY_H, x, y, width, height);
-        }
+      drawJars(b, lg, jars.current);
+      if (ready(wheelTurn) && ready(wheelFront)) drawWheel(b, wheelTurn, wheelFront, wheel.current.angle);
+      const paintDish = () => {
+        if (ready(bowlBody)) drawBowl(b, bowlBody, dish.current.value, treat, bite);
       };
-      const bite = bowl.current.treat ? Math.floor(d.eatProgress * (TREATS[bowl.current.treat].rows.length - 2)) : 0;
-      // depth: things further back (smaller y) first
-      const treat = bowl.current.treat;
-      const layers: { y: number; draw: () => void }[] = [];
-      if (treat) layers.push({ y: BOWL.y + 4, draw: () => drawTreatInBowl(b, treat, bite) });
-      if (d.mode === 'sleep') layers.push({ y: 999, draw: () => { drawDaisy(); if (ready(bedFront)) b.drawImage(bedFront, 0, 0); } });
-      else layers.push({ y: d.y, draw: drawDaisy });
-      layers.sort((p, q) => p.y - q.y).forEach(x => x.draw());
-      if (d.inWheel) {
-        // Repaint only the curved near edge from the original open wheel.
-        if (ready(base)) {
-          for (let dx = -12; dx <= 12; dx++) {
-            const x = 33 + dx;
-            const y = Math.round(119 + Math.sqrt(16 * 16 - dx * dx)) - 2;
-            b.drawImage(base, x, y, 1, 3, x, y, 1, 3);
-          }
-        }
-        if (!rm) drawWheelTread(b, d.wheelAngle);
+      if (d.y >= BOWL.y + 6) paintDish();
+      drawDaisy(b, d, fur.current, rm);
+      if (d.mode === 'sleep' && ready(bedFront)) b.drawImage(bedFront, 0, 0);
+      if (d.onWheelPath && ready(wheelFront)) {
+        // Just the near lip crosses her toes as she lands on the tread.
+        b.drawImage(wheelFront, 20, 132, 26, 5, 20, 132, 26, 5);
       }
+      if (d.y < BOWL.y + 6) paintDish();
       lamp.lightRoom(pose.angle, live.current.lampOn, part);
       drawParticles(b, particles.current);
       if (hoverRef.current) drawMarker(b, HOTSPOTS[hoverRef.current], rm ? 0 : t);
+      if (daisyFocus.current) drawMarker(b, daisyBounds(d, rm), rm ? 0 : t);
 
       // camera
       if (lay) {
@@ -319,12 +341,12 @@ export default function RoomScene({
         if (layerRef.current) layerRef.current.style.transform = `translate(${-cx * lay.s}px, ${-cy * lay.s}px)`;
         const btn = daisyBtnRef.current;
         if (btn) {
-          const width = 26 * d.renderScale;
-          const height = 40 * d.renderScale;
-          btn.style.width = `${width * lay.s}px`;
-          btn.style.left = `${(d.x - width / 2) * lay.s}px`;
-          btn.style.height = `${height * lay.s}px`;
-          btn.style.top = `${(d.y - height - d.lift) * lay.s}px`;
+          const bounds = daisyBounds(d, rm);
+          btn.style.width = `${bounds.w * lay.s}px`;
+          btn.style.left = `${bounds.x * lay.s}px`;
+          btn.style.height = `${bounds.h * lay.s}px`;
+          btn.style.top = `${bounds.y * lay.s}px`;
+          btn.style.zIndex = d.y >= BOWL.y + 6 ? '2' : '0';
         }
       }
       raf = requestAnimationFrame(tick);
@@ -339,51 +361,124 @@ export default function RoomScene({
     setHover(id);
   };
 
-  // The button and the background share one pointer owner until up, cancel or capture loss.
-  const beginDrag = (e: React.PointerEvent, kind: SceneDrag['kind']) => {
-    if (!layout || !e.isPrimary || e.button !== 0 || drag.current) return;
-    if (kind === 'camera' && layout.viewW >= ROOM_W) return;
-    drag.current = {
-      kind, pointerId: e.pointerId, x: e.clientX, y: e.clientY,
-      initial: kind === 'lamp' ? tilt.current.angle : cam.current.x, moved: false,
-    };
-    if (kind === 'lamp') {
-      tilt.current.release = null;
-      suppressLampClick.current = false;
+  const roomPoint = (e: React.PointerEvent): RoomPoint => {
+    const rect = canvasRef.current!.getBoundingClientRect();
+    const lay = live.current.layout!;
+    return { x: (e.clientX - rect.left) / lay.s + Math.round(cam.current.x),
+      y: (e.clientY - rect.top) / lay.s + ROOM_H - lay.viewH };
+  };
+
+  const rockJar = (index: number, impulse: number) => {
+    const log = live.current.logs[index];
+    if (!log || index < 0 || index >= SHELF_SLOTS || live.current.reduced) return;
+    const rocking = jars.current.get(log.id) ?? new RockingMotion();
+    rocking.kick(impulse);
+    jars.current.set(log.id, rocking);
+  };
+
+  const brushShelf = (p: RoomPoint, dx: number) => {
+    const start = lastBrush.current ?? p;
+    // A quick sweep can cross several six-pixel jars between pointer samples.
+    const steps = Math.max(1, Math.min(32, Math.ceil(Math.hypot(p.x - start.x, p.y - start.y) / 3)));
+    const sign = Math.sign(dx);
+    for (let i = 1; i <= steps; i++) {
+      const x = start.x + (p.x - start.x) * i / steps, y = start.y + (p.y - start.y) * i / steps;
+      const index = jarAt(x, y, live.current.logs.length);
+      const reversed = Math.abs(dx) > 0.65 && sign !== brushDirection.current;
+      if (index >= 0 && (index !== brushedJar.current || reversed)) {
+        const direction = sign || (x < jarFoot(index).x ? 1 : -1);
+        rockJar(index, direction * (4.5 + Math.min(2, Math.abs(dx) * 0.6)));
+      }
+      brushedJar.current = index;
+      if (sign) brushDirection.current = sign;
     }
+    lastBrush.current = p;
+  };
+
+  const touchDish = (p: RoomPoint, force: number) => {
+    if (live.current.reduced) return;
+    const side = p.x < BOWL.x ? -1 : 1;
+    dish.current.kick(side * force);
+    const treat = bowl.current.treat;
+    if (treat && Math.abs(p.x - BOWL.x) <= 6 && p.y <= BOWL.y + 1) {
+      crumbAt(particles.current, p, side * 5, treat);
+    }
+  };
+
+  const beginDrag = (e: React.PointerEvent, owner: PointerOwner) => {
+    if (!layout || !e.isPrimary || e.button !== 0 || drag.current) return;
+    const p = roomPoint(e);
+    // On narrow screens the planks, counter and calendar still allow a camera swipe.
+    const paper = owner === 'calendar' || owner === 'kitchen'
+      || (owner === 'shelf' && jarAt(p.x, p.y, logs.length) === -1);
+    const kind = paper ? 'camera' : owner;
+    suppressClick.current = false;
+    if (owner === 'camera' && layout.viewW >= ROOM_W) return;
+    drag.current = { kind, pointerId: e.pointerId, x: e.clientX, y: e.clientY,
+      initial: kind === 'lamp' ? tilt.current.angle : cam.current.x, moved: false,
+      last: p, lastTime: e.timeStamp, travel: 0 };
+    if (kind === 'lamp') tilt.current.release = null;
+    if (kind === 'wheel') wheel.current.grab(p, e.timeStamp);
+    if (kind === 'shelf') { lastBrush.current = null; brushedJar.current = -1; brushShelf(p, 0); }
+    if (kind === 'bowl') touchDish(p, 3.6);
     setHot(null);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
+
   const onPointerMove = (e: React.PointerEvent) => {
     const g = drag.current;
-    if (!g || g.pointerId !== e.pointerId || !layout) return;
+    if (!layout || !e.isPrimary) return;
+    if (!g) {
+      if (e.pointerType === 'mouse' && e.currentTarget.getAttribute('data-room-object') === 'shelf') {
+        brushShelf(roomPoint(e), e.movementX / layout.s);
+      }
+      return;
+    }
+    if (g.pointerId !== e.pointerId) return;
     const dx = e.clientX - g.x;
     if (!g.moved && Math.hypot(dx, e.clientY - g.y) <= 5) return;
     g.moved = true;
+    const p = roomPoint(e);
+    const sx = p.x - g.last.x, sy = p.y - g.last.y;
     if (g.kind === 'lamp') tilt.current.angle = draggedLampAngle(g.initial, dx / layout.s);
-    else cam.current.x = Math.max(0, Math.min(ROOM_W - layout.viewW, g.initial - dx / layout.s));
+    else if (g.kind === 'camera') cam.current.x = Math.max(0, Math.min(ROOM_W - layout.viewW, g.initial - dx / layout.s));
+    else if (g.kind === 'wheel') wheel.current.drag(p, e.timeStamp);
+    else if (g.kind === 'shelf') brushShelf(p, sx);
+    else if (g.kind === 'bowl') {
+      g.travel += Math.hypot(sx, sy);
+      if (g.travel >= 4 && Math.abs(p.x - BOWL.x) <= 10 && Math.abs(p.y - BOWL.y) <= 7) {
+        touchDish(p, 2.6);
+        g.travel = 0;
+      }
+    } else if (g.kind === 'daisy' && (sx || sy)) {
+      const d = daisy.current, bounds = daisyBounds(d, reduced);
+      const u = (p.x - bounds.x) / bounds.w, v = (p.y - bounds.y) / bounds.h;
+      if (u >= -0.08 && u <= 1.08 && v >= -0.06 && v <= 1.06) {
+        d.stroke();
+        const rate = 20 / Math.max(12, Math.min(65, e.timeStamp - g.lastTime));
+        if (!reduced) fur.current.stroke(d.facing > 0 ? 1 - u : u, v, -d.facing * sx * rate, sy * rate);
+      }
+    }
+    g.last = p;
+    g.lastTime = e.timeStamp;
   };
+
   const endDrag = (e: React.PointerEvent, cancelled = false) => {
     const g = drag.current;
     if (!g || g.pointerId !== e.pointerId) return;
     if (!cancelled) onPointerMove(e);
-    if (g.kind === 'lamp') {
-      const bounds = e.currentTarget.getBoundingClientRect();
-      suppressLampClick.current = cancelled || g.moved || e.clientX < bounds.left || e.clientX >= bounds.right
-        || e.clientY < bounds.top || e.clientY >= bounds.bottom;
-      tilt.current.release = { angle: tilt.current.angle, time: performance.now() };
-    }
-    if (g.kind === 'lamp' || g.moved) cam.current.manualUntil = performance.now() + 5000;
+    const rect = e.currentTarget.getBoundingClientRect();
+    suppressClick.current = cancelled || g.moved || e.clientX < rect.left || e.clientX >= rect.right
+      || e.clientY < rect.top || e.clientY >= rect.bottom;
+    if (g.kind === 'lamp') tilt.current.release = { angle: tilt.current.angle, time: performance.now() };
+    if (g.kind === 'wheel') wheel.current.release(e.timeStamp, cancelled || reduced);
+    if (g.moved || g.kind !== 'camera') cam.current.manualUntil = performance.now() + 5000;
     drag.current = null;
   };
   const cancelDrag = (e: React.PointerEvent) => endDrag(e, true);
-  const dragEvents = { onPointerMove, onPointerUp: endDrag, onPointerCancel: cancelDrag, onLostPointerCapture: cancelDrag };
-  const lampEvents = {
-    ...dragEvents,
-    onPointerDown: (e: React.PointerEvent) => beginDrag(e, 'lamp'),
-    'aria-pressed': lampOn,
-    'aria-description': OBJECT_HINT.lamp,
-  };
+  const pointerEvents = { onPointerMove, onPointerUp: endDrag, onPointerCancel: cancelDrag, onLostPointerCapture: cancelDrag };
+  const canClick = (e: React.MouseEvent) => e.detail === 0
+    || (!suppressClick.current && !('isPrimary' in e.nativeEvent && e.nativeEvent.isPrimary === false));
 
   const petDaisy = () => {
     const d = daisy.current;
@@ -392,7 +487,7 @@ export default function RoomScene({
       return;
     }
     if (d.pet()) {
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; !reduced && i < 2; i++) {
         particles.current.push({ kind: 'heart', x: d.x - 4 + i * 8, y: d.y - 40, vx: (i - 0.5) * 8, vy: -16, life: 1, max: 1 });
       }
       onPet(false);
@@ -419,7 +514,7 @@ export default function RoomScene({
           className="pixelated block touch-pan-y"
           style={{ width: cssW, height: cssH }}
           onPointerDown={e => beginDrag(e, 'camera')}
-          {...dragEvents}
+          {...pointerEvents}
           role="img"
           aria-label="Căn phòng của Daisy: bếp nhỏ bên trái, cửa sổ ở giữa, lịch tuần và kệ hũ bên phải, Daisy đang đi lại trên tấm thảm."
         />
@@ -428,36 +523,73 @@ export default function RoomScene({
             <div ref={layerRef} className="absolute top-0 left-0" style={{ width: ROOM_W * layout.s, height: ROOM_H * layout.s }}>
               {ORDER.map(id => {
                 const r = HOTSPOTS[id];
+                const physical = id === 'lamp' || id === 'wheel' || id === 'bowl';
                 return (
                   <button
                     key={id}
                     type="button"
-                    className={`on-dark pointer-events-auto absolute bg-transparent ${id === 'lamp' ? 'touch-none cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
-                    style={{ left: r.x * layout.s, top: r.y * layout.s, width: r.w * layout.s, height: r.h * layout.s }}
-                    {...(id === 'lamp' ? lampEvents : {})}
+                    data-room-object={id}
+                    className={`on-dark pointer-events-auto absolute bg-transparent ${physical ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
+                    style={{ left: r.x * layout.s, top: r.y * layout.s, width: r.w * layout.s, height: r.h * layout.s,
+                      touchAction: physical || id === 'shelf' ? 'none' : 'pan-y',
+                      clipPath: id === 'wheel' || id === 'bowl' ? 'ellipse(50% 50% at 50% 50%)' : undefined,
+                      zIndex: id === 'bowl' ? 1 : undefined }}
+                    onPointerDown={e => beginDrag(e, id)}
+                    {...pointerEvents}
                     onClick={e => {
-                      if (id !== 'lamp') onOpen(id);
-                      else if (e.detail === 0 || !suppressLampClick.current) setLampOverride(prev => !(prev ?? autoLampOn));
+                      if (!canClick(e)) return;
+                      if (id === 'lamp') setLampOverride(prev => !(prev ?? autoLampOn));
+                      else if (id === 'wheel') {
+                        const box = e.currentTarget.getBoundingClientRect();
+                        wheel.current.nudge(e.detail && e.clientX < box.left + box.width / 2 ? -1 : 1, reduced);
+                      } else if (id === 'bowl') {
+                        if (e.detail === 0) touchDish({ x: BOWL.x + 4, y: BOWL.y + 2 }, 3.6);
+                      } else onOpen(id);
                     }}
-                    onMouseEnter={() => setHot(id)}
-                    onMouseLeave={() => setHot(null)}
+                    onKeyDown={e => {
+                      if ((id !== 'wheel' && id !== 'shelf') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+                      e.preventDefault();
+                      const sign = e.key === 'ArrowLeft' ? -1 : 1;
+                      if (id === 'wheel') wheel.current.nudge(sign, reduced);
+                      else {
+                        const n = Math.min(SHELF_SLOTS, logs.length);
+                        if (!n) return;
+                        shelfKey.current = shelfKey.current < 0 ? (sign > 0 ? 0 : n - 1) : (shelfKey.current + sign + n) % n;
+                        rockJar(shelfKey.current, sign * 6);
+                      }
+                    }}
+                    onMouseEnter={() => { if (id !== 'wheel' && id !== 'bowl') setHot(id); }}
+                    onMouseLeave={() => { setHot(null); brushedJar.current = -1; lastBrush.current = null; }}
                     onFocus={e => {
-                      if (e.currentTarget.matches(':focus-visible')) cam.current.manualUntil = 0;
-                      setHot(id);
+                      if (e.currentTarget.matches(':focus-visible')) { cam.current.manualUntil = 0; setHot(id); }
                     }}
                     onBlur={() => setHot(null)}
-                    aria-label={id === 'lamp' ? OBJECT_LABEL.lamp : `${OBJECT_LABEL[id]}: ${OBJECT_HINT[id]}`}
+                    aria-label={physical ? OBJECT_LABEL[id] : `${OBJECT_LABEL[id]}: ${OBJECT_HINT[id]}`}
+                    aria-describedby={physical || id === 'shelf' ? `${hintId}-${id}` : undefined}
+                    aria-pressed={id === 'lamp' ? lampOn : undefined}
                   />
                 );
               })}
               <button
                 ref={daisyBtnRef}
                 type="button"
-                className="on-dark pointer-events-auto absolute cursor-pointer rounded-full bg-transparent"
-                style={{ width: 26 * layout.s, height: 40 * layout.s }}
-                onClick={petDaisy}
+                data-room-object="daisy"
+                className="on-dark pointer-events-auto absolute cursor-pointer bg-transparent"
+                style={{ touchAction: 'none', clipPath: 'polygon(14% 2%, 36% 0, 50% 10%, 85% 7%, 95% 21%, 87% 43%, 98% 75%, 97% 88%, 76% 100%, 17% 100%, 4% 79%, 8% 58%, 0 43%, 13% 27%)' }}
+                {...pointerEvents}
+                onPointerDown={e => beginDrag(e, 'daisy')}
+                onClick={e => { if (canClick(e)) petDaisy(); }}
+                onFocus={e => {
+                  daisyFocus.current = e.currentTarget.matches(':focus-visible');
+                  if (daisyFocus.current) { setHot(null); cam.current.manualUntil = 0; }
+                }}
+                onBlur={() => { daisyFocus.current = false; }}
                 aria-label="Xoa đầu Daisy"
+                aria-describedby={`${hintId}-daisy`}
               />
+              {(['wheel', 'bowl', 'lamp'] as const).map(id => <span hidden key={id} id={`${hintId}-${id}`}>{OBJECT_HINT[id]}</span>)}
+              <span hidden id={`${hintId}-shelf`}>Dùng phím ← → chạm từng hũ</span>
+              <span hidden id={`${hintId}-daisy`}>Vuốt nhẹ tai và má hoặc chạm để trò chuyện</span>
               {hover && (
                 <div
                   className="font-display pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap border-2 border-ink bg-cream px-2 py-0.5 text-sm text-ink shadow-[0_3px_0_#2b1a16] sm:text-base"
@@ -467,7 +599,7 @@ export default function RoomScene({
                   }}
                   aria-hidden
                 >
-                  {hover === 'lamp' ? OBJECT_HINT.lamp : OBJECT_LABEL[hover]}
+                  {hover === 'lamp' || hover === 'wheel' || hover === 'bowl' ? OBJECT_HINT[hover] : OBJECT_LABEL[hover]}
                 </div>
               )}
             </div>

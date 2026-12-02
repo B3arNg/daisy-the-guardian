@@ -3,7 +3,7 @@
 Frames (each 32x43 after scaling): 0 idle, 1 blink, 2-5 munch, 6 happy (eyes closed), 7-10 running.
 Run: python scripts/build-daisy-sprites.py
 """
-from PIL import Image
+from PIL import Image, ImageDraw
 
 SRC_IDLE = 'public/pixel-assets/daisy_hamster.png'
 SRC_MUNCH = 'Assets/munching_hamster_chesse.gif'
@@ -85,18 +85,29 @@ def scaled(frame):
 
 
 def wheel_stride(base, step):
-    """Lean the original coat and face into the stride; articulate its two pink paws."""
+    """Keep the original face, free the forepaws and roll her hips over each planted foot."""
     pose = Image.new('RGBA', base.size)
-    contact, passing, airborne, landing = [(-2, 0, 2, -2), (0, -2, 0, 0),
-                                           (2, -2, -2, 0), (0, 0, 0, -2)]
-    lx, ly, rx, ry = (contact, passing, airborne, landing)[step]
-    # Keep the head intact and incline the torso toward the nose.
-    head = base.crop((0, 0, OUT_W, 24))
-    pose.alpha_composite(head, (-1, 1))
-    for y in range(24, 39):
-        dx = round(-1 + (y - 24) / 7)
-        pose.alpha_composite(base.crop((0, y, OUT_W, y + 1)), (dx, y + 1))
-    for left, right, dx, dy in [(0, 13, lx, ly), (13, OUT_W, rx, ry)]:
+    body = base.copy()
+    ink = ImageDraw.Draw(body)
+    # Paint the cream bib behind the biscuit, using her own belly and muzzle colours.
+    ink.polygon([(8,22),(14,22),(16,25),(17,28),(15,31),(12,33),(8,32),(7,28)],
+                fill=base.getpixel((13,34)))
+    ink.line([(8,23),(8,26),(7,28)], fill=base.getpixel((9,34)))
+    ink.line([(10,22),(13,22)], fill=base.getpixel((14,21)))
+    lx, ly, rx, ry = [(-4,0,2,-2), (-1,-2,3,0), (3,-2,-4,0), (2,0,-1,-2)][step]
+    for y in range(39):
+        lean = -2 if y < 24 else round(-2 + (y - 24) / 4)
+        pose.alpha_composite(body.crop((0,y,OUT_W,y+1)), (lean,y+1))
+    # Two little bent forelegs tuck or reach on opposing half strides.
+    reach = [-2, 0, 2, 0][step]
+    ink = ImageDraw.Draw(pose)
+    for x,y,k in [(5,28,reach),(16,29,-reach)]:
+        ink.line([(x+2,y-2),(x+1,y),(x-1+k,y+1)], fill='#9d6249', width=3)
+        ink.line([(x,y),(x-2+k,y+1)], fill='#df9b87', width=2)
+        ink.point((x-2+k,y),fill='#f2bc9e')
+    for left, right, dx, dy in [(0, 14, lx, ly), (14, OUT_W, rx, ry)]:
+        heel = 10 if left == 0 else 21
+        ink.line([(heel+1,37),(heel+dx,39+dy)], fill='#9e684e', width=3)
         paw = base.crop((left, 39, right, OUT_H))
         pose.alpha_composite(paw, (left + dx, 39 + dy))
     return pose
