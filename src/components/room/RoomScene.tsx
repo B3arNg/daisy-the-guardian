@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, SHELF_SLOTS, drawBowl, drawJars, drawLiveDecor, drawMarker, drawParticles, drawWheel, drawWindowSky, foodBounds, jarAt, jarFoot, touchesFood,
+  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, SHELF_SLOTS, drawBowl, drawJars, drawLiveDecor, drawMarker, drawParticles, drawRoomDust, drawWheel, drawWindowSky, foodBounds, jarAt, jarFoot, touchesFood,
   type HotspotId, type RoomObject, type Particle,
 } from '../../game/room';
 import { Daisy } from '../../game/daisy';
@@ -92,6 +92,7 @@ export default function RoomScene({
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
+  const hintRef = useRef<HTMLDivElement>(null);
   const daisyBtnRef = useRef<HTMLButtonElement>(null);
   const bowlBtnRef = useRef<HTMLButtonElement>(null);
   const daisyFocus = useRef(false);
@@ -224,10 +225,12 @@ export default function RoomScene({
 
     let raf = 0;
     let last = performance.now();
+    let dustSeconds = 0;
     let staticKey = '';
     let zedT = 0;
     let previousBite = -1;
     let lastDishHit = '';
+    let lastHint = '';
 
     const tick = (t: number) => {
       const dt = Math.min(0.25, (t - last) / 1000);
@@ -293,7 +296,7 @@ export default function RoomScene({
         pose.angle = returningLampAngle(pose.release.angle, Math.max(0, t - pose.release.time) / 1000, rm);
         if (pose.angle === 0) pose.release = null;
       }
-      if (ready(base)) lamp.draw(pose.angle, live.current.lampOn);
+      const beam = ready(base) ? lamp.draw(pose.angle, live.current.lampOn) : null;
       if (sky && ready(glassMask)) {
         sky.globalCompositeOperation = 'source-over';
         sky.clearRect(0, 0, ROOM_W, ROOM_H);
@@ -302,6 +305,10 @@ export default function RoomScene({
           sky.drawImage(glassMask, 0, 0);
           b.drawImage(skyCanvas, 0, 0);
         }
+      }
+      if (!rm && ready(base)) {
+        dustSeconds += dt;
+        drawRoomDust(b, dustSeconds, part, beam);
       }
       b.drawImage(layer, 0, 0);
       drawJars(b, lg, jars.current);
@@ -341,6 +348,17 @@ export default function RoomScene({
         ctx.drawImage(buffer, cx, cy, lay.viewW, lay.viewH, 0, 0, lay.viewW * lay.k, lay.viewH * lay.k);
 
         if (layerRef.current) layerRef.current.style.transform = `translate(${-cx * lay.s}px, ${-cy * lay.s}px)`;
+        const hot = hoverRef.current, hint = hintRef.current;
+        const hintKey = hot && hint ? `${hot}|${cx}|${cy}|${lay.s}|${lay.viewW}` : '';
+        if (hintKey !== lastHint && hot && hint) {
+          const r = HOTSPOTS[hot];
+          const anchor = Math.max(0, Math.min(1, (r.x + r.w / 2 - cx) / lay.viewW));
+          // Keep the entire label in the camera window, including the two end shelves.
+          hint.style.left = `${4 + anchor * (lay.viewW * lay.s - 8)}px`;
+          hint.style.top = `${(r.y - 3 - cy) * lay.s}px`;
+          hint.style.transform = `translate(${-100 * anchor}%, -100%)`;
+        }
+        lastHint = hintKey;
         const dishButton = bowlBtnRef.current;
         const dishHit = `${treat}|${bite}|${lay.s}`;
         if (dishButton && lastDishHit !== dishHit) {
@@ -528,11 +546,10 @@ export default function RoomScene({
   return (
     <div ref={wrapRef} className="relative flex min-h-0 w-full flex-1 items-center justify-center">
       <div
-        className="relative"
+        className="room-picture relative"
         style={{
           width: cssW,
           height: cssH,
-          boxShadow: '0 0 0 3px #2b1a16, 0 0 0 9px #6b4026, 0 0 0 11px #2b1a16, 0 14px 0 8px rgba(0,0,0,0.35)',
         }}
       >
         <canvas
@@ -544,7 +561,7 @@ export default function RoomScene({
           onPointerDown={e => beginDrag(e, 'camera')}
           {...pointerEvents}
           role="img"
-          aria-label="Căn phòng của Daisy: bếp nhỏ bên trái, cửa sổ ở giữa, lịch tuần và kệ hũ bên phải, Daisy đang đi lại trên tấm thảm."
+          aria-label="Phòng Daisy có bếp bên trái, cửa sổ ở giữa, lịch và kệ hũ bên phải."
         />
         {layout && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -593,7 +610,7 @@ export default function RoomScene({
                       if (e.currentTarget.matches(':focus-visible')) { cam.current.manualUntil = 0; setHot(id); }
                     }}
                     onBlur={() => setHot(null)}
-                    aria-label={physical ? OBJECT_LABEL[id] : `${OBJECT_LABEL[id]}: ${OBJECT_HINT[id]}`}
+                    aria-label={physical ? OBJECT_LABEL[id] : `${OBJECT_LABEL[id]}. ${OBJECT_HINT[id]}`}
                     aria-describedby={physical || id === 'shelf' ? `${hintId}-${id}` : undefined}
                     aria-pressed={id === 'lamp' ? lampOn : undefined}
                   />
@@ -619,19 +636,10 @@ export default function RoomScene({
               {(['wheel', 'bowl', 'lamp'] as const).map(id => <span hidden key={id} id={`${hintId}-${id}`}>{OBJECT_HINT[id]}</span>)}
               <span hidden id={`${hintId}-shelf`}>Dùng phím ← → chạm từng hũ</span>
               <span hidden id={`${hintId}-daisy`}>Vuốt nhẹ tai và má hoặc chạm để trò chuyện</span>
-              {hover && (
-                <div
-                  className="font-display pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap border-2 border-ink bg-cream px-2 py-0.5 text-sm text-ink shadow-[0_3px_0_#2b1a16] sm:text-base"
-                  style={{
-                    left: (HOTSPOTS[hover].x + HOTSPOTS[hover].w / 2) * layout.s,
-                    top: (HOTSPOTS[hover].y - 3) * layout.s,
-                  }}
-                  aria-hidden
-                >
-                  {hover === 'lamp' || hover === 'wheel' || hover === 'bowl' ? OBJECT_HINT[hover] : OBJECT_LABEL[hover]}
-                </div>
-              )}
             </div>
+            {hover && <div ref={hintRef} className="room-hint" aria-hidden>
+              {hover === 'lamp' || hover === 'wheel' || hover === 'bowl' ? OBJECT_HINT[hover] : OBJECT_LABEL[hover]}
+            </div>}
           </div>
         )}
       </div>

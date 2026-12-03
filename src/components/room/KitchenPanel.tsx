@@ -1,16 +1,11 @@
 "use client";
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { emotionWheel } from '../../data/emotions';
 import { CORE_EMOTIONS, EMOTION_META, wordLabel, type CoreEmotion } from '../../game/emotionMeta';
 import type { NewLog } from '../../hooks/useEmotionLogs';
 
-type Step = 1 | 2 | 3 | 4;
-
-/** Make a treat = log a mood, as a three-ingredient recipe plus an optional note. */
-export default function KitchenPanel({
-  onSave,
-}: {
+export default function KitchenPanel({ onSave }: {
   onSave: (log: NewLog, core: CoreEmotion) => Promise<void>;
 }) {
   const [core, setCore] = useState<CoreEmotion | null>(null);
@@ -19,121 +14,96 @@ export default function KitchenPanel({
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const step: Step = !core ? 1 : !secondary ? 2 : !tertiary ? 3 : 4;
+  const submitting = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const step = !core ? 1 : !secondary ? 2 : !tertiary ? 3 : 4;
+  const previousStep = useRef(step);
   const meta = core ? EMOTION_META[core] : null;
 
-  const save = async () => {
-    if (!core || !secondary || !tertiary || saving) return;
+  useLayoutEffect(() => {
+    if (step !== previousStep.current) heading.current?.focus();
+    previousStep.current = step;
+  }, [step]);
+
+  async function save() {
+    if (!core || !secondary || !tertiary || submitting.current) return;
+    submitting.current = true;
     setSaving(true);
     setError(null);
     try {
       await onSave({ core_emotion: core, secondary_emotion: secondary, tertiary_emotion: tertiary, notes: note.trim() }, core);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Chưa lưu được món này. Thử lại nhé.');
+    } catch {
+      setError('Chưa lưu được món. Các lựa chọn và lời nhắn vẫn còn ở đây.');
+      submitting.current = false;
       setSaving(false);
     }
-  };
+  }
+
+  const picks = [
+    { label: 'Chọn món', value: meta?.food, edit: () => { setCore(null); setSecondary(null); setTertiary(null); } },
+    { label: 'Chọn vị', value: secondary && wordLabel(secondary), edit: () => { setSecondary(null); setTertiary(null); } },
+    { label: 'Nêm thêm', value: tertiary && wordLabel(tertiary), edit: () => setTertiary(null) },
+  ];
+  const prompt = step === 1 ? 'Hôm nay bạn thấy thế nào?'
+    : step === 2 ? 'Vị nào gần với cảm giác của bạn?'
+    : step === 3 ? `Từ nào tả rõ nhất cảm giác “${wordLabel(secondary!).toLowerCase()}”?`
+    : 'Dọn món cho Daisy';
 
   return (
-    <div className="space-y-5">
-      {/* recipe card: the three picks so far, each one goes back to that step */}
-      <ol className="grid grid-cols-3 gap-2" aria-label="Công thức">
-        {[
-          { n: 1, label: 'Món', value: meta ? meta.food : null, go: () => { setCore(null); setSecondary(null); setTertiary(null); } },
-          { n: 2, label: 'Vị', value: secondary ? wordLabel(secondary) : null, go: () => { setSecondary(null); setTertiary(null); } },
-          { n: 3, label: 'Rắc thêm', value: tertiary ? wordLabel(tertiary) : null, go: () => setTertiary(null) },
-        ].map(slot => (
-          <li key={slot.n}>
-            <button
-              type="button"
-              disabled={!slot.value || saving}
-              onClick={slot.go}
-              aria-current={step === slot.n ? 'step' : undefined}
-              className="px-card flex h-full w-full flex-col items-start px-2 py-1.5 text-left disabled:cursor-default"
-              style={slot.value && meta ? { background: meta.soft } : undefined}
-            >
-              <span className="font-display text-xs text-ink-soft">{slot.n}. {slot.label}</span>
-              <span className="text-xl leading-tight">{slot.value ?? '...'}</span>
+    <div className="recipe">
+      <ol className="recipe-steps" aria-label="Công thức">
+        {picks.map(({ label, value, edit }, i) => (
+          <li key={label}>
+            <button type="button" className="recipe-step" disabled={!value || saving}
+              aria-current={step === i + 1 ? 'step' : undefined}
+              onClick={() => { setError(null); edit(); }}>
+              <span className="step-number font-display" aria-hidden>{i + 1}</span>
+              <span><span className="step-label">{label}</span>{value && <strong>{value}</strong>}</span>
             </button>
           </li>
         ))}
       </ol>
-
+      <h3 className="panel-title font-display" ref={heading} tabIndex={-1}>{prompt}</h3>
       {step === 1 && (
-        <section>
-          <h3 className="font-display mb-3 text-base sm:text-lg">Lúc này lòng bạn giống món nào nhất?</h3>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {CORE_EMOTIONS.map(e => {
-              const m = EMOTION_META[e];
-              return (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => setCore(e)}
-                  className="group px-card flex flex-col items-center gap-1 px-2 pt-3 pb-2 transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
-                  style={{ background: m.soft }}
-                >
+        <div className="recipe-menu">
+          {CORE_EMOTIONS.map(e => {
+            const m = EMOTION_META[e];
+            return (
+              <button key={e} type="button" className="recipe-food" onClick={() => setCore(e)}>
+                <span className="food-plate" style={{ backgroundColor: m.soft }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={m.foodImg} alt="" width={64} height={64} className="pixelated h-16 w-16 object-contain group-hover:scale-110 transition-transform" />
-                  <span className="font-display text-lg leading-none">{m.label}</span>
-                  <span className="text-lg leading-none text-ink-soft">{m.food}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+                  <img src={m.foodImg} alt="" width={60} height={60} className="pixelated" />
+                </span>
+                <span className="food-description"><strong className="font-display">{m.label}</strong><span>{m.food}</span></span>
+              </button>
+            );
+          })}
+        </div>
       )}
-
       {step === 2 && core && (
-        <section>
-          <h3 className="font-display mb-3 text-base sm:text-lg">{EMOTION_META[core].label} kiểu nào?</h3>
-          <div className="flex flex-wrap gap-2">
-            {Object.keys(emotionWheel[core]).map(s => (
-              <button key={s} type="button" onClick={() => setSecondary(s)} className="px-btn px-btn--paper text-2xl">
-                {wordLabel(s)}
-              </button>
-            ))}
-          </div>
-        </section>
+        <div className="recipe-words">
+          {Object.keys(emotionWheel[core]).map(s => (
+            <button key={s} type="button" className="paper-choice" onClick={() => setSecondary(s)}>{wordLabel(s)}</button>
+          ))}
+        </div>
       )}
-
       {step === 3 && core && secondary && (
-        <section>
-          <h3 className="font-display mb-3 text-base sm:text-lg">Rõ hơn chút nữa?</h3>
-          <div className="flex flex-wrap gap-2">
-            {emotionWheel[core][secondary].map(t => (
-              <button key={t} type="button" onClick={() => setTertiary(t)} className="px-btn px-btn--paper text-2xl">
-                {wordLabel(t)}
-              </button>
-            ))}
-          </div>
-        </section>
+        <div className="recipe-words">
+          {emotionWheel[core][secondary].map(t => (
+            <button key={t} type="button" className="paper-choice" onClick={() => setTertiary(t)}>{wordLabel(t)}</button>
+          ))}
+        </div>
       )}
-
-      {step === 4 && core && secondary && tertiary && (
-        <section className="space-y-3">
-          <label htmlFor="treat-note" className="font-display block text-base sm:text-lg">
-            Có chuyện gì không? Kể Daisy nghe <span className="text-ink-soft">(không bắt buộc)</span>
-          </label>
-          <textarea
-            id="treat-note"
-            rows={3}
-            maxLength={1000}
-            value={note}
-            onChange={e => setNote(e.target.value)}
-            placeholder="Ví dụ: được khen trước cả lớp, hơi ngại mà vui..."
-            className="px-input resize-y leading-tight"
-          />
-          {error && (
-            <p role="alert" className="border-2 border-ink bg-berry-soft px-3 py-1 text-xl text-ink">
-              {error}
-            </p>
-          )}
-          <button type="button" onClick={save} disabled={saving} className="px-btn w-full text-2xl">
-            {saving ? 'Đang bày ra đĩa...' : `Đặt ${EMOTION_META[core].food.toLowerCase()} lên đĩa cho Daisy`}
+      {step === 4 && meta && (
+        <form className="recipe-note" onSubmit={e => { e.preventDefault(); void save(); }}>
+          <label htmlFor="treat-note">Lời nhắn cho Daisy <span>(không bắt buộc)</span></label>
+          <textarea id="treat-note" rows={3} maxLength={1000} value={note}
+            onChange={e => setNote(e.target.value)} className="px-input" />
+          {error && <p className="paper-error" role="alert">{error}</p>}
+          <button type="submit" disabled={saving} className="px-btn recipe-save">
+            {saving ? 'Đang lưu món…' : error ? 'Thử lưu lại' : 'Lưu và dọn món'}
           </button>
-        </section>
+        </form>
       )}
     </div>
   );

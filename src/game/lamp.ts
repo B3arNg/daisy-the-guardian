@@ -16,20 +16,32 @@ export function returningLampAngle(from: number, seconds: number, reduced: boole
   return from * Math.exp(-9 * seconds) * (Math.cos(11 * seconds) + 9 / 11 * Math.sin(11 * seconds));
 }
 
-function lowerLight(angle: number) {
-  const mask = new Path2D();
+/** The same cross section cuts the painted surface light and illuminates airborne dust. */
+export function lampBeam(angle: number) {
   const cos = Math.cos(angle);
   const slope = -Math.tan(angle);
   const axisX = (y: number) => MOUNT_X + (y - MOUNT_Y) * slope;
+  const halfWidth = (y: number) => {
+    const distance = (y - MOUNT_Y) / cos;
+    return Math.min(2 + distance * 0.46, 4 + distance * 0.30) / cos;
+  };
+  const illumination = (x: number, y: number) => {
+    if (y <= 56 || y >= 106) return 0;
+    const edge = halfWidth(y) - Math.abs(x - axisX(y));
+    return Math.max(0, Math.min(1, edge / 5, (y - 56) / 8, (106 - y) / 9));
+  };
+  return { axisX, halfWidth, cos, illumination };
+}
+
+function lowerLight({ axisX, halfWidth, cos }: ReturnType<typeof lampBeam>) {
+  const mask = new Path2D();
   const span = (x: number, y: number, half: number) => {
     const left = Math.round(x - half);
     mask.rect(left, y, Math.round(x + half) - left + 1, 1);
   };
   // Scan-convert on the room's pixel grid. The wall and its painted stripes stay put.
   for (let y = MOUNT_Y; y < 107; y++) {
-    const distance = (y - MOUNT_Y) / cos;
-    const half = Math.min(2 + distance * 0.46, 4 + distance * 0.30);
-    span(axisX(y), y, half / cos);
+    span(axisX(y), y, halfWidth(y));
   }
   // The footprint lands on the horizontal floor, even when the source is tilted.
   const floorY = 111;
@@ -63,6 +75,7 @@ export function createLampRenderer(ctx: CanvasRenderingContext2D, art: {
   const paint = light.getContext('2d')!;
   paint.imageSmoothingEnabled = false;
   let lastAngle = NaN;
+  let beam = lampBeam(0);
   let hadSpill = false;
   let glow: { angle: number; part: DayPart; warm: CanvasGradient; ambient: CanvasGradient } | undefined;
 
@@ -70,8 +83,9 @@ export function createLampRenderer(ctx: CanvasRenderingContext2D, art: {
     if (on && ready(surfaces)) {
       const hasSpill = ready(spill);
       if (angle !== lastAngle || hasSpill !== hadSpill) {
+        beam = lampBeam(angle);
         paint.clearRect(0, 0, light.width, light.height);
-        paint.fill(lowerLight(angle));
+        paint.fill(lowerLight(beam));
         if (hasSpill) {
           // The mask begins at the painted top rim and turns with the fabric.
           paint.save();
@@ -93,12 +107,14 @@ export function createLampRenderer(ctx: CanvasRenderingContext2D, art: {
       ctx.restore();
     }
     const sprite = on && ready(litShade) ? litShade : shade;
-    if (!ready(sprite)) return;
-    ctx.save();
-    ctx.translate(MOUNT_X, MOUNT_Y);
-    ctx.rotate(angle);
-    ctx.drawImage(sprite, 198, 41, 20, 27, 198 - MOUNT_X, 41 - MOUNT_Y, 20, 27);
-    ctx.restore();
+    if (ready(sprite)) {
+      ctx.save();
+      ctx.translate(MOUNT_X, MOUNT_Y);
+      ctx.rotate(angle);
+      ctx.drawImage(sprite, 198, 41, 20, 27, 198 - MOUNT_X, 41 - MOUNT_Y, 20, 27);
+      ctx.restore();
+    }
+    return on && ready(surfaces) ? beam : null;
   }
 
   function lightRoom(angle: number, on: boolean, part: DayPart) {

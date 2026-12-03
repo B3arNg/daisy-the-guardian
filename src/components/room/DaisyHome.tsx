@@ -45,8 +45,9 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
   const hourOverride = useHourOverride();
   const [now, setNow] = useState(() => clock(null));
   const [panel, setPanel] = useState<HotspotId | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const [feed, setFeed] = useState<FeedSignal | null>(null);
-  const [line, setLine] = useState({ text: 'Ai gõ cửa đó? A, bạn đây rồi!', id: 0 });
+  const [line, setLine] = useState({ text: 'Mình nghe tiếng chân quen quen…', id: 0 });
   const [stageWidth, setStageWidth] = useState<number>(0);
 
   const say = useCallback((text: string) => setLine(prev => ({ text, id: prev.id + 1 })), []);
@@ -71,28 +72,28 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
     return nudge(L.logs, L.todayCount, L.streakDays);
   }, []);
 
-  // greeting once the shelf has loaded, then a nudge based on the user's logs
+  // Greet once the shelf has loaded. A pet, a meal or an open window postpones idle chatter.
   const greeted = useRef(false);
   useEffect(() => {
-    if (loading || greeted.current) return;
+    if (loading || error || greeted.current) return;
     greeted.current = true;
     say(greeting(username, clock(hourOverride)));
-    window.setTimeout(() => say(currentNudge()), 7000);
-  }, [loading, username, hourOverride, say, currentNudge]);
+  }, [loading, error, username, hourOverride, say]);
 
   // a little idle chatter while nothing is open
   useEffect(() => {
-    if (panel) return;
-    const id = window.setInterval(() => say(Math.random() < 0.5 ? pickLine(IDLE_LINES) : currentNudge()), 45_000);
-    return () => window.clearInterval(id);
-  }, [panel, say, currentNudge]);
+    if (loading || error || panel) return;
+    const first = line.id === 1;
+    const id = window.setTimeout(() => say(first || Math.random() >= 0.5 ? currentNudge() : pickLine(IDLE_LINES)), first ? 7000 : 45_000);
+    return () => window.clearTimeout(id);
+  }, [loading, error, line.id, panel, say, currentNudge]);
 
   const onSave = useCallback(
     async (log: NewLog, core: CoreEmotion) => {
       await addLog(log);
       setPanel(null);
       setFeed({ core, nonce: Date.now() });
-      say('À, có món mới! Đợi mình ra bàn ăn đã...');
+      say('Nghe tiếng đĩa rồi! Mình tới đây.');
     },
     [addLog, say],
   );
@@ -100,43 +101,44 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
   const onAte = useCallback((core: CoreEmotion) => say(afterTreat(core)), [say]);
   const onPet = useCallback((sleeping: boolean) => say(pickLine(sleeping ? SLEEP_LINES : PET_LINES)), [say]);
   const closePanel = useCallback(() => setPanel(null), []);
+  async function reloadShelf() {
+    setRetrying(true);
+    try { await refetch(); } finally { setRetrying(false); }
+  }
+  const historyReady = !loading && (!error || logs.length > 0);
+  const retryButton = <button type="button" className="paper-choice" disabled={retrying} onClick={() => void reloadShelf()}>
+    {retrying ? 'Đang tải…' : 'Tải lại kệ'}
+  </button>;
+  const readStatus = loading ? <p role="status">Đang đọc các hũ trên kệ…</p> : error && (
+    <div className="history-error" role="alert"><p>{error}</p>{retryButton}</div>
+  );
 
   return (
-    <div className="on-dark flex h-dvh flex-col overflow-hidden">
-      <header className="flex items-center justify-between gap-2 px-3 pt-3 pb-4 sm:px-5">
-        <div className="flex min-w-0 items-center gap-3">
-          <h1 className="px-plaque font-display shrink-0 text-lg sm:text-2xl">Nhà Daisy</h1>
-          <p className="hidden truncate text-2xl text-wood-100 md:block">
-            khách quen: <span className="text-cream">{username}</span>
-          </p>
+    <div className="home-room on-dark">
+      <header className="home-hud" style={{ maxWidth: stageWidth || undefined }}>
+        <div className="home-name">
+          <h1 className="font-display">Nhà của Daisy</h1>
+          <span className="home-guest">{username}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <span
-            className="flex items-center gap-1.5 border-2 border-ink bg-wood-900 px-2 py-1 text-xl text-cream shadow-[0_3px_0_#120a08]"
-            title="Mỗi món bạn làm là một miếng phô mai cho Daisy"
-          >
+        <div className="home-stats">
+          <span className="home-count" title="Mỗi món đã lưu được tính một miếng phô mai">
             <PixelIcon name="cheese" size={2} />
-            <span className="font-display text-base">{logs.length}</span>
-            <span className="hidden whitespace-nowrap lg:inline">phô mai</span>
-            <span className="sr-only lg:hidden">miếng phô mai</span>
+            <span className="font-display">{loading ? '…' : historyReady ? logs.length : '–'}</span>
+            <span className="count-label">phô mai</span>
           </span>
-          <span
-            className="flex items-center gap-1.5 border-2 border-ink bg-wood-900 px-2 py-1 text-xl text-cream shadow-[0_3px_0_#120a08]"
-            title="Số ngày liền có ghé bếp"
-          >
+          <span className="home-count" title="Số ngày liên tiếp có món trong bếp">
             <PixelIcon name="flame" size={2} />
-            <span className="font-display text-base">{streakDays}</span>
-            <span className="hidden whitespace-nowrap lg:inline">ngày liền</span>
-            <span className="sr-only lg:hidden">ngày liền</span>
+            <span className="font-display">{loading ? '…' : historyReady ? streakDays : '–'}</span>
+            <span className="count-label">ngày liền</span>
           </span>
-          <button type="button" onClick={() => supabase.auth.signOut()} className="px-btn px-btn--wood !px-2.5 text-xl sm:!px-3" aria-label="Ra ngoài (đăng xuất)">
+          <button type="button" onClick={() => supabase.auth.signOut()} className="home-exit" aria-label="Ra ngoài (đăng xuất)" title="Đăng xuất">
             <PixelIcon name="door" size={2} />
-            <span className="hidden whitespace-nowrap lg:inline" aria-hidden>Ra ngoài</span>
+            <span aria-hidden>Ra ngoài</span>
           </button>
         </div>
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col items-center gap-4 px-3 pb-3 sm:px-5">
+      <main className="home-main">
         <RoomScene
           autoLampOn={['dusk', 'night'].includes(dayPart(now))}
           logs={logs}
@@ -151,25 +153,26 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
           ready={!loading}
         />
 
-        <div className="flex w-full shrink-0 flex-col gap-3 lg:flex-row lg:items-stretch" style={{ maxWidth: stageWidth || undefined }}>
+        <div className="home-dock" style={{ maxWidth: stageWidth || undefined }}>
           {error ? (
-            <div role="alert" className="px-frame flex h-[116px] flex-1 lg:h-[104px] items-center justify-between gap-3 !border-4 px-3 py-2">
+            <div role="alert" className="room-paper home-fetch-error">
               <p className="text-2xl">{error}</p>
-              <button type="button" className="px-btn px-btn--paper text-xl" onClick={() => void refetch()}>Thử lại</button>
+              {retryButton}
             </div>
           ) : (
             <DialogueBox line={line.text} lineId={line.id} reduced={reduced} />
           )}
-          <nav aria-label="Đồ vật trong phòng" className="grid h-[68px] grid-cols-3 gap-2 lg:h-[104px] lg:w-[380px] lg:shrink-0">
+          <nav aria-label="Đồ vật trong phòng" className="home-shortcuts">
             {(['kitchen', 'shelf', 'calendar'] as HotspotId[]).map(id => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setPanel(id)}
-                className="px-btn px-btn--wood h-full !flex-col !gap-1 py-2 text-xl leading-none"
+                className="home-shortcut"
+                aria-haspopup="dialog"
               >
                 <PixelIcon name={PANEL_ICON[id]} size={3} />
-                {OBJECT_LABEL[id]}
+                <span>{OBJECT_LABEL[id]}</span>
               </button>
             ))}
           </nav>
@@ -179,11 +182,13 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
       <GameWindow open={panel === 'kitchen'} title="Bếp nhỏ" icon="pot" onClose={closePanel}>
         <KitchenPanel key={feed?.nonce ?? 0} onSave={onSave} />
       </GameWindow>
-      <GameWindow open={panel === 'shelf'} title={`Kệ hũ · ${logs.length}`} icon="jar" onClose={closePanel}>
-        <ShelfPanel logs={logs} now={now} />
+      <GameWindow open={panel === 'shelf'} title="Kệ hũ" detail={historyReady ? `${logs.length} hũ` : undefined} icon="jar" onClose={closePanel}>
+        {readStatus}
+        {historyReady && <ShelfPanel logs={logs} now={now} />}
       </GameWindow>
-      <GameWindow open={panel === 'calendar'} title="Lịch tuần" icon="calendar" onClose={closePanel}>
-        <CalendarPanel logs={logs} now={now} />
+      <GameWindow open={panel === 'calendar'} title="Lịch treo tường" icon="calendar" onClose={closePanel}>
+        {readStatus}
+        {historyReady && <CalendarPanel logs={logs} now={now} />}
       </GameWindow>
     </div>
   );

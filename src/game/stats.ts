@@ -133,15 +133,16 @@ export function groupByDay(logs: readonly EmotionLog[]) {
 
 export function summarize(days: readonly DayBucket[]) {
   const all = days.flatMap(d => d.logs);
-  const { dominant } = dominantOf(all);
-  const counts = countByCore(all);
+  const { dominant, counts } = dominantOf(all);
+  const topCount = dominant ? counts[dominant] : 0;
   let busiest: DayBucket | null = null;
   for (const d of days) if (d.logs.length && (!busiest || d.logs.length > busiest.logs.length)) busiest = d;
   return {
     total: all.length,
     activeDays: days.filter(d => d.logs.length).length,
     top: dominant,
-    topCount: dominant ? counts[dominant] : 0,
+    topCount,
+    jointLeaders: Object.values(counts).filter(n => n === topCount).length,
     busiest,
   };
 }

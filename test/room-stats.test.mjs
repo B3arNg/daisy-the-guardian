@@ -72,7 +72,14 @@ test('summarize reports total, active days, top emotion and busiest day', () => 
   assert.equal(s.activeDays, 2);
   assert.equal(s.top, 'Joy');
   assert.equal(s.topCount, 2);
+  assert.equal(s.jointLeaders, 1);
   assert.equal(s.busiest.logs.length, 2);
+});
+
+test('the calendar distinguishes tied emotions from a single most frequent feeling', () => {
+  const week = lastNDays([at(0, 9, 'Sadness'), at(0, 10, 'Fear'), at(0, 11, 'Joy')], 7, NOW);
+  assert.equal(summarize(week).jointLeaders, 3);
+  assert.equal(summarize(lastNDays([], 7, NOW)).jointLeaders, 0);
 });
 
 test('Vietnamese day labels and time of day', () => {

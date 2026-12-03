@@ -1,6 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { draggedLampAngle, returningLampAngle } from '../src/game/lamp.ts';
+import { draggedLampAngle, lampBeam, returningLampAngle } from '../src/game/lamp.ts';
+
+test('tilting the beam lights different points in room space and feathers its edge', () => {
+  const straight = lampBeam(0);
+  const right = lampBeam(draggedLampAngle(0, 24));
+  const left = lampBeam(draggedLampAngle(0, -24));
+  assert.ok(straight.illumination(208, 93) > 0.9);
+  assert.ok(right.illumination(231, 93) > 0.9);
+  assert.equal(left.illumination(231, 93), 0);
+  assert.equal(right.illumination(188, 93), 0);
+  const edge = straight.halfWidth(93);
+  assert.ok(straight.illumination(208 + edge - 2, 93) > 0);
+  assert.ok(straight.illumination(208 + edge - 2, 93) < 0.8);
+  assert.equal(straight.illumination(208 + edge + 1, 93), 0);
+  assert.equal(straight.illumination(208, 41), 0);
+  assert.equal(straight.illumination(208, 110), 0);
+});
 
 test('the shade can be grabbed mid-return and dragged continuously to either stop', () => {
   const start = 0.16;

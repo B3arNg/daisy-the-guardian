@@ -10,9 +10,9 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Local room for owner review
 
-The approved lamp at `f1912b7` is the baseline. The wheel responds to the hand and Daisy's feet, strokes bend her existing sprite, and each occupied jar and the painted dish rock at their own base. The first Brave pass caught Chromium's synthesized click dropping taps. The corrected buttons consume one matching press/release, and a treat's exposed edge is included until it is eaten. Feeding in acceptance uses fixture-local logs. The owner preview uses the existing signed-in session at [14:00](http://localhost:3000/?hour=14).
+The lamp now catches drifting dust and the window lights a smaller patch near the glass. Aseprite holds the painted cabinet, sash, shelves and basket. The dialogue slip, shortcut ledge, recipe, jar ledger and calendar share the room’s wood and paper. The original wheel, petting, jar and feeding gestures remain part of the same review.
 
-[Local review and verification evidence](temp-artifact/room-interactions/review.md) · [Earlier work and design decisions](docs/archive/TASK-through-2026-12-02.md).
+[Open the signed-in room at 14:00](http://localhost:3000/?hour=14) · [Exact local revision, browser evidence and motion clip](temp-artifact/room-light/review.md) · [Earlier interaction evidence](temp-artifact/room-interactions/review.md) · [Design and review decisions](docs/archive/TASK-through-2026-12-03.md).
 
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.

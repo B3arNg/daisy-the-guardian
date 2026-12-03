@@ -10,6 +10,7 @@ import PixelIcon, { type IconName } from './PixelIcon';
 export default function GameWindow({
   open,
   title,
+  detail,
   icon,
   onClose,
   children,
@@ -17,6 +18,7 @@ export default function GameWindow({
 }: {
   open: boolean;
   title: string;
+  detail?: string;
   icon?: IconName;
   onClose: () => void;
   children: React.ReactNode;
@@ -51,7 +53,7 @@ export default function GameWindow({
   return (
     <dialog
       ref={ref}
-      className="px-dialog"
+      className="px-dialog room-dialog"
       aria-labelledby={titleId}
       onClick={e => {
         // click on the backdrop (the dialog element itself) closes
@@ -59,23 +61,24 @@ export default function GameWindow({
       }}
     >
       {open && (
-        <div className="px-frame pop-in flex max-h-[calc(100dvh-48px)] flex-col sm:max-h-[calc(100dvh-64px)]">
-          <div className="flex items-start justify-between gap-3 border-b-2 border-ink bg-paper-2 px-4 pt-3 pb-2">
-            <h2 id={titleId} className="px-plaque font-display -mt-7 text-lg sm:text-xl">
-              {icon && <PixelIcon name={icon} size={2} />}
+        <div className="window-sheet pop-in">
+          <header className="window-head">
+            {icon && <span className="window-emblem"><PixelIcon name={icon} size={3} /></span>}
+            <h2 id={titleId} className="font-display">
               {title}
             </h2>
+            {detail && <span className="window-count">{detail}</span>}
             <button
               type="button"
               onClick={() => ref.current?.close()}
-              className="px-btn px-btn--quiet !min-h-11 !min-w-11 !px-0"
+              className="window-close"
               aria-label="Đóng"
             >
               <PixelIcon name="close" size={2} color="#2b1a16" />
             </button>
-          </div>
-          <div className="px-scroll min-h-0 flex-1 px-4 py-4 sm:px-6">{children}</div>
-          {footer && <div className="border-t-2 border-ink bg-paper-2 px-4 py-3 sm:px-6">{footer}</div>}
+          </header>
+          <div className="window-body px-scroll">{children}</div>
+          {footer && <div className="window-footer">{footer}</div>}
         </div>
       )}
     </dialog>

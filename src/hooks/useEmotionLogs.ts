@@ -27,7 +27,7 @@ export function useEmotionLogs(userId: string) {
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
     if (err) {
-      setError('Không tải được kệ hũ. Kiểm tra mạng rồi thử lại nhé.');
+      setError('Chưa tải được kệ hũ. Kiểm tra kết nối rồi tải lại.');
     } else {
       setError(null);
       setLogs((data ?? []) as EmotionLog[]);

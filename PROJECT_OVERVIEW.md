@@ -14,8 +14,8 @@ Design system is **Daisy's Room** (`docs/DESIGN.md`): wood frames, paper windows
 |---|---|---|
 | Framework | **Next.js 16.2.6** (App Router) | `next dev` uses Turbopack. `next.config.ts` is empty |
 | UI | **React 19.2.4** | Client components; scenes are `<canvas>` with HTML buttons over the objects |
-| Styling | **Tailwind CSS v4** via `@tailwindcss/postcss` | Tokens and `.px-frame`, `.px-btn`, `.px-input`, `.px-plaque` in `src/app/globals.css` |
-| Art | Aseprite scenes and Canvas 2D | `art/` exports to `public/game/`. Separate layers move the lampshade, light spill, wheel spokes and glazed dish. `src/game/lamp.ts` turns the shade and its light. Daisy's sprite sheet comes from `scripts/build-daisy-sprites.py`. |
+| Styling | **Tailwind CSS v4** via `@tailwindcss/postcss` | Shared controls in `src/app/globals.css`, signed-in room, paper windows and wooden ledge in `src/app/room.css`. |
+| Art | Aseprite scenes and Canvas 2D | Layered joinery, linen, lamp, wheel and dish export to `public/game/`. The lamp's cone also lights drifting room-space dust. Daisy's sheet comes from `scripts/build-daisy-sprites.py`. |
 | Language | **TypeScript 5** | |
 | Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres + Auth + Realtime. One API route (`/api/auth/sign-in`, username sign-in); no server actions |
 | Lint | ESLint 9 + `eslint-config-next` 16.2.6 | `npm run lint` runs bare `eslint` |

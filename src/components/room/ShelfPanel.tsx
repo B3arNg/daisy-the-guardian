@@ -36,81 +36,63 @@ export default function ShelfPanel({ logs, now }: { logs: readonly EmotionLog[];
   const groups = useMemo(() => groupByDay(shown), [shown]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Khoảng thời gian">
-        {RANGES.map(r => (
-          <button key={r.id} type="button" aria-pressed={range === r.id} onClick={() => setRange(r.id)} className="px-btn px-btn--paper text-xl">
-            {r.label}
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo cảm xúc">
-        <button type="button" aria-pressed={emotion === 'all'} onClick={() => setEmotion('all')} className="px-btn px-btn--quiet !min-h-10 text-xl">
-          Mọi hũ <span className="text-ink-soft">{inRange.length}</span>
-        </button>
-        {CORE_EMOTIONS.map(e => {
-          const m = EMOTION_META[e];
-          return (
-            <button
-              key={e}
-              type="button"
-              aria-pressed={emotion === e}
-              onClick={() => setEmotion(e)}
-              className="px-btn px-btn--quiet !min-h-10 text-xl"
-            >
-              <span className="inline-block h-3 w-3 border-2 border-ink" style={{ background: m.color }} aria-hidden />
-              {m.label} <span className="opacity-70">{counts[e] ?? 0}</span>
+    <div className="shelf-ledger">
+      <div className="shelf-filters">
+        <fieldset>
+          <legend className="filter-title font-display">Thời gian</legend>
+          <div className="range-tabs">
+            {RANGES.map(r => (
+              <button key={r.id} type="button" aria-pressed={range === r.id}
+                onClick={() => setRange(r.id)}>{r.label}</button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="filter-title font-display">Cảm xúc</legend>
+          <div className="jar-filters">
+            <button type="button" aria-pressed={emotion === 'all'} onClick={() => setEmotion('all')}>
+              Tất cả <span className="filter-count">{inRange.length}</span>
             </button>
-          );
-        })}
+            {CORE_EMOTIONS.map(e => (
+              <button key={e} type="button" aria-pressed={emotion === e} onClick={() => setEmotion(e)}>
+                <span className="mood-dot" style={{ background: EMOTION_META[e].color }} aria-hidden />
+                {EMOTION_META[e].label} <span className="filter-count">{counts[e] ?? 0}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
       </div>
-
+      <p aria-live="polite" className="sr-only">{shown.length} hũ được hiển thị</p>
       {groups.length === 0 ? (
-        <div className="px-card flex items-center gap-3 px-4 py-6">
+        <div className="shelf-empty">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/pixel-assets/daisy_hamster.png" alt="" width={48} height={48} className="pixelated" />
-          <p className="text-2xl">
-            {logs.length === 0 ? 'Kệ còn trống. Món đầu tiên bạn làm sẽ nằm ở đây.' : 'Không có hũ nào khớp. Thử khoảng thời gian khác xem.'}
-          </p>
+          <img src="/game/daisy-face.png" alt="" width={48} height={48} className="pixelated" />
+          <div>
+            <p>{logs.length === 0 ? 'Mình chừa chỗ cho hũ đầu tiên rồi. Hẹn bạn ở bếp nhé!' : 'Chưa có hũ nào trong phần bạn chọn.'}</p>
+            {logs.length > 0 && <button type="button" className="paper-choice" onClick={() => { setRange('all'); setEmotion('all'); }}>Xem tất cả hũ</button>}
+          </div>
         </div>
-      ) : (
-        <div className="space-y-5">
-          {groups.map(g => (
-            <section key={g.key}>
-              <h3 className="font-display mb-2 flex items-baseline gap-2 border-b-2 border-dashed border-paper-line pb-1 text-base">
-                {dayLabel(g.date, now)}
-                <span className="font-body text-xl text-ink-soft">{g.logs.length} hũ</span>
-              </h3>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {g.logs.map(l => {
-                  const m = metaFor(l.core_emotion);
-                  return (
-                    <li key={l.id} className="px-card relative flex gap-3 px-3 py-2" style={{ background: m.soft }}>
-                      <Jar color={m.color} dark={m.dark} />
-                      <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-baseline gap-x-2 leading-tight">
-                          <span className="font-display text-base">{coreLabel(l.core_emotion)}</span>
-                          <span className="text-xl text-ink-soft">
-                            {wordLabel(l.secondary_emotion)} · {wordLabel(l.tertiary_emotion)}
-                          </span>
-                        </p>
-                        {l.notes ? (
-                          <p className="mt-1 break-words text-xl leading-tight">“{l.notes}”</p>
-                        ) : (
-                          <p className="mt-1 text-lg text-ink-soft">(không có ghi chú)</p>
-                        )}
-                      </div>
-                      <time dateTime={l.created_at} className="shrink-0 text-lg text-ink-soft">
-                        {clockTime(new Date(l.created_at))}
-                      </time>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
+      ) : groups.map(g => (
+        <section className="ledger-day" key={g.key}>
+          <h3 className="ledger-date font-display">{dayLabel(g.date, now)} <span>{g.logs.length} hũ</span></h3>
+          <ul>
+            {g.logs.map(l => {
+              const m = metaFor(l.core_emotion);
+              return (
+                <li className="ledger-entry" key={l.id}>
+                  <span className="ledger-jar" style={{ backgroundColor: m.soft }}><Jar color={m.color} dark={m.dark} /></span>
+                  <div className="ledger-words">
+                    <p><strong className="font-display">{coreLabel(l.core_emotion)}</strong>
+                      <span>{wordLabel(l.secondary_emotion)} · {wordLabel(l.tertiary_emotion)}</span></p>
+                    {l.notes && <p className="ledger-note">{l.notes}</p>}
+                  </div>
+                  <time dateTime={l.created_at}>{clockTime(new Date(l.created_at))}</time>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
