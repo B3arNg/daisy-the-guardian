@@ -119,12 +119,15 @@ export const afterTreat = (core: CoreEmotion) => pick(AFTER_TREAT[core]);
 export const pickLine = pick;
 
 export const OBJECT_LABEL = {
+  leftCurtain: 'Rèm cửa bên trái', rightCurtain: 'Rèm cửa bên phải',
   lamp: 'Đèn đứng', wheel: 'Bánh xe', bowl: 'Bát của Daisy',
   trailingPlant: 'Cây dây leo trên tủ lạnh', uprightPlant: 'Chậu cây cạnh bếp',
   kitchen: 'Bếp nhỏ', shelf: 'Kệ hũ', calendar: 'Lịch tường',
 } as const;
 
 export const OBJECT_HINT = {
+  leftCurtain: 'Kéo rèm hoặc chạm để đổi độ mở',
+  rightCurtain: 'Kéo rèm hoặc chạm để đổi độ mở',
   lamp: 'Kéo chụp đèn · Chạm để bật hoặc tắt',
   wheel: 'Vuốt vành bánh · Nhấn ← hoặc → để xoay',
   bowl: 'Chạm vào thành bát',

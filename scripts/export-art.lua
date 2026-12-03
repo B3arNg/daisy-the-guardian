@@ -10,14 +10,26 @@ local scene = app.fs.fileTitle(file)
 local visible, overlays = {}, {}
 for _, l in ipairs(spr.layers) do
   visible[l] = l.isVisible
-  if l.name:match("%-front$") or l.name:match("%-mask$") or l.name:match("%-light$") or l.name:match("%-shade$") or l.name:match("%-leaves$") or l.name == "wheel-turn" or l.name == "bowl-body" then table.insert(overlays, l) end
+  if l.name:match("%-front$") or l.name:match("%-mask$") or l.name:match("%-light$") or l.name:match("%-shade$") or l.name:match("%-leaves$") or l.name == "wheel-turn" or l.name == "bowl-body" or l.name == "curtain-poses" then table.insert(overlays, l) end
 end
 for _, l in ipairs(overlays) do l.isVisible = false end
 spr:saveCopyAs(app.fs.joinPath(outDir, scene .. ".png"))
 print("exported " .. scene .. ".png")
 for _, f in ipairs(overlays) do
   for _, l in ipairs(spr.layers) do l.isVisible = (l == f) end
-  spr:saveCopyAs(app.fs.joinPath(outDir, scene .. "-" .. f.name .. ".png"))
+  local output = app.fs.joinPath(outDir, scene .. "-" .. f.name .. ".png")
+  if f.name == "curtain-poses" then
+    -- A pair of painted panels per tile. The renderer samples the halves independently.
+    local atlas = Image(59 * #f.layers, 65, ColorMode.RGB)
+    for i, pose in ipairs(f.layers) do
+      assert(tonumber(pose.name:sub(1, 2)) == i - 1, "Curtain poses must be in rod order")
+      local cel = pose:cel(1)
+      atlas:drawImage(cel.image, Point((i-1)*59 + cel.position.x-110, cel.position.y-18))
+    end
+    atlas:saveAs(output)
+  else
+    spr:saveCopyAs(output)
+  end
   print("exported " .. scene .. "-" .. f.name .. ".png")
   if f.isGroup and f.name:match("%-leaves$") then
     -- Each 32×32 tile has the same socket at (16,16). The full leaf, including

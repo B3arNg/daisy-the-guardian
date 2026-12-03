@@ -10,9 +10,9 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Local room for owner review
 
-Brush one hanging tip above the fridge or one shoot beside the kitchen. The blade turns at its petiole and its stem bends from the pot. The long vine follows a beat later. Repeated taps on the same spot catch the returning leaf.
+Drag either pink curtain by its edge or folds. Look below the sill as the gap narrows, then tilt the lamp with both curtains closed. A tap cycles the opening. Each panel also responds to the arrow, Home and End keys.
 
-[Signed-in room at 14:00](http://localhost:3000/?hour=14) · [Before/after clip, browser verdict and exact revision](temp-artifact/plant-blades/review.md) · [Original measurements and clip](temp-artifact/room-plants/review.md) · [Room lighting](temp-artifact/room-light/review.md) · [Room design decisions](docs/archive/TASK-through-2026-12-03.md).
+[Signed-in room at 14:00](http://localhost:3000/?hour=14) · [Curtain and light clip, revision and browser evidence](temp-artifact/room-curtains/review.md) · [Plant interactions](temp-artifact/plant-blades/review.md).
 
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.

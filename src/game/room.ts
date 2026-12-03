@@ -8,7 +8,7 @@ import { HEART, SPARKLE, TREATS, ZED } from './sprites';
 import { GOLD, INK, PAPER, ROSE, WOOD, rampOf } from './palette';
 import { EMOTION_META, isCoreEmotion, type CoreEmotion } from './emotionMeta';
 import type { DayBucket, DayPart, EmotionLog } from './stats';
-import type { lampBeam } from './lamp';
+import { CURTAIN_BOUNDS, type CurtainId } from './curtains';
 import { AXLE, type RockingMotion, type RoomPoint } from './roomMotion';
 import { PLANTS, type PlantId } from './plants';
 
@@ -18,6 +18,7 @@ export const FLOOR_Y = 100;
 
 /** Bitmaps exported from art/room.aseprite. */
 export const ROOM_ART = {
+  curtains: '/game/room-curtain-poses.png',
   base: '/game/room.png',
   lampLight: '/game/room-lamp-light.png',
   lampShade: '/game/room-lamp-shade.png',
@@ -34,8 +35,9 @@ export const ROOM_ART = {
 export type HotspotId = 'kitchen' | 'shelf' | 'calendar';
 export interface Rect { x: number; y: number; w: number; h: number }
 
-export type RoomObject = HotspotId | 'lamp' | 'wheel' | 'bowl' | PlantId;
+export type RoomObject = HotspotId | 'lamp' | 'wheel' | 'bowl' | PlantId | CurtainId;
 export const HOTSPOTS: Record<RoomObject, Rect> = {
+  ...CURTAIN_BOUNDS,
   trailingPlant: PLANTS.trailingPlant,
   uprightPlant: PLANTS.uprightPlant,
   lamp: { x: 197, y: 40, w: 21, h: 67 },
@@ -61,50 +63,6 @@ const CLOCK = { x: 72, y: 27 };
 const CAL = { x: 174, y: 40, w: 20 };
 const SHELVES = [40, 62];
 const GLASS = { x: 116, y: 26, w: 52, h: 52 };
-
-// One fleck per loose 9-pixel cell near the two light sources. No spawning, wrapping
-// or random flashes when the camera pans or the light passes over the same patch again.
-const MOTES = Array.from({ length: 17 * 9 }, (_, i) => ({
-  x: 104 + i % 17 * 9 + hash(i, 11) * 7,
-  y: 28 + Math.floor(i / 17) * 9 + hash(i, 12) * 7,
-  phase: hash(i, 13) * Math.PI * 2,
-  speed: 0.18 + hash(i, 14) * 0.16,
-  depth: hash(i, 15),
-}));
-const WINDOW_LIGHT: Record<DayPart, number> = { dawn: 0.62, day: 1, dusk: 0.3, night: 0 };
-
-export function drawRoomDust(ctx: Ctx, seconds: number, part: DayPart, beam: ReturnType<typeof lampBeam> | null) {
-  const daylight = WINDOW_LIGHT[part];
-  if (!beam && !daylight) return;
-  ctx.save();
-  for (const mote of MOTES) {
-    const t = seconds * mote.speed + mote.phase;
-    const x = mote.x + Math.sin(t) * (2 + mote.depth * 2);
-    const y = mote.y + Math.cos(t * 0.83 + mote.phase) * 3;
-    const lamp = beam?.illumination(x, y) ?? 0;
-    // A shallow rake of daylight just inside the panes and across the recess.
-    const height = (y - (GLASS.y + GLASS.h * 0.73)) / 26;
-    const width = (x - (GLASS.x + GLASS.w * 0.55) + height * 6) / 24;
-    const window = daylight * Math.max(0, Math.min(1, 1.32 * (1 - width * width - height * height)));
-    const light = Math.max(lamp, window);
-    if (light <= 0.015) continue;
-    const px = Math.round(x), py = Math.round(y);
-    if (window > lamp && mote.depth > 0.58) {
-      // A fleck seen against pale glass has a small shaded side as well as a glint.
-      ctx.fillStyle = '#8c7962';
-      ctx.globalAlpha = light * mote.depth * 0.34;
-      ctx.fillRect(px + 1, py + 1, 1, 1);
-    }
-    ctx.fillStyle = lamp > window ? '#fff1bd' : '#fffdf2';
-    ctx.globalAlpha = light * (0.48 + mote.depth * 0.39);
-    ctx.fillRect(px, py, 1, 1);
-    if (mote.depth > 0.79) {
-      ctx.globalAlpha *= 0.36;
-      ctx.fillRect(px - 1, py, 1, 1);
-    }
-  }
-  ctx.restore();
-}
 
 // ---------- live decor (redrawn when the minute or the logs change) ----------
 

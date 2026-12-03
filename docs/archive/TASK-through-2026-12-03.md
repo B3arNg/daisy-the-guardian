@@ -49,3 +49,14 @@ Antigravity replayed six gestures at normal room scale. The first articulated ve
 [Previous plant clip](temp-artifact/room-plants/hai-cay-trong-phong.mp4) ? [Baseline](temp-artifact/plant-blades/before/report.md) ? [First visual review](temp-artifact/plant-blades/candidate/report.md) ? [Integrated review and matched clip](temp-artifact/plant-blades/review.md).
 
 On the first integrated correction three rapid taps on the lowest tip could reach the fridge as the blade moved away. Taps now give a small turn across the blade and keep its contacted pixels available for a repeat tap for 300 ms. A fresh brush still traces the visible foliage. [Repeated taps and final inputs](temp-artifact/plant-blades/checks/input/functional.json).
+
+## Local room for owner review
+
+Brush one hanging tip above the fridge or one shoot beside the kitchen. The blade turns at its petiole and its stem bends from the pot. The long vine follows a beat later. Repeated taps on the same spot catch the returning leaf.
+
+[Signed-in room at 14:00](http://localhost:3000/?hour=14) · [Before/after clip, browser verdict and exact revision](temp-artifact/plant-blades/review.md) · [Original measurements and clip](temp-artifact/room-plants/review.md) · [Room lighting](temp-artifact/room-light/review.md) · [Room design decisions](docs/archive/TASK-through-2026-12-03.md).
+
+Open:
+- [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
+- [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
+- [ ] Unused dependencies `recharts` and `lucide-react` can be removed in a later change.
