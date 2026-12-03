@@ -350,7 +350,7 @@ export default function RoomScene({
         if (layerRef.current) layerRef.current.style.transform = `translate(${-cx * lay.s}px, ${-cy * lay.s}px)`;
         const hot = hoverRef.current, hint = hintRef.current;
         const hintKey = hot && hint ? `${hot}|${cx}|${cy}|${lay.s}|${lay.viewW}` : '';
-        if (hintKey !== lastHint && hot && hint) {
+        if (hot && hint && (hintKey !== lastHint || !hint.style.left)) {
           const r = HOTSPOTS[hot];
           const anchor = Math.max(0, Math.min(1, (r.x + r.w / 2 - cx) / lay.viewW));
           // Keep the entire label in the camera window, including the two end shelves.

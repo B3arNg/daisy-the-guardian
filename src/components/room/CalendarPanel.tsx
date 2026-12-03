@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from 'react';
-import { CORE_EMOTIONS, EMOTION_META, coreLabel, metaFor } from '../../game/emotionMeta';
+import { CORE_EMOTIONS, EMOTION_META, coreLabel, isCoreEmotion, metaFor } from '../../game/emotionMeta';
 import { dayMonth, lastNDays, summarize, weekdayLong, weekdayShort, type DayBucket, type EmotionLog } from '../../game/stats';
 
 const MAX_ICONS = 3;
@@ -56,13 +56,16 @@ export default function CalendarPanel({ logs, now }: { logs: readonly EmotionLog
           <div>
             <div className="month-weekdays" aria-hidden>{WEEKDAYS.map(w => <span key={w}>{w}</span>)}</div>
             <ol className="month-days">
-              {month.map((d, i) => (
-                <li key={d.key} title={daySummary(d)} aria-label={daySummary(d)} aria-current={i === 29 ? 'date' : undefined}
-                  style={{ gridColumnStart: i === 0 ? firstColumn : undefined, backgroundColor: d.dominant ? metaFor(d.dominant).soft : undefined }}>
-                  <span>{d.date.getDate()}</span>
-                  {d.dominant && <i className="mood-dot" style={{ background: metaFor(d.dominant).color }} aria-hidden />}
-                </li>
-              ))}
+              {month.map((d, i) => {
+                const ink = d.dominant && isCoreEmotion(d.dominant) ? EMOTION_META[d.dominant] : null;
+                return (
+                  <li key={d.key} title={daySummary(d)} aria-label={daySummary(d)} aria-current={i === 29 ? 'date' : undefined}
+                    style={{ gridColumnStart: i === 0 ? firstColumn : undefined, backgroundColor: ink?.soft }}>
+                    <span>{d.date.getDate()}</span>
+                    {d.logs.length > 0 && <i className="mood-dot" style={{ background: ink?.color }} aria-hidden />}
+                  </li>
+                );
+              })}
             </ol>
           </div>
           <div className="calendar-key">
