@@ -513,8 +513,7 @@ export default function RoomScene({
       if (plantArt.current[g.kind]?.crosses(g.last, p)) {
         plants.current[g.kind].stroke(sx, sy, e.timeStamp - g.lastTime, true, reduced);
       } else plants.current[g.kind].release(reduced);
-    }
-    else if (g.kind === 'camera') cam.current.x = Math.max(0, Math.min(ROOM_W - layout.viewW, g.initial - dx / layout.s));
+    } else if (g.kind === 'camera') cam.current.x = Math.max(0, Math.min(ROOM_W - layout.viewW, g.initial - dx / layout.s));
     else if (g.kind === 'wheel') wheel.current.drag(p, e.timeStamp);
     else if (g.kind === 'shelf') brushShelf(p, sx);
     else if (g.kind === 'bowl') {

@@ -21,7 +21,7 @@ export function plantBounds(id: PlantId) {
 
 /** Pull colour from the original cel at the logical pixel grid. Keep soil and hanging cords fixed. */
 export function createPlantRenderer(id: PlantId) {
-  const { root, art } = PLANTS[id];
+  const { root, art, leaves } = PLANTS[id];
   const box = plantBounds(id);
   const { w, h } = box;
   const sheet = new Image();
@@ -30,8 +30,8 @@ export function createPlantRenderer(id: PlantId) {
   stamp.width = w;
   stamp.height = h;
   const paint = stamp.getContext('2d')!;
-  const frame = paint.createImageData(w, h);
-  const pixels = new Uint32Array(frame.data.buffer);
+  paint.imageSmoothingEnabled = false;
+  const samples = new Int32Array(w * h);
   const stem = new Float32Array(w * h), tip = new Float32Array(w * h);
   for (let y = 0; y < h; y++) {
     const dy = box.y + y - root.y;
@@ -44,9 +44,10 @@ export function createPlantRenderer(id: PlantId) {
       stem[y * w + x] = flex - flex ** 2;
     }
   }
-  let source: Uint32Array | undefined;
+  let source: Int32Array | undefined;
   let pose = '';
   let clip = '';
+  let appliedPath: SVGPathElement | null = null;
   let hit: Uint8Array | undefined;
 
   // Expand the painted silhouette one logical pixel for input. Gaps between the
@@ -58,9 +59,9 @@ export function createPlantRenderer(id: PlantId) {
     for (let y = 0; y < h; y++) {
       let x = 0;
       while (x < w) {
-        if (!pixels[y * w + x]) { x++; continue; }
+        if (samples[y * w + x] < 0) { x++; continue; }
         const left = Math.max(0, x - 1);
-        while (x < w && pixels[y * w + x]) x++;
+        while (x < w && samples[y * w + x] >= 0) x++;
         const right = Math.min(w, x + 1), top = Math.max(0, y - 1), bottom = Math.min(h, y + 2);
         runs.push(`M${left} ${top}H${right}V${bottom}H${left}Z`);
         for (let row = top; row < bottom; row++) hit.fill(1, row * w + left, row * w + right);
@@ -69,31 +70,56 @@ export function createPlantRenderer(id: PlantId) {
     clip = runs.join('');
   }
 
+  // Copy contiguous source runs directly from the PNG. Some browsers perturb RGB values
+  // on canvas readback. Only coverage is read back; all displayed colour stays in the image.
+  function paintRuns() {
+    paint.clearRect(0, 0, w, h);
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      let x = 0;
+      while (x < w) {
+        const src = samples[row + x], left = x++;
+        if (src < 0) continue;
+        const u = src % w, v = Math.floor(src / w);
+        while (x < w && u + x - left < w && samples[row + x] === src + x - left) x++;
+        paint.drawImage(sheet, box.x + u, box.y + v, x - left, 1, left, y, x - left, 1);
+      }
+    }
+  }
+
   function draw(ctx: CanvasRenderingContext2D, sway: PlantSway, path: SVGPathElement | null) {
     if (!sheet.complete || !sheet.naturalWidth) return;
     if (!source) {
       paint.drawImage(sheet, -box.x, -box.y);
-      source = new Uint32Array(paint.getImageData(0, 0, w, h).data.buffer);
+      const rgba = paint.getImageData(0, 0, w, h).data;
+      source = Int32Array.from({ length: w * h }, (_, i) => rgba[i * 4 + 3] >= 128 ? i : -1);
     }
     const sx = Math.round(sway.x.value * 8) / 8, sy = Math.round(sway.y.value * 8) / 8;
     const tx = Math.round(sway.tipX.value * 8) / 8, ty = Math.round(sway.tipY.value * 8) / 8;
     const next = `${sx}/${sy}/${tx}/${ty}`;
-    if (next !== pose) {
+    const bent = sx !== 0 || sy !== 0 || tx !== 0 || ty !== 0;
+    const changed = next !== pose;
+    if (changed) {
       pose = next;
-      if (!(sx || sy || tx || ty)) pixels.set(source);
-      else for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const i = y * w + x;
-          const u = Math.round(x - sx * stem[i] - tx * tip[i]);
-          const v = Math.round(y - sy * stem[i] - ty * tip[i]);
-          pixels[i] = u >= 0 && u < w && v >= 0 && v < h ? source[v * w + u] : 0;
+      if (bent) {
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+            const u = Math.round(x - sx * stem[i] - tx * tip[i]);
+            const v = Math.round(y - sy * stem[i] - ty * tip[i]);
+            samples[i] = u >= 0 && u < w && v >= 0 && v < h ? source[v * w + u] : -1;
+          }
         }
-      }
-      paint.putImageData(frame, 0, 0);
+        paintRuns();
+      } else samples.set(source);
       traceLeaves();
     }
-    if (path && path.getAttribute('d') !== clip) path.setAttribute('d', clip);
-    ctx.drawImage(stamp, box.x, box.y);
+    if (path && (changed || path !== appliedPath)) {
+      path.setAttribute('d', clip);
+      appliedPath = path;
+    }
+    if (bent) ctx.drawImage(stamp, box.x, box.y);
+    else ctx.drawImage(sheet, leaves.x, leaves.y, leaves.w, leaves.h, leaves.x, leaves.y, leaves.w, leaves.h);
   }
 
   function crosses(from: RoomPoint, to: RoomPoint) {
