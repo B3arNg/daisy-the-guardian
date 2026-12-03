@@ -1,137 +1,173 @@
-import type { PlantSway, RoomPoint } from './roomMotion';
+import rigs from './plant-rigs.json';
+import { PlantSway, type LeafContact, type RoomPoint } from './roomMotion';
 
 export const PLANTS = {
-  trailingPlant: {
-    art: '/game/room-trailing-leaves.png', root: { x: 24.5, y: 25 },
-    leaves: { x: 7, y: 13, w: 35, h: 42 }, pad: 8,
-  },
-  uprightPlant: {
-    art: '/game/room-upright-leaves.png', root: { x: 111, y: 94 },
-    leaves: { x: 102, y: 77, w: 18, h: 18 }, pad: 6,
-  },
+  trailingPlant: { name: 'trailing', x: 7, y: 13, w: 35, h: 42, pad: 13 },
+  uprightPlant: { name: 'upright', x: 102, y: 77, w: 18, h: 18, pad: 8 },
 } as const;
 export type PlantId = keyof typeof PLANTS;
 export const PLANT_IDS = ['trailingPlant', 'uprightPlant'] as const;
 export const isPlant = (id: string): id is PlantId => id === 'trailingPlant' || id === 'uprightPlant';
 
 export function plantBounds(id: PlantId) {
-  const { leaves: r, pad } = PLANTS[id];
-  return { x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad };
+  const { x, y, w, h, pad } = PLANTS[id];
+  return { x: x - pad, y: y - pad, w: w + 2 * pad, h: h + 2 * pad };
 }
 
-/** Pull colour from the original cel at the logical pixel grid. Keep soil and hanging cords fixed. */
+const TILE = 32, SOCKET = 16;
+
+function loadPaint(url: string) {
+  const image = new Image();
+  image.src = url;
+  return image;
+}
+
+/** The Aseprite layers are in paint order. Each tile includes the complete blade
+ * beneath its neighbours, with the original pigment and a socket at (16,16). */
 export function createPlantRenderer(id: PlantId) {
-  const { root, art, leaves } = PLANTS[id];
-  const box = plantBounds(id);
-  const { w, h } = box;
-  const sheet = new Image();
-  sheet.src = art;
+  const plant = PLANTS[id], rig = rigs[id], box = plantBounds(id);
+  const motion = new PlantSway(rig, id === 'trailingPlant');
+  const rest = loadPaint(`/game/room-${plant.name}-leaves.png`);
+  const atlas = loadPaint(`/game/room-${plant.name}-joints.png`);
   const stamp = document.createElement('canvas');
-  stamp.width = w;
-  stamp.height = h;
+  stamp.width = box.w; stamp.height = box.h;
   const paint = stamp.getContext('2d')!;
   paint.imageSmoothingEnabled = false;
-  const samples = new Int32Array(w * h);
-  const stem = new Float32Array(w * h), tip = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) {
-    const dy = box.y + y - root.y;
-    for (let x = 0; x < w; x++) {
-      const dx = box.x + x - root.x;
-      const reach = id === 'trailingPlant' ? Math.hypot(dx / 17, dy / (dy > 0 ? 28 : 13))
-        : Math.hypot(dx / 13, dy / 17);
-      const flex = Math.max(0, Math.min(1, (reach - 0.17) / 0.83));
-      tip[y * w + x] = flex ** 2;
-      stem[y * w + x] = flex - flex ** 2;
-    }
-  }
-  let source: Int32Array | undefined;
-  let pose = '';
-  let clip = '';
-  let appliedPath: SVGPathElement | null = null;
-  let hit: Uint8Array | undefined;
+  const samples = new Int32Array(box.w * box.h), owners = new Int16Array(samples.length);
+  const touch = new Int16Array(samples.length);
+  let tiles: ReturnType<typeof readTiles> | undefined;
+  let poseKey = '', clip = '', appliedPath: SVGPathElement | null = null;
+  let keyboardLeaf = 0;
+  const blades = rig.map((node, i) => node.blade ? i : -1).filter(i => i > 0).reverse();
 
-  // Expand the painted silhouette one logical pixel for input. Gaps between the
-  // strands still pass through to the fridge, and the hit area follows displaced tips.
-  function traceLeaves() {
-    const runs: string[] = [];
-    hit ??= new Uint8Array(w * h);
-    hit.fill(0);
-    for (let y = 0; y < h; y++) {
-      let x = 0;
-      while (x < w) {
-        if (samples[y * w + x] < 0) { x++; continue; }
-        const left = Math.max(0, x - 1);
-        while (x < w && samples[y * w + x] >= 0) x++;
-        const right = Math.min(w, x + 1), top = Math.max(0, y - 1), bottom = Math.min(h, y + 2);
-        runs.push(`M${left} ${top}H${right}V${bottom}H${left}Z`);
-        for (let row = top; row < bottom; row++) hit.fill(1, row * w + left, row * w + right);
+  function readTiles() {
+    const canvas = document.createElement('canvas');
+    canvas.width = atlas.naturalWidth; canvas.height = TILE;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(atlas, 0, 0);
+    const rgba = ctx.getImageData(0, 0, canvas.width, TILE).data;
+    return rig.map((_, i) => {
+      const pixels = new Uint8Array(TILE * TILE);
+      let radius = 0;
+      for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+        if (rgba[4 * (y * canvas.width + i * TILE + x) + 3] < 128) continue;
+        pixels[y * TILE + x] = 1;
+        radius = Math.max(radius, Math.hypot(x - SOCKET, y - SOCKET));
+      }
+      return { pixels, radius: Math.ceil(radius + 1) };
+    });
+  }
+
+  // Inverse rigid rotation about each posed socket. Painting and picking use the
+  // same nearest source pixel, including overlaps where the front blade wins.
+  function layOutTiles() {
+    samples.fill(-1); owners.fill(0);
+    tiles!.forEach(({ pixels, radius }, i) => {
+      const { x, y, cos, sin } = motion.pose[i], cx = x - box.x, cy = y - box.y;
+      const left = Math.max(0, Math.floor(cx - radius)), right = Math.min(box.w - 1, Math.ceil(cx + radius));
+      const top = Math.max(0, Math.floor(cy - radius)), bottom = Math.min(box.h - 1, Math.ceil(cy + radius));
+      for (let row = top; row <= bottom; row++) {
+        const dy = row - cy;
+        for (let col = left; col <= right; col++) {
+          const dx = col - cx;
+          const u = Math.round(dx * cos + dy * sin) + SOCKET;
+          const v = Math.round(dy * cos - dx * sin) + SOCKET;
+          if (u < 0 || v < 0 || u >= TILE || v >= TILE || !pixels[v * TILE + u]) continue;
+          const at = row * box.w + col;
+          samples[at] = v * atlas.naturalWidth + i * TILE + u;
+          owners[at] = i;
+        }
+      }
+    });
+  }
+
+  function traceContact() {
+    touch.set(owners);
+    for (let y = 1; y < box.h - 1; y++) for (let x = 1; x < box.w - 1; x++) {
+      const p = y * box.w + x;
+      if (samples[p] >= 0) continue;
+      // One logical pixel of finger tolerance. Prefer the adjacent visible blade.
+      touch[p] = owners[p - 1] || owners[p + 1] || owners[p - box.w] || owners[p + box.w]
+        || owners[p - box.w - 1] || owners[p - box.w + 1] || owners[p + box.w - 1] || owners[p + box.w + 1];
+    }
+    const runs = [];
+    for (let y = 0; y < box.h; y++) {
+      for (let x = 0; x < box.w;) {
+        if (!touch[y * box.w + x]) { x++; continue; }
+        const start = x++;
+        while (x < box.w && touch[y * box.w + x]) x++;
+        runs.push(`M${start} ${y}H${x}v1H${start}Z`);
       }
     }
     clip = runs.join('');
   }
 
-  // Copy contiguous source runs directly from the PNG. Some browsers perturb RGB values
-  // on canvas readback. Only coverage is read back; all displayed colour stays in the image.
-  function paintRuns() {
-    paint.clearRect(0, 0, w, h);
-    for (let y = 0; y < h; y++) {
-      const row = y * w;
-      let x = 0;
-      while (x < w) {
+  function paintTurns() {
+    paint.clearRect(0, 0, box.w, box.h);
+    for (let y = 0; y < box.h; y++) {
+      const row = y * box.w;
+      for (let x = 0; x < box.w;) {
         const src = samples[row + x], left = x++;
         if (src < 0) continue;
-        const u = src % w, v = Math.floor(src / w);
-        while (x < w && u + x - left < w && samples[row + x] === src + x - left) x++;
-        paint.drawImage(sheet, box.x + u, box.y + v, x - left, 1, left, y, x - left, 1);
+        while (x < box.w && samples[row + x] === src + x - left) x++;
+        paint.drawImage(atlas, src % atlas.naturalWidth, Math.floor(src / atlas.naturalWidth), x - left, 1, left, y, x - left, 1);
       }
     }
   }
 
-  function draw(ctx: CanvasRenderingContext2D, sway: PlantSway, path: SVGPathElement | null) {
-    if (!sheet.complete || !sheet.naturalWidth) return;
-    if (!source) {
-      paint.drawImage(sheet, -box.x, -box.y);
-      const rgba = paint.getImageData(0, 0, w, h).data;
-      source = Int32Array.from({ length: w * h }, (_, i) => rgba[i * 4 + 3] >= 128 ? i : -1);
+  function draw(ctx: CanvasRenderingContext2D, dt: number, reduced: boolean, path: SVGPathElement | null) {
+    motion.step(dt, reduced);
+    const bent = motion.pose.some(j => j.angle !== 0);
+    if (atlas.complete && atlas.naturalWidth) {
+      tiles ??= readTiles();
+      const key = bent ? motion.pose.map(j => Math.round(j.angle * 512)).join('/') : 'rest';
+      const changed = key !== poseKey;
+      if (changed) {
+        layOutTiles();
+        if (bent || !rest.naturalWidth) paintTurns();
+        traceContact();
+        poseKey = key;
+      }
+      if (path && (changed || path !== appliedPath)) {
+        path.setAttribute('d', clip);
+        appliedPath = path;
+      }
     }
-    const sx = Math.round(sway.x.value * 8) / 8, sy = Math.round(sway.y.value * 8) / 8;
-    const tx = Math.round(sway.tipX.value * 8) / 8, ty = Math.round(sway.tipY.value * 8) / 8;
-    const next = `${sx}/${sy}/${tx}/${ty}`;
-    const bent = sx !== 0 || sy !== 0 || tx !== 0 || ty !== 0;
-    const changed = next !== pose;
-    if (changed) {
-      pose = next;
-      if (bent) {
-        for (let y = 0; y < h; y++) {
-          for (let x = 0; x < w; x++) {
-            const i = y * w + x;
-            const u = Math.round(x - sx * stem[i] - tx * tip[i]);
-            const v = Math.round(y - sy * stem[i] - ty * tip[i]);
-            samples[i] = u >= 0 && u < w && v >= 0 && v < h ? source[v * w + u] : -1;
-          }
-        }
-        paintRuns();
-      } else samples.set(source);
-      traceLeaves();
-    }
-    if (path && (changed || path !== appliedPath)) {
-      path.setAttribute('d', clip);
-      appliedPath = path;
-    }
-    if (bent) ctx.drawImage(stamp, box.x, box.y);
-    else ctx.drawImage(sheet, leaves.x, leaves.y, leaves.w, leaves.h, leaves.x, leaves.y, leaves.w, leaves.h);
+    if (!bent && rest.complete && rest.naturalWidth) {
+      ctx.drawImage(rest, plant.x, plant.y, plant.w, plant.h, plant.x, plant.y, plant.w, plant.h);
+    } else ctx.drawImage(stamp, box.x, box.y);
   }
 
-  function crosses(from: RoomPoint, to: RoomPoint) {
-    if (!hit || Math.max(from.x, to.x) < box.x || Math.min(from.x, to.x) >= box.x + w
-      || Math.max(from.y, to.y) < box.y || Math.min(from.y, to.y) >= box.y + h) return false;
-    const dx = to.x - from.x, dy = to.y - from.y;
-    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
-    for (let n = 0; n <= steps; n++) {
-      const x = Math.floor(from.x + dx * n / steps - box.x), y = Math.floor(from.y + dy * n / steps - box.y);
-      if (x >= 0 && x < w && y >= 0 && y < h && hit[y * w + x]) return true;
-    }
-    return false;
+  function pick(p: RoomPoint) {
+    const x = Math.floor(p.x) - box.x, y = Math.floor(p.y) - box.y;
+    return x >= 0 && y >= 0 && x < box.w && y < box.h ? touch[y * box.w + x] : 0;
   }
-  return { draw, crosses };
+
+  function brush(from: RoomPoint, to: RoomPoint, elapsed: number, held: boolean, reduced: boolean) {
+    if (Math.max(from.x, to.x) < box.x || Math.min(from.x, to.x) >= box.x + box.w
+      || Math.max(from.y, to.y) < box.y || Math.min(from.y, to.y) >= box.y + box.h) {
+      if (held) motion.release(reduced);
+      return false;
+    }
+    const dx = to.x - from.x, dy = to.y - from.y, distance = Math.hypot(dx, dy);
+    if (!distance) return false;
+    const steps = Math.max(1, Math.ceil(distance)), stride = distance / steps;
+    const hits: LeafContact[] = [];
+    let previous: LeafContact | undefined;
+    for (let step = 0; step <= steps; step++) {
+      const x = from.x + dx * step / steps, y = from.y + dy * step / steps;
+      const joint = pick({ x, y });
+      if (!joint) { previous = undefined; continue; }
+      const covered = (step === 0 || step === steps) ? stride / 2 : stride;
+      if (previous?.joint === joint) previous.distance += covered;
+      else { previous = { joint, x, y, distance: covered }; hits.push(previous); }
+    }
+    if (hits.length || held) motion.stroke(hits, dx, dy, elapsed, held ? pick(to) : 0, reduced);
+    return hits.length > 0;
+  }
+
+  function tap(p: RoomPoint | null, reduced: boolean) {
+    motion.tap(p ? pick(p) : blades[keyboardLeaf++ % blades.length], reduced);
+  }
+  return { draw, brush, tap, release: (reduced: boolean) => motion.release(reduced) };
 }

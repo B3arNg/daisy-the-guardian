@@ -19,6 +19,24 @@ for _, f in ipairs(overlays) do
   for _, l in ipairs(spr.layers) do l.isVisible = (l == f) end
   spr:saveCopyAs(app.fs.joinPath(outDir, scene .. "-" .. f.name .. ".png"))
   print("exported " .. scene .. "-" .. f.name .. ".png")
+  if f.isGroup and f.name:match("%-leaves$") then
+    -- Each 32×32 tile has the same socket at (16,16). The full leaf, including
+    -- paint hidden by overlapping blades at rest, stays available when it turns.
+    local config = assert(io.open("src/game/plant-rigs.json", "r"))
+    local rig = json.decode(config:read("*a"))[f.name:gsub("%-leaves$", "Plant")]
+    config:close()
+    assert(#f.layers == #rig, "Plant artwork and joint count differ")
+    local atlas = Image(32 * #rig, 32, ColorMode.RGB)
+    for i, joint in ipairs(rig) do
+      local layer = f.layers[i]
+      assert(layer.name == joint.name, "Missing joint art: " .. joint.name)
+      local cel = layer:cel(1)
+      local x, y = 16 + cel.position.x - joint.x, 16 + cel.position.y - joint.y
+      assert(x >= 0 and y >= 0 and x + cel.image.width <= 32 and y + cel.image.height <= 32)
+      atlas:drawImage(cel.image, Point(32 * (i - 1) + x, y))
+    end
+    atlas:saveAs(app.fs.joinPath(outDir, scene .. "-" .. f.name:gsub("leaves$", "joints") .. ".png"))
+  end
 end
 for _, l in ipairs(spr.layers) do l.isVisible = visible[l] end
 spr:close()

@@ -36,8 +36,8 @@ export interface Rect { x: number; y: number; w: number; h: number }
 
 export type RoomObject = HotspotId | 'lamp' | 'wheel' | 'bowl' | PlantId;
 export const HOTSPOTS: Record<RoomObject, Rect> = {
-  trailingPlant: PLANTS.trailingPlant.leaves,
-  uprightPlant: PLANTS.uprightPlant.leaves,
+  trailingPlant: PLANTS.trailingPlant,
+  uprightPlant: PLANTS.uprightPlant,
   lamp: { x: 197, y: 40, w: 21, h: 67 },
   kitchen: { x: 4, y: 40, w: 98, h: 70 },
   calendar: { x: 172, y: 36, w: 24, h: 32 },

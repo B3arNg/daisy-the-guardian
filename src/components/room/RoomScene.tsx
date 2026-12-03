@@ -8,7 +8,7 @@ import {
 import { Daisy } from '../../game/daisy';
 import { createDaisyRenderer, daisyBounds } from '../../game/daisySprite';
 import { createLampRenderer, draggedLampAngle, returningLampAngle } from '../../game/lamp';
-import { FurStroke, PlantSway, RockingMotion, WHEEL_HOLD_MS, WheelMotion, type RoomPoint } from '../../game/roomMotion';
+import { FurStroke, RockingMotion, WHEEL_HOLD_MS, WheelMotion, type RoomPoint } from '../../game/roomMotion';
 import { PLANT_IDS, createPlantRenderer, isPlant, plantBounds, type PlantId } from '../../game/plants';
 import { dayPart, isSleepTime, type DayBucket, type EmotionLog } from '../../game/stats';
 import { TREATS } from '../../game/sprites';
@@ -109,7 +109,6 @@ export default function RoomScene({
   const daisy = useRef(new Daisy());
   const wheel = useRef(new WheelMotion());
   const fur = useRef(new FurStroke());
-  const plants = useRef({ trailingPlant: new PlantSway('trailing'), uprightPlant: new PlantSway('upright') });
   const plantArt = useRef<Partial<Record<PlantId, ReturnType<typeof createPlantRenderer>>>>({});
   const mouseSample = useRef<{ x: number; y: number; time: number } | null>(null);
   const dish = useRef(new RockingMotion());
@@ -298,9 +297,7 @@ export default function RoomScene({
         b.drawImage(eveningFloor, 0, 0);
       }
       for (const id of PLANT_IDS) {
-        const sway = plants.current[id];
-        sway.step(dt, rm);
-        plantArt.current[id]?.draw(b, sway, leafPaths.current[id] ?? null);
+        plantArt.current[id]?.draw(b, dt, rm, leafPaths.current[id] ?? null);
       }
       const pose = tilt.current;
       if (pose.release) {
@@ -410,7 +407,7 @@ export default function RoomScene({
     setHover(id);
   };
 
-  const roomPoint = (e: React.PointerEvent): RoomPoint => {
+  const roomPoint = (e: Pick<React.MouseEvent, 'clientX' | 'clientY'>): RoomPoint => {
     const rect = canvasRef.current!.getBoundingClientRect();
     const lay = live.current.layout!;
     return { x: (e.clientX - rect.left) / lay.s + Math.round(cam.current.x),
@@ -426,12 +423,11 @@ export default function RoomScene({
     const dx = (e.clientX - previous.x) / layout.s, dy = (e.clientY - previous.y) / layout.s;
     if (!dx && !dy) return;
     const from = { x: p.x - dx, y: p.y - dy };
+    if ((e.target as Element).closest('[data-room-object="daisy"]')) return;
     for (const id of PLANT_IDS) {
-      if (!plantArt.current[id]?.crosses(from, p)) continue;
-      // Daisy can stand in front of the little floor plant.
-      if ((e.target as Element).closest('[data-room-object="daisy"]')) continue;
-      plants.current[id].stroke(dx, dy, e.timeStamp - previous.time, false, reduced);
-      cam.current.manualUntil = performance.now() + 700;
+      if (plantArt.current[id]?.brush(from, p, e.timeStamp - previous.time, false, reduced)) {
+        cam.current.manualUntil = performance.now() + 700;
+      }
     }
   };
 
@@ -510,9 +506,7 @@ export default function RoomScene({
     const sx = p.x - g.last.x, sy = p.y - g.last.y;
     if (g.kind === 'lamp') tilt.current.angle = draggedLampAngle(g.initial, dx / layout.s);
     else if (isPlant(g.kind)) {
-      if (plantArt.current[g.kind]?.crosses(g.last, p)) {
-        plants.current[g.kind].stroke(sx, sy, e.timeStamp - g.lastTime, true, reduced);
-      } else plants.current[g.kind].release(reduced);
+      plantArt.current[g.kind]?.brush(g.last, p, e.timeStamp - g.lastTime, true, reduced);
     } else if (g.kind === 'camera') cam.current.x = Math.max(0, Math.min(ROOM_W - layout.viewW, g.initial - dx / layout.s));
     else if (g.kind === 'wheel') wheel.current.drag(p, e.timeStamp);
     else if (g.kind === 'shelf') brushShelf(p, sx);
@@ -546,7 +540,7 @@ export default function RoomScene({
     tapTarget.current = !cancelled && !g.moved && inside && !heldWheel ? e.currentTarget : null;
     if (g.kind === 'lamp') tilt.current.release = { angle: tilt.current.angle, time: performance.now() };
     if (g.kind === 'wheel') wheel.current.release(e.timeStamp, cancelled || reduced);
-    if (isPlant(g.kind)) plants.current[g.kind].release(reduced);
+    if (isPlant(g.kind)) plantArt.current[g.kind]?.release(reduced);
     if (g.moved || g.kind !== 'camera') cam.current.manualUntil = performance.now() + 5000;
     drag.current = null;
   };
@@ -631,8 +625,7 @@ export default function RoomScene({
                       if (!canClick(e)) return;
                       if (id === 'lamp') setLampOverride(prev => !(prev ?? autoLampOn));
                       else if (isPlant(id)) {
-                        const box = e.currentTarget.getBoundingClientRect();
-                        plants.current[id].nudge(e.detail && e.clientX < box.left + box.width / 2 ? -1 : 1, reduced);
+                        plantArt.current[id]?.tap(e.detail ? roomPoint(e) : null, reduced);
                       }
                       else if (id === 'wheel') {
                         const box = e.currentTarget.getBoundingClientRect();

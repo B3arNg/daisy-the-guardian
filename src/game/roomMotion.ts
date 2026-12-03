@@ -81,68 +81,113 @@ export class RockingMotion {
   reset(value = 0) { this.value = value; this.velocity = 0; }
 }
 
-/** The stem follows contact first. Distal leaves follow more slowly, especially on the vines. */
+export interface PlantJoint extends RoomPoint {
+  parent: number;
+  endX: number;
+  endY: number;
+  blade: boolean;
+}
+
+export interface LeafContact extends RoomPoint { joint: number; distance: number }
+
+/** Rotations travel up the touched shoot. Sibling shoots only share the fixed crown. */
 export class PlantSway {
-  readonly x = new RockingMotion();
-  readonly y = new RockingMotion();
-  readonly tipX = new RockingMotion();
-  readonly tipY = new RockingMotion();
-  private target = { x: 0, y: 0 };
-  private remaining = 0;
-  private attack = 0;
+  readonly joints: readonly PlantJoint[];
+  readonly pose;
+  private readonly turns;
   private readonly trailing: boolean;
+  private awake = false;
 
-  constructor(kind: 'trailing' | 'upright') { this.trailing = kind === 'trailing'; }
-
-  stroke(dx: number, dy: number, elapsedMs: number, held: boolean, reduced: boolean) {
-    const distance = Math.hypot(dx, dy);
-    if (distance < 0.05) return;
-    const speed = distance / Math.max(8, elapsedMs);
-    const reach = reduced ? 3 : Math.min(this.trailing ? 7 : 5, 1.7 + speed * (this.trailing ? 23 : 18));
-    // Filter by distance travelled so a fine-grained pointer and a coalesced swipe agree.
-    const follow = reduced ? 1 : -Math.expm1(-distance / 3);
-    this.target.x += (reach * dx / distance - this.target.x) * follow;
-    this.target.y += (reach * dy / distance - this.target.y) * follow;
-    // A down/move/up sequence can finish between two paints. The leaves still need the impulse.
-    this.attack = this.trailing ? 0.065 : 0.05;
-    this.remaining = held ? Infinity : reduced ? 0.28 : 0.085;
+  constructor(joints: readonly PlantJoint[], trailing: boolean) {
+    this.joints = joints;
+    this.trailing = trailing;
+    this.pose = joints.map(({ x, y }) => ({ x, y, angle: 0, cos: 1, sin: 0 }));
+    this.turns = joints.map(() => ({
+      spring: new RockingMotion(), target: 0, hold: 0, attack: 0, followed: 0,
+    }));
   }
 
-  nudge(direction: number, reduced: boolean) {
-    this.target = { x: direction * (reduced ? 3 : 2.6), y: -0.5 };
-    this.remaining = reduced ? 0.28 : 0.095;
+  stroke(contacts: LeafContact[], dx: number, dy: number, elapsed: number, heldJoint: number, reduced: boolean) {
+    const length = Math.hypot(dx, dy);
+    if (length < 0.05) return;
+    this.release(reduced);
+    const speed = Math.min(1, length / Math.max(8, elapsed) / 0.26);
+    for (const hit of contacts) {
+      const amount = reduced ? 0.68 : 0.32 + 0.68 * speed;
+      const follow = reduced ? 1 : -Math.expm1(-hit.distance / 1.4);
+      this.turn(hit, dx / length, dy / length, amount, follow, hit.joint === heldJoint, reduced);
+    }
+  }
+
+  tap(joint: number, reduced: boolean) {
+    const node = this.joints[joint];
+    if (!node || node.parent < 0) return;
+    const side = node.endX < this.joints[0].x ? -1 : 1;
+    this.turn({ joint, x: node.endX, y: node.endY }, side * 0.9, -0.44, reduced ? 0.68 : 0.58, 1, false, reduced);
+  }
+
+  private turn(hit: RoomPoint & { joint: number }, dx: number, dy: number,
+    amount: number, follow: number, held: boolean, reduced: boolean) {
+    this.awake = true;
+    let joint = hit.joint, depth = 0;
+    while (joint > 0) {
+      const node = this.joints[joint], pivot = this.pose[joint], turn = this.turns[joint];
+      let ax = hit.x - pivot.x, ay = hit.y - pivot.y;
+      if (Math.hypot(ax, ay) < 2) {
+        ax = (node.endX - node.x) * pivot.cos - (node.endY - node.y) * pivot.sin;
+        ay = (node.endX - node.x) * pivot.sin + (node.endY - node.y) * pivot.cos;
+      }
+      const lever = Math.hypot(ax, ay) || 1;
+      let torque = (ax * dy - ay * dx) / lever;
+      // A lengthwise stroke folds a flat blade slightly along its petiole.
+      if (Math.abs(torque) < 0.32) {
+        const side = node.endX >= this.joints[0].x ? 1 : -1;
+        torque = 0.32 * (Math.sign(torque) || side * Math.sign(ax * dx + ay * dy));
+      }
+      const arc = depth === 0 ? (node.blade ? 0.9 : 0.54) : 0.48 * 0.48 ** (depth - 1);
+      const target = torque * arc * amount * (this.trailing ? 1 : 0.91);
+      turn.target += (target - turn.target) * follow;
+      turn.attack = this.trailing ? 0.085 : 0.065;
+      turn.hold = held ? Infinity : reduced ? 0.24 : turn.attack;
+      joint = node.parent;
+      depth++;
+    }
   }
 
   release(reduced: boolean) {
-    this.remaining = reduced && (this.target.x || this.target.y) ? 0.28 : Math.min(this.remaining, this.attack);
+    for (const turn of this.turns) {
+      if (turn.hold === Infinity) turn.hold = reduced ? 0.24 : turn.attack;
+    }
   }
 
   step(dt: number, reduced: boolean) {
-    this.attack = Math.max(0, this.attack - dt);
-    const contact = Math.min(dt, this.remaining);
-    if (contact > 0) {
-      this.bend(contact, reduced, true);
-      this.remaining -= contact;
+    if (!this.awake) return;
+    this.awake = false;
+    for (let i = 1; i < this.joints.length; i++) {
+      const node = this.joints[i], turn = this.turns[i], parent = this.pose[node.parent], pose = this.pose[i];
+      const contact = Math.min(turn.hold, dt);
+      turn.hold -= contact;
+      turn.attack = Math.max(0, turn.attack - dt);
+      const rate = this.trailing ? (node.blade ? 17 : 21) : 25;
+      if (reduced) {
+        turn.spring.reset(turn.hold > 0 ? turn.target : 0);
+        turn.followed = parent.angle;
+      } else {
+        if (contact > 0) turn.spring.step(contact, turn.target, rate, rate * 0.9);
+        if (dt > contact) turn.spring.step(dt - contact, 0, rate, rate * (this.trailing ? 0.54 : 0.82));
+        turn.followed += (parent.angle - turn.followed) * -Math.expm1(-dt * (this.trailing ? 11 : 24));
+        if (Math.abs(turn.followed - parent.angle) < 0.001) turn.followed = parent.angle;
+      }
+      if (!turn.hold) turn.target = 0;
+      // The socket stays on its parent even while the tip catches up with the turn.
+      const x = node.x - this.joints[node.parent].x, y = node.y - this.joints[node.parent].y;
+      pose.x = parent.x + x * parent.cos - y * parent.sin;
+      pose.y = parent.y + x * parent.sin + y * parent.cos;
+      pose.angle = parent.angle + turn.spring.value + (turn.followed - parent.angle) * (this.trailing ? 0.65 : 0.22);
+      pose.cos = Math.cos(pose.angle);
+      pose.sin = Math.sin(pose.angle);
+      if (turn.hold || turn.spring.value || turn.followed) this.awake = true;
     }
-    if (this.remaining === 0) {
-      this.target.x = this.target.y = 0;
-      this.bend(dt - contact, reduced, false);
-    }
-  }
-
-  private bend(dt: number, reduced: boolean, contact: boolean) {
-    if (reduced) {
-      this.x.reset(this.target.x); this.tipX.reset(this.target.x);
-      this.y.reset(this.target.y); this.tipY.reset(this.target.y);
-      return;
-    }
-    const stemRate = this.trailing ? 16 : 22;
-    const tipRate = this.trailing ? 10 : 19;
-    const drag = contact ? 1.05 : 0.47;
-    this.x.step(dt, this.target.x, stemRate, stemRate * drag);
-    this.y.step(dt, this.target.y, stemRate, stemRate * drag);
-    this.tipX.step(dt, this.target.x, tipRate, tipRate * drag);
-    this.tipY.step(dt, this.target.y, tipRate, tipRate * drag);
   }
 }
 
