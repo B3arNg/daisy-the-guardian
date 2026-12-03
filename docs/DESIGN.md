@@ -29,7 +29,7 @@ Replaced the boxed "Pixel Hearth" dashboard on 2026-11-23 (plan: `docs/exec-plan
 | Jar shelf | Brush across the glass and each jar you touch rocks on its own base. Empty slots have nothing to knock. Tap the shelf to open its history. |
 | Food dish | Tap or brush the dish and it rocks on its foot. Touching the treat scatters crumbs at the point of contact. Bites shed crumbs at Daisy's mouth. An empty dish still rocks. |
 
-On narrow screens the camera follows Daisy. Drag bare floor or an empty stretch of shelf to look around. Dragging a prop keeps the view steady. Contact follows the frontmost painted leaf as it moves, with one logical pixel of tolerance. The fridge shows through the gaps. Enter or Space touches one blade on the focused plant and advances to the next on repeated activation. With reduced motion the touched shoot holds one pose briefly and returns directly to rest. [Gesture handling](../src/components/room/RoomScene.tsx) · [Motion](../src/game/roomMotion.ts)
+On narrow screens the camera follows Daisy. Drag bare floor or an empty stretch of shelf to look around. Dragging a prop keeps the view steady. Contact follows the frontmost painted leaf as it moves, with one logical pixel of tolerance. For repeated taps, the last fingertip position stays available for 300 ms as that blade swings back. The fridge shows through the gaps. Enter or Space touches one blade on the focused plant and advances to the next on repeated activation. With reduced motion the touched shoot holds one pose briefly and returns directly to rest. [Gesture handling](../src/components/room/RoomScene.tsx) · [Motion](../src/game/roomMotion.ts)
 
 ## Rules
 

@@ -37,6 +37,8 @@ export function createPlantRenderer(id: PlantId) {
   const touch = new Int16Array(samples.length);
   let tiles: ReturnType<typeof readTiles> | undefined;
   let poseKey = '', clip = '', appliedPath: SVGPathElement | null = null;
+  let lastTap: { joint: number; cells: number[]; seconds: number } | undefined;
+  let appliedContact = '';
   let keyboardLeaf = 0;
   const blades = rig.map((node, i) => node.blade ? i : -1).filter(i => i > 0).reverse();
 
@@ -146,6 +148,7 @@ export function createPlantRenderer(id: PlantId) {
 
   function draw(ctx: CanvasRenderingContext2D, dt: number, reduced: boolean, path: SVGPathElement | null) {
     motion.step(dt, reduced);
+    if (lastTap && (lastTap.seconds -= dt) <= 0) lastTap = undefined;
     const bent = motion.pose.some(j => j.angle !== 0);
     if (atlas.complete && atlas.naturalWidth) {
       tiles ??= readTiles();
@@ -157,9 +160,14 @@ export function createPlantRenderer(id: PlantId) {
         traceContact();
         poseKey = key;
       }
-      if (path && (changed || path !== appliedPath)) {
-        path.setAttribute('d', clip);
+      // Keep the last fingertip on the same leaf long enough for a double tap.
+      // Only previously painted contact cells qualify. Brushes still pick the current pose.
+      const contact = lastTap?.cells.filter(p => !touch[p]).map(p =>
+        `M${p % box.w} ${Math.floor(p / box.w)}h1v1h-1Z`).join('') ?? '';
+      if (path && (changed || path !== appliedPath || contact !== appliedContact)) {
+        path.setAttribute('d', clip + contact);
         appliedPath = path;
+        appliedContact = contact;
       }
     }
     if (!bent && rest.complete && rest.naturalWidth) {
@@ -196,7 +204,20 @@ export function createPlantRenderer(id: PlantId) {
   }
 
   function tap(p: RoomPoint | null, reduced: boolean) {
-    motion.tap(p ? pick(p) : blades[keyboardLeaf++ % blades.length], reduced);
+    if (!p) { motion.tap(blades[keyboardLeaf++ % blades.length], reduced); return; }
+    const x = Math.floor(p.x) - box.x, y = Math.floor(p.y) - box.y, at = y * box.w + x;
+    const visible = pick(p);
+    const joint = visible || (lastTap?.cells.includes(at) ? lastTap.joint : 0);
+    if (!joint) return;
+    const cells = lastTap?.joint === joint && lastTap.cells.includes(at) ? lastTap.cells : [];
+    if (!cells.length) {
+      for (let row = y - 1; row <= y + 1; row++) for (let col = x - 1; col <= x + 1; col++) {
+        const pos = row * box.w + col;
+        if (owners[pos] === joint || (pos === at && touch[pos] === joint)) cells.push(pos);
+      }
+    }
+    lastTap = { joint, cells, seconds: 0.30 };
+    motion.tap(joint, reduced, visible ? p : undefined);
   }
   return { draw, brush, tap, release: (reduced: boolean) => motion.release(reduced) };
 }

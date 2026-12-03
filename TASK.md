@@ -10,9 +10,9 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Local room for owner review
 
-Brush one hanging tip above the fridge or one shoot beside the kitchen. The blade turns at its petiole and its stem bends from the pot. The long vine follows a beat later. The next leaf responds as the pointer reaches it.
+Brush one hanging tip above the fridge or one shoot beside the kitchen. The blade turns at its petiole and its stem bends from the pot. The long vine follows a beat later. Repeated taps on the same spot catch the returning leaf.
 
-[Signed-in room at 14:00](http://localhost:3000/?hour=14) ? [Before/after clip, browser verdict and exact revision](temp-artifact/plant-blades/review.md) ? [Original measurements and clip](temp-artifact/room-plants/review.md) ? [Room lighting](temp-artifact/room-light/review.md) ? [Room design decisions](docs/archive/TASK-through-2026-12-03.md).
+[Signed-in room at 14:00](http://localhost:3000/?hour=14) · [Before/after clip, browser verdict and exact revision](temp-artifact/plant-blades/review.md) · [Original measurements and clip](temp-artifact/room-plants/review.md) · [Room lighting](temp-artifact/room-light/review.md) · [Room design decisions](docs/archive/TASK-through-2026-12-03.md).
 
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.

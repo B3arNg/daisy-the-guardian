@@ -119,15 +119,21 @@ export class PlantSway {
     }
   }
 
-  tap(joint: number, reduced: boolean) {
+  tap(joint: number, reduced: boolean, contact?: RoomPoint) {
     const node = this.joints[joint];
     if (!node || node.parent < 0) return;
+    const pose = this.pose[joint], dx = node.endX - node.x, dy = node.endY - node.y;
+    const ax = dx * pose.cos - dy * pose.sin, ay = dx * pose.sin + dy * pose.cos;
+    const point = contact ?? { x: pose.x + ax, y: pose.y + ay };
     const side = node.endX < this.joints[0].x ? -1 : 1;
-    this.turn({ joint, x: node.endX, y: node.endY }, side * 0.9, -0.44, reduced ? 0.68 : 0.58, 1, false, reduced);
+    // A tap turns the blade slightly across its length, even for a horizontal tip.
+    const tangent = (Math.sign(-ay * side - ax * 0.4) || 1) / (Math.hypot(ax, ay) || 1);
+    const amount = this.trailing ? 0.34 : 0.46;
+    this.turn({ ...point, joint }, -ay * tangent, ax * tangent, amount, 1, false, reduced, 0.32);
   }
 
   private turn(hit: RoomPoint & { joint: number }, dx: number, dy: number,
-    amount: number, follow: number, held: boolean, reduced: boolean) {
+    amount: number, follow: number, held: boolean, reduced: boolean, upstream = 1) {
     this.awake = true;
     let joint = hit.joint, depth = 0;
     while (joint > 0) {
@@ -147,7 +153,7 @@ export class PlantSway {
       const bladeArc = this.trailing ? 0.9 : 0.70;
       const stemArc = this.trailing ? 0.48 : 0.58;
       const arc = depth === 0 ? (node.blade ? bladeArc : stemArc) : stemArc * 0.48 ** (depth - 1);
-      const target = torque * arc * amount;
+      const target = torque * arc * amount * (depth ? upstream : 1);
       turn.target += (target - turn.target) * follow;
       // The shoot keeps the contact through a fast pass across its neighbour.
       turn.attack = this.trailing ? 0.085 : 0.12;

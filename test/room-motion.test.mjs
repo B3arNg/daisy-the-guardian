@@ -126,6 +126,22 @@ test('right and left flicks scale with speed, survive same-frame release, and se
   }
 });
 
+test('a tap visibly turns even a horizontal blade and stays small at the tip', () => {
+  for (const [rig, name, , trailing] of tips) {
+    const p = new PlantSway(rig, trailing), index = rig.findIndex(j => j.name === name), node = rig[index];
+    p.tap(index, false);
+    let peak = 0;
+    for (let i = 0; i < 80; i++) {
+      p.step(1 / 60, false);
+      const tip = p.pose[index], ax = node.endX - node.x, ay = node.endY - node.y;
+      const x = tip.x + ax * tip.cos - ay * tip.sin, y = tip.y + ax * tip.sin + ay * tip.cos;
+      peak = Math.max(peak, Math.hypot(x - node.endX, y - node.endY));
+    }
+    assert.ok(peak >= 1 && peak <= 4.5, `${name} tap travelled ${peak} logical pixels`);
+    assert.ok(p.pose.every(j => j.angle === 0));
+  }
+});
+
 test('tips lag the contacted runner and upright shoots have a shorter return', () => {
   const settling = [];
   for (const [rig, name, , trailing] of tips) {
