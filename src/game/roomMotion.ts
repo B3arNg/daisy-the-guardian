@@ -62,23 +62,88 @@ export class WheelMotion {
   }
 }
 
-/** A damped angular impulse about a contact point. Its closed form also handles a missed frame. */
+/** Damped displacement about a support. Its closed form also handles a missed frame. */
 export class RockingMotion {
   value = 0;
   private velocity = 0;
 
   kick(impulse: number) { this.velocity = limit(this.velocity + impulse, 9); }
 
-  step(dt: number) {
-    if (!this.velocity && !this.value) return;
-    const c = Math.cos(19 * dt), s = Math.sin(19 * dt), decay = Math.exp(-8 * dt);
-    const x = this.value, v = this.velocity;
-    this.value = decay * (x * c + (v + 8 * x) / 19 * s);
-    this.velocity = decay * (v * c - (425 * x + 8 * v) / 19 * s);
-    if (Math.abs(this.value) < 0.002 && Math.abs(this.velocity) < 0.035) this.reset();
+  step(dt: number, target = 0, frequency = 19, damping = 8) {
+    const x = this.value - target, v = this.velocity;
+    if (!v && !x) return;
+    const c = Math.cos(frequency * dt), s = Math.sin(frequency * dt), decay = Math.exp(-damping * dt);
+    this.value = target + decay * (x * c + (v + damping * x) / frequency * s);
+    this.velocity = decay * (v * c - ((frequency ** 2 + damping ** 2) * x + damping * v) / frequency * s);
+    if (Math.abs(this.value - target) < 0.002 && Math.abs(this.velocity) < 0.035) this.reset(target);
   }
 
-  reset() { this.value = this.velocity = 0; }
+  reset(value = 0) { this.value = value; this.velocity = 0; }
+}
+
+/** The stem follows contact first. Distal leaves follow more slowly, especially on the vines. */
+export class PlantSway {
+  readonly x = new RockingMotion();
+  readonly y = new RockingMotion();
+  readonly tipX = new RockingMotion();
+  readonly tipY = new RockingMotion();
+  private target = { x: 0, y: 0 };
+  private remaining = 0;
+  private attack = 0;
+  private readonly trailing: boolean;
+
+  constructor(kind: 'trailing' | 'upright') { this.trailing = kind === 'trailing'; }
+
+  stroke(dx: number, dy: number, elapsedMs: number, held: boolean, reduced: boolean) {
+    const distance = Math.hypot(dx, dy);
+    if (distance < 0.05) return;
+    const speed = distance / Math.max(8, elapsedMs);
+    const reach = reduced ? 3 : Math.min(this.trailing ? 7 : 5, 1.7 + speed * (this.trailing ? 23 : 18));
+    // Filter by distance travelled so a fine-grained pointer and a coalesced swipe agree.
+    const follow = reduced ? 1 : -Math.expm1(-distance / 3);
+    this.target.x += (reach * dx / distance - this.target.x) * follow;
+    this.target.y += (reach * dy / distance - this.target.y) * follow;
+    // A down/move/up sequence can finish between two paints. The leaves still need the impulse.
+    this.attack = this.trailing ? 0.065 : 0.05;
+    this.remaining = held ? Infinity : reduced ? 0.28 : 0.085;
+  }
+
+  nudge(direction: number, reduced: boolean) {
+    this.target = { x: direction * (reduced ? 3 : 2.6), y: -0.5 };
+    this.remaining = reduced ? 0.28 : 0.095;
+  }
+
+  release(reduced: boolean) {
+    this.remaining = reduced && (this.target.x || this.target.y) ? 0.28 : Math.min(this.remaining, this.attack);
+  }
+
+  step(dt: number, reduced: boolean) {
+    this.attack = Math.max(0, this.attack - dt);
+    const contact = Math.min(dt, this.remaining);
+    if (contact > 0) {
+      this.bend(contact, reduced, true);
+      this.remaining -= contact;
+    }
+    if (this.remaining === 0) {
+      this.target.x = this.target.y = 0;
+      this.bend(dt - contact, reduced, false);
+    }
+  }
+
+  private bend(dt: number, reduced: boolean, contact: boolean) {
+    if (reduced) {
+      this.x.reset(this.target.x); this.tipX.reset(this.target.x);
+      this.y.reset(this.target.y); this.tipY.reset(this.target.y);
+      return;
+    }
+    const stemRate = this.trailing ? 16 : 22;
+    const tipRate = this.trailing ? 10 : 19;
+    const drag = contact ? 1.05 : 0.47;
+    this.x.step(dt, this.target.x, stemRate, stemRate * drag);
+    this.y.step(dt, this.target.y, stemRate, stemRate * drag);
+    this.tipX.step(dt, this.target.x, tipRate, tipRate * drag);
+    this.tipY.step(dt, this.target.y, tipRate, tipRate * drag);
+  }
 }
 
 /** A contact on the original sprite, measured in its unmirrored coordinate system. */

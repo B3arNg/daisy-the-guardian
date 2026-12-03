@@ -120,6 +120,7 @@ export const pickLine = pick;
 
 export const OBJECT_LABEL = {
   lamp: 'Đèn đứng', wheel: 'Bánh xe', bowl: 'Bát của Daisy',
+  trailingPlant: 'Cây dây leo trên tủ lạnh', uprightPlant: 'Chậu cây cạnh bếp',
   kitchen: 'Bếp nhỏ', shelf: 'Kệ hũ', calendar: 'Lịch tường',
 } as const;
 
@@ -127,6 +128,8 @@ export const OBJECT_HINT = {
   lamp: 'Kéo chụp đèn · Chạm để bật hoặc tắt',
   wheel: 'Vuốt vành bánh · Nhấn ← hoặc → để xoay',
   bowl: 'Chạm vào thành bát',
+  trailingPlant: 'Chạm hoặc vuốt những ngọn dây leo',
+  uprightPlant: 'Chạm hoặc vuốt những chiếc lá',
   kitchen: 'Chọn cảm xúc và làm món',
   shelf: 'Mở kệ hũ đã cất',
   calendar: 'Xem những ngày đã ghé bếp',

@@ -11,3 +11,20 @@ The approved lamp at `f1912b7` is the baseline. The wheel responds to the hand a
 ## Room painting and windows
 
 The feature worktree fast-forwarded from `ef7c706` to the owner's current design guide at `f018f8b`. The matched baseline showed a clipped phone greeting. The revised paper slip reserves space for the whole line. Antigravity's first comparison in Brave at 1280 × 800 and 390 × 844 found a faint daylight glint, a clipped sixth desktop ledger row and a crowded stack of calendar treats. The reviewed changes give the nearer daylight flecks a shaded edge, put desktop notes alongside their mood and tighten the small icon stack. The local application and existing data hook feed the acceptance fixture through a loopback-only data adapter.
+
+## Local room for owner review
+
+The lamp now catches drifting dust and the window lights a smaller patch near the glass. Aseprite holds the painted cabinet, sash, shelves and basket. The dialogue slip, shortcut ledge, recipe, jar ledger and calendar share the room’s wood and paper. The original wheel, petting, jar and feeding gestures remain part of the same review.
+
+[Open the signed-in room at 14:00](http://localhost:3000/?hour=14) · [Exact local revision, browser evidence and motion clip](temp-artifact/room-light/review.md) · [Earlier interaction evidence](temp-artifact/room-interactions/review.md) · [Design and review decisions](docs/archive/TASK-through-2026-12-03.md).
+
+Open:
+- [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
+- [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
+- [ ] Unused dependencies `recharts` and `lucide-react` can be removed in a later change.
+
+## Room plants
+
+At `a6a761d` the painted foliage was part of the room base. Antigravity's Brave baseline showed zero changed leaf pixels after a brush and a kitchen tap on the trailing tips below the top of the fridge. Tracing the original plant cels retained 679 pixels on the hanging plant and 182 on the upright plant. Compositing the two exports over the repaired base reproduces all 36,864 pixels of the original painting. The input mask follows the moving foliage. The same damped spring used for room objects supplies separate stem and tip responses.
+
+[Original room and gesture probes](temp-artifact/room-plants/baseline/report.md) · [Owner review, motion clip and acceptance evidence](temp-artifact/room-plants/review.md).

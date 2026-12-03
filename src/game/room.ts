@@ -10,6 +10,7 @@ import { EMOTION_META, isCoreEmotion, type CoreEmotion } from './emotionMeta';
 import type { DayBucket, DayPart, EmotionLog } from './stats';
 import type { lampBeam } from './lamp';
 import { AXLE, type RockingMotion, type RoomPoint } from './roomMotion';
+import { PLANTS, type PlantId } from './plants';
 
 export const ROOM_W = 256;
 export const ROOM_H = 144;
@@ -33,8 +34,10 @@ export const ROOM_ART = {
 export type HotspotId = 'kitchen' | 'shelf' | 'calendar';
 export interface Rect { x: number; y: number; w: number; h: number }
 
-export type RoomObject = HotspotId | 'lamp' | 'wheel' | 'bowl';
+export type RoomObject = HotspotId | 'lamp' | 'wheel' | 'bowl' | PlantId;
 export const HOTSPOTS: Record<RoomObject, Rect> = {
+  trailingPlant: PLANTS.trailingPlant.leaves,
+  uprightPlant: PLANTS.uprightPlant.leaves,
   lamp: { x: 197, y: 40, w: 21, h: 67 },
   kitchen: { x: 4, y: 40, w: 98, h: 70 },
   calendar: { x: 172, y: 36, w: 24, h: 32 },

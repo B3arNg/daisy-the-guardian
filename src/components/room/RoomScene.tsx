@@ -8,7 +8,8 @@ import {
 import { Daisy } from '../../game/daisy';
 import { createDaisyRenderer, daisyBounds } from '../../game/daisySprite';
 import { createLampRenderer, draggedLampAngle, returningLampAngle } from '../../game/lamp';
-import { FurStroke, RockingMotion, WHEEL_HOLD_MS, WheelMotion, type RoomPoint } from '../../game/roomMotion';
+import { FurStroke, PlantSway, RockingMotion, WHEEL_HOLD_MS, WheelMotion, type RoomPoint } from '../../game/roomMotion';
+import { PLANT_IDS, createPlantRenderer, isPlant, plantBounds, type PlantId } from '../../game/plants';
 import { dayPart, isSleepTime, type DayBucket, type EmotionLog } from '../../game/stats';
 import { TREATS } from '../../game/sprites';
 import type { CoreEmotion } from '../../game/emotionMeta';
@@ -20,7 +21,7 @@ export interface FeedSignal {
 }
 
 const MIN_VIEW = 112; // narrowest slice of the room (logical px) shown on small screens
-const ORDER: RoomObject[] = ['kitchen', 'calendar', 'lamp', 'shelf', 'wheel', 'bowl'];
+const ORDER: RoomObject[] = ['kitchen', 'trailingPlant', 'uprightPlant', 'calendar', 'lamp', 'shelf', 'wheel', 'bowl'];
 type PointerOwner = RoomObject | 'daisy' | 'camera';
 
 interface Layout {
@@ -96,6 +97,7 @@ export default function RoomScene({
   const daisyBtnRef = useRef<HTMLButtonElement>(null);
   const bowlBtnRef = useRef<HTMLButtonElement>(null);
   const daisyFocus = useRef(false);
+  const leafPaths = useRef<Partial<Record<PlantId, SVGPathElement | null>>>({});
   const hintId = useId();
   const [layout, setLayout] = useState<Layout | null>(null);
   const [hover, setHover] = useState<RoomObject | null>(null);
@@ -107,6 +109,9 @@ export default function RoomScene({
   const daisy = useRef(new Daisy());
   const wheel = useRef(new WheelMotion());
   const fur = useRef(new FurStroke());
+  const plants = useRef({ trailingPlant: new PlantSway('trailing'), uprightPlant: new PlantSway('upright') });
+  const plantArt = useRef<Partial<Record<PlantId, ReturnType<typeof createPlantRenderer>>>>({});
+  const mouseSample = useRef<{ x: number; y: number; time: number } | null>(null);
   const dish = useRef(new RockingMotion());
   const jars = useRef(new Map<string, RockingMotion>());
   const brushedJar = useRef<number>(-1);
@@ -210,6 +215,7 @@ export default function RoomScene({
     wheelFront.src = ROOM_ART.wheelFront;
     bowlBody.src = ROOM_ART.bowlBody;
     const lamp = createLampRenderer(b, ROOM_ART);
+    for (const id of PLANT_IDS) plantArt.current[id] = createPlantRenderer(id);
     const eveningFloor = new Image();
     eveningFloor.src = ROOM_ART.eveningFloor;
     const bedFront = new Image();
@@ -291,6 +297,11 @@ export default function RoomScene({
       if ((part === 'night' || part === 'dusk') && ready(eveningFloor)) {
         b.drawImage(eveningFloor, 0, 0);
       }
+      for (const id of PLANT_IDS) {
+        const sway = plants.current[id];
+        sway.step(dt, rm);
+        plantArt.current[id]?.draw(b, sway, leafPaths.current[id] ?? null);
+      }
       const pose = tilt.current;
       if (pose.release) {
         pose.angle = returningLampAngle(pose.release.angle, Math.max(0, t - pose.release.time) / 1000, rm);
@@ -355,8 +366,9 @@ export default function RoomScene({
           const anchor = Math.max(0, Math.min(1, (r.x + r.w / 2 - cx) / lay.viewW));
           // Keep the entire label in the camera window, including the two end shelves.
           hint.style.left = `${4 + anchor * (lay.viewW * lay.s - 8)}px`;
-          hint.style.top = `${(r.y - 3 - cy) * lay.s}px`;
-          hint.style.transform = `translate(${-100 * anchor}%, -100%)`;
+          const below = isPlant(hot) && (r.y - 3 - cy) * lay.s < hint.offsetHeight;
+          hint.style.top = `${(below ? r.y + r.h + 2 - cy : r.y - 3 - cy) * lay.s}px`;
+          hint.style.transform = `translate(${-100 * anchor}%, ${below ? 0 : -100}%)`;
         }
         lastHint = hintKey;
         const dishButton = bowlBtnRef.current;
@@ -403,6 +415,24 @@ export default function RoomScene({
     const lay = live.current.layout!;
     return { x: (e.clientX - rect.left) / lay.s + Math.round(cam.current.x),
       y: (e.clientY - rect.top) / lay.s + ROOM_H - lay.viewH };
+  };
+
+  const brushPlants = (e: React.PointerEvent) => {
+    if (!layout || e.pointerType !== 'mouse' || !e.isPrimary) return;
+    const previous = mouseSample.current;
+    mouseSample.current = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+    if (!previous || e.buttons || drag.current) return;
+    const p = roomPoint(e);
+    const dx = (e.clientX - previous.x) / layout.s, dy = (e.clientY - previous.y) / layout.s;
+    if (!dx && !dy) return;
+    const from = { x: p.x - dx, y: p.y - dy };
+    for (const id of PLANT_IDS) {
+      if (!plantArt.current[id]?.crosses(from, p)) continue;
+      // Daisy can stand in front of the little floor plant.
+      if ((e.target as Element).closest('[data-room-object="daisy"]')) continue;
+      plants.current[id].stroke(dx, dy, e.timeStamp - previous.time, false, reduced);
+      cam.current.manualUntil = performance.now() + 700;
+    }
   };
 
   const rockJar = (index: number, impulse: number) => {
@@ -479,6 +509,11 @@ export default function RoomScene({
     const p = roomPoint(e);
     const sx = p.x - g.last.x, sy = p.y - g.last.y;
     if (g.kind === 'lamp') tilt.current.angle = draggedLampAngle(g.initial, dx / layout.s);
+    else if (isPlant(g.kind)) {
+      if (plantArt.current[g.kind]?.crosses(g.last, p)) {
+        plants.current[g.kind].stroke(sx, sy, e.timeStamp - g.lastTime, true, reduced);
+      } else plants.current[g.kind].release(reduced);
+    }
     else if (g.kind === 'camera') cam.current.x = Math.max(0, Math.min(ROOM_W - layout.viewW, g.initial - dx / layout.s));
     else if (g.kind === 'wheel') wheel.current.drag(p, e.timeStamp);
     else if (g.kind === 'shelf') brushShelf(p, sx);
@@ -512,6 +547,7 @@ export default function RoomScene({
     tapTarget.current = !cancelled && !g.moved && inside && !heldWheel ? e.currentTarget : null;
     if (g.kind === 'lamp') tilt.current.release = { angle: tilt.current.angle, time: performance.now() };
     if (g.kind === 'wheel') wheel.current.release(e.timeStamp, cancelled || reduced);
+    if (isPlant(g.kind)) plants.current[g.kind].release(reduced);
     if (g.moved || g.kind !== 'camera') cam.current.manualUntil = performance.now() + 5000;
     drag.current = null;
   };
@@ -547,6 +583,8 @@ export default function RoomScene({
     <div ref={wrapRef} className="relative flex min-h-0 w-full flex-1 items-center justify-center">
       <div
         className="room-picture relative"
+        onPointerMoveCapture={brushPlants}
+        onPointerLeave={() => { mouseSample.current = null; }}
         style={{
           width: cssW,
           height: cssH,
@@ -565,10 +603,17 @@ export default function RoomScene({
         />
         {layout && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <svg width="0" height="0" className="absolute" aria-hidden="true">
+              <defs>{PLANT_IDS.map(id => (
+                <clipPath key={id} id={`${hintId}-clip-${id}`} clipPathUnits="userSpaceOnUse">
+                  <path ref={el => { leafPaths.current[id] = el; }} transform={`scale(${layout.s})`} />
+                </clipPath>
+              ))}</defs>
+            </svg>
             <div ref={layerRef} className="absolute top-0 left-0" style={{ width: ROOM_W * layout.s, height: ROOM_H * layout.s }}>
               {ORDER.map(id => {
-                const r = HOTSPOTS[id];
-                const physical = id === 'lamp' || id === 'wheel' || id === 'bowl';
+                const r = isPlant(id) ? plantBounds(id) : HOTSPOTS[id];
+                const physical = isPlant(id) || id === 'lamp' || id === 'wheel' || id === 'bowl';
                 return (
                   <button
                     key={id}
@@ -578,13 +623,18 @@ export default function RoomScene({
                     className={`on-dark pointer-events-auto absolute bg-transparent ${physical ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
                     style={{ left: r.x * layout.s, top: r.y * layout.s, width: r.w * layout.s, height: r.h * layout.s,
                       touchAction: physical || id === 'shelf' ? 'none' : 'pan-y',
-                      clipPath: id === 'wheel' || id === 'bowl' ? 'ellipse(50% 50% at 50% 50%)' : undefined,
+                      clipPath: isPlant(id) ? `url("#${hintId}-clip-${id}")`
+                        : id === 'wheel' || id === 'bowl' ? 'ellipse(50% 50% at 50% 50%)' : undefined,
                       zIndex: id === 'bowl' ? 1 : undefined }}
                     onPointerDown={e => beginDrag(e, id)}
                     {...pointerEvents}
                     onClick={e => {
                       if (!canClick(e)) return;
                       if (id === 'lamp') setLampOverride(prev => !(prev ?? autoLampOn));
+                      else if (isPlant(id)) {
+                        const box = e.currentTarget.getBoundingClientRect();
+                        plants.current[id].nudge(e.detail && e.clientX < box.left + box.width / 2 ? -1 : 1, reduced);
+                      }
                       else if (id === 'wheel') {
                         const box = e.currentTarget.getBoundingClientRect();
                         wheel.current.nudge(e.detail && e.clientX < box.left + box.width / 2 ? -1 : 1, reduced);
@@ -604,7 +654,7 @@ export default function RoomScene({
                         rockJar(shelfKey.current, sign * 6);
                       }
                     }}
-                    onMouseEnter={() => { if (id !== 'wheel' && id !== 'bowl') setHot(id); }}
+                    onMouseEnter={() => { if (!isPlant(id) && id !== 'wheel' && id !== 'bowl') setHot(id); }}
                     onMouseLeave={() => { setHot(null); brushedJar.current = -1; lastBrush.current = null; }}
                     onFocus={e => {
                       if (e.currentTarget.matches(':focus-visible')) { cam.current.manualUntil = 0; setHot(id); }
@@ -633,7 +683,7 @@ export default function RoomScene({
                 aria-label="Xoa đầu Daisy"
                 aria-describedby={`${hintId}-daisy`}
               />
-              {(['wheel', 'bowl', 'lamp'] as const).map(id => <span hidden key={id} id={`${hintId}-${id}`}>{OBJECT_HINT[id]}</span>)}
+              {(['wheel', 'bowl', 'lamp', ...PLANT_IDS] as const).map(id => <span hidden key={id} id={`${hintId}-${id}`}>{OBJECT_HINT[id]}</span>)}
               <span hidden id={`${hintId}-shelf`}>Dùng phím ← → chạm từng hũ</span>
               <span hidden id={`${hintId}-daisy`}>Vuốt nhẹ tai và má hoặc chạm để trò chuyện</span>
             </div>

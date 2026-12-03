@@ -10,9 +10,9 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Local room for owner review
 
-The lamp now catches drifting dust and the window lights a smaller patch near the glass. Aseprite holds the painted cabinet, sash, shelves and basket. The dialogue slip, shortcut ledge, recipe, jar ledger and calendar share the room’s wood and paper. The original wheel, petting, jar and feeding gestures remain part of the same review.
+Brush the vines above the fridge or tap the leaves beside the kitchen. A quick swipe bends them farther. The hanging tips take longer to settle. The lamp, wheel, kitchen and Daisy share the same room.
 
-[Open the signed-in room at 14:00](http://localhost:3000/?hour=14) · [Exact local revision, browser evidence and motion clip](temp-artifact/room-light/review.md) · [Earlier interaction evidence](temp-artifact/room-interactions/review.md) · [Design and review decisions](docs/archive/TASK-through-2026-12-03.md).
+[Open the signed-in room at 14:00](http://localhost:3000/?hour=14) · [Plant clip, revision and browser evidence](temp-artifact/room-plants/review.md) · [Room lighting and artwork](temp-artifact/room-light/review.md) · [Earlier interactions](temp-artifact/room-interactions/review.md) · [Design and review decisions](docs/archive/TASK-through-2026-12-03.md).
 
 Open:
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
