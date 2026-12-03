@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import rigs from '../src/game/plant-rigs.json' with { type: 'json' };
 import { WheelMotion, RockingMotion, FurStroke, PlantSway } from '../src/game/roomMotion.ts';
 
 const at = a => ({ x: 33 + 16 * Math.cos(a), y: 119 + 16 * Math.sin(a) });
@@ -71,55 +72,95 @@ test('strokes retain contact location and direction and settle independently of 
   assert.equal(fur.dy, 0);
 });
 
-function plantFlick(kind, dx, dy, ms) {
-  const plant = new PlantSway(kind);
-  plant.stroke(dx, dy, ms, true, false);
-  plant.release(false); // even when the entire gesture happens between two paints
-  return plant;
+function touchBlade(plant, index, dx, dy, ms, reduced = false, held = false) {
+  const { endX: x, endY: y } = plant.joints[index];
+  plant.stroke([{ joint: index, x, y, distance: Math.hypot(dx, dy) }], dx, dy, ms, held ? index : 0, reduced);
 }
 
-test('brisk plant strokes push farther, overshoot and settle in both axes and directions', () => {
-  for (const kind of ['trailing', 'upright']) {
-    for (const sign of [-1, 1]) {
-      const fast = plantFlick(kind, 10 * sign, -8 * sign, 42);
-      const slow = plantFlick(kind, 10 * sign, -8 * sign, 450);
-      let fastPeak = 0, slowPeak = 0, rebound = 0;
-      for (let i = 0; i < 150; i++) {
-        fast.step(1 / 60, false); slow.step(1 / 60, false);
-        fastPeak = Math.max(fastPeak, fast.tipX.value * sign);
-        slowPeak = Math.max(slowPeak, slow.tipX.value * sign);
-        rebound = Math.min(rebound, fast.tipX.value * sign);
-        if (i === 5) assert.ok(fast.tipY.value * sign < -1);
-      }
-      assert.ok(fastPeak > slowPeak * 1.8 && rebound < -0.4);
-      assert.deepEqual([fast.x.value, fast.y.value, fast.tipX.value, fast.tipY.value], [0, 0, 0, 0]);
+const tips = [
+  [rigs.trailingPlant, 'Lowest blade', 'Outer right blade', true],
+  [rigs.uprightPlant, 'High right blade', 'Tall left blade', false],
+];
+
+test('a single tip turns a painted blade and its own shoot, preserving every socket and the opposite side', () => {
+  for (const [rig, name, untouched, trailing] of tips) {
+    const p = new PlantSway(rig, trailing), leaf = rig.findIndex(j => j.name === name);
+    const other = rig.findIndex(j => j.name === untouched);
+    touchBlade(p, leaf, 7, -3, 35, false, true);
+    p.step(0.14, false);
+    assert.ok(Math.abs(p.pose[leaf].angle - p.pose[rig[leaf].parent].angle) > 0.15);
+    assert.ok(Math.abs(p.pose[rig[leaf].parent].angle) > 0.08);
+    assert.deepEqual(p.pose[0], { x: rig[0].x, y: rig[0].y, angle: 0, cos: 1, sin: 0 });
+    assert.deepEqual(p.pose[other], { x: rig[other].x, y: rig[other].y, angle: 0, cos: 1, sin: 0 });
+    for (let i = 1; i < rig.length; i++) {
+      const n = rig[i], parent = rig[n.parent], base = p.pose[n.parent], tip = p.pose[i];
+      assert.ok(Math.abs(Math.hypot(n.x - parent.x, n.y - parent.y) - Math.hypot(tip.x - base.x, tip.y - base.y)) < 1e-8);
+      const x = n.endX - n.x, y = n.endY - n.y;
+      assert.ok(Math.abs(Math.hypot(x * tip.cos - y * tip.sin, x * tip.sin + y * tip.cos) - Math.hypot(x, y)) < 1e-8);
     }
   }
 });
 
-test('hanging tips lag the stem and take longer to settle than upright leaves', () => {
-  const vine = plantFlick('trailing', 12, 0, 45);
-  const pot = plantFlick('upright', 12, 0, 45);
-  for (const plant of [vine, pot]) plant.step(0.05, false);
-  assert.ok(vine.tipX.value < vine.x.value * 0.6);
-  assert.ok(pot.tipX.value > pot.x.value * 0.8);
-  for (const plant of [vine, pot]) plant.step(0.45, false);
-  assert.ok(vine.tipX.value < -0.6 && Math.abs(pot.tipX.value) < 0.1);
+test('right and left flicks scale with speed, survive same-frame release, and settle', () => {
+  for (const [rig, name, , trailing] of tips) {
+    const index = rig.findIndex(j => j.name === name);
+    for (const sign of [-1, 1]) {
+      const peaks = [];
+      for (const ms of [460, 35]) {
+        const p = new PlantSway(rig, trailing);
+        touchBlade(p, index, 8 * sign, 0, ms, false, true);
+        p.release(false);
+        let peak = 0, rebound = 0;
+        const direction = trailing ? -sign : sign;
+        for (let i = 0; i < 160; i++) {
+          p.step(1 / 60, false);
+          const angle = p.pose[index].angle * direction;
+          peak = Math.max(peak, angle); rebound = Math.min(rebound, angle);
+        }
+        assert.ok(rebound < 0);
+        assert.ok(p.pose.every(j => j.angle === 0));
+        peaks.push(peak);
+      }
+      assert.ok(peaks[1] > peaks[0] * 1.8);
+    }
+  }
 });
 
-test('reduced motion holds a still tap or directed stroke, then restores the painted rest pose', () => {
-  const plant = new PlantSway('upright');
-  plant.nudge(1, true);
-  plant.step(0.05, true);
-  assert.equal(plant.tipX.value, 3);
-  plant.stroke(-6, 0, 32, true, true);
-  plant.step(0.5, true);
-  assert.equal(plant.tipX.value, -3);
-  plant.release(true);
-  plant.step(0.25, true);
-  assert.equal(plant.tipX.value, -3);
-  plant.step(0.1, true);
-  assert.equal(plant.tipX.value, 0);
-  plant.step(0.2, false);
-  assert.equal(plant.x.value, 0);
+test('tips lag the contacted runner and upright shoots have a shorter return', () => {
+  const settling = [];
+  for (const [rig, name, , trailing] of tips) {
+    const leaf = rig.findIndex(j => j.name === name), stem = rig[leaf].parent;
+    const p = new PlantSway(rig, trailing);
+    touchBlade(p, stem, 5, 1, 40, false, true);
+    p.step(0.04, false);
+    assert.ok(Math.abs(p.pose[leaf].angle) < Math.abs(p.pose[stem].angle));
+    p.release(false);
+    let frames = 0;
+    while (p.pose.some(j => j.angle !== 0) && frames++ < 180) p.step(1 / 60, false);
+    settling.push(frames);
+  }
+  assert.ok(settling[0] > settling[1]);
+});
+
+test('a sweep leaves earlier shoots free while the last one is held; reduced motion holds and snaps back', () => {
+  const rig = rigs.uprightPlant, p = new PlantSway(rig, false);
+  const a = rig.findIndex(j => j.name === 'Low left blade'), b = rig.findIndex(j => j.name === 'High right blade');
+  touchBlade(p, a, 5, -1, 30, true, true);
+  p.step(0.045, true);
+  const first = p.pose[a].angle;
+  assert.notEqual(first, 0); assert.equal(p.pose[b].angle, 0);
+  touchBlade(p, b, -5, -2, 30, true, true);
+  p.step(0.15, true);
+  const second = p.pose[b].angle;
+  assert.equal(p.pose[a].angle, first); assert.notEqual(second, 0);
+  p.step(0.2, true);
+  assert.equal(p.pose[a].angle, 0); assert.equal(p.pose[b].angle, second);
+  p.release(true); p.step(0.18, true);
+  assert.equal(p.pose[b].angle, second);
+  p.step(0.08, true);
+  assert.ok(p.pose.every(j => j.angle === 0));
+  p.tap(b, true); p.step(0.05, true);
+  assert.notEqual(p.pose[b].angle, 0); assert.equal(p.pose[a].angle, 0);
+  p.step(0.3, true);
+  assert.ok(p.pose.every(j => j.angle === 0));
 });

@@ -28,3 +28,22 @@ Open:
 At `a6a761d` the painted foliage was part of the room base. Antigravity's Brave baseline showed zero changed leaf pixels after a brush and a kitchen tap on the trailing tips below the top of the fridge. Tracing the original plant cels retained 679 pixels on the hanging plant and 182 on the upright plant. Compositing the two exports over the repaired base reproduces all 36,864 pixels of the original painting. The input mask follows the moving foliage. The same damped spring used for room objects supplies separate stem and tip responses.
 
 [Original room and gesture probes](temp-artifact/room-plants/baseline/report.md) · [Owner review, motion clip and acceptance evidence](temp-artifact/room-plants/review.md).
+
+## Local room for owner review
+
+Brush the vines above the fridge or tap the leaves beside the kitchen. A quick swipe bends them farther. The hanging tips take longer to settle. The lamp, wheel, kitchen and Daisy share the same room.
+
+[Open the signed-in room at 14:00](http://localhost:3000/?hour=14) · [Plant clip, revision and browser evidence](temp-artifact/room-plants/review.md) · [Room lighting and artwork](temp-artifact/room-light/review.md) · [Earlier interactions](temp-artifact/room-interactions/review.md) · [Design and review decisions](docs/archive/TASK-through-2026-12-03.md).
+
+Open:
+- [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
+- [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
+- [ ] Unused dependencies `recharts` and `lucide-react` can be removed in a later change.
+
+## Articulated plant blades
+
+The owner found that a single tip brush on `6ce580a` made the plants look like jelly. The old radial warp sampled both sides with one displacement and discarded the contact position. The revision uses the room's existing rigid sprite pivots (lamp and jar), segment sampling (shelf) and damped rotations. Paint each shoot and blade on its own Aseprite layer, pivot at its attachment, and review identical gestures at playing size on both revisions before handoff.
+
+Antigravity replayed six gestures at normal room scale. The first articulated version kept the opposite side still but the right upright blade could separate from its stem, and thin vines fractured on diagonal turns. The revised cels overlap at every socket. Stem neighbours are joined at the logical pixel grid. The two right blades have separate profiles and a brush gives the upright shoot time to follow before its shorter return. The crown keeps its painted density over the pot.
+
+[Previous plant clip](temp-artifact/room-plants/hai-cay-trong-phong.mp4) ? [Baseline](temp-artifact/plant-blades/before/report.md) ? [First visual review](temp-artifact/plant-blades/candidate/report.md) ? [Integrated review and matched clip](temp-artifact/plant-blades/review.md).

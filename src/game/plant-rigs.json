@@ -39,9 +39,9 @@
     {"name": "Left shoot", "parent": 0, "x": 111, "y": 93, "endX": 106, "endY": 85, "blade": false},
     {"name": "Middle left blade", "parent": 4, "x": 108, "y": 87, "endX": 105, "endY": 83, "blade": true},
     {"name": "Low left blade", "parent": 4, "x": 109, "y": 89, "endX": 102, "endY": 91, "blade": true},
-    {"name": "Right shoot", "parent": 0, "x": 111, "y": 93, "endX": 115, "endY": 85, "blade": false},
-    {"name": "High right blade", "parent": 7, "x": 113, "y": 87, "endX": 119, "endY": 86, "blade": true},
+    {"name": "Right shoot", "parent": 0, "x": 111, "y": 93, "endX": 114, "endY": 85, "blade": false},
+    {"name": "High right blade", "parent": 7, "x": 113, "y": 86, "endX": 119, "endY": 85, "blade": true},
     {"name": "Low right shoot", "parent": 0, "x": 111, "y": 94, "endX": 115, "endY": 90, "blade": false},
-    {"name": "Low right blade", "parent": 9, "x": 114, "y": 90, "endX": 119, "endY": 92, "blade": true}
+    {"name": "Low right blade", "parent": 9, "x": 114, "y": 90, "endX": 119, "endY": 93, "blade": true}
   ]
 }

@@ -144,10 +144,13 @@ export class PlantSway {
         const side = node.endX >= this.joints[0].x ? 1 : -1;
         torque = 0.32 * (Math.sign(torque) || side * Math.sign(ax * dx + ay * dy));
       }
-      const arc = depth === 0 ? (node.blade ? 0.9 : 0.54) : 0.48 * 0.48 ** (depth - 1);
-      const target = torque * arc * amount * (this.trailing ? 1 : 0.91);
+      const bladeArc = this.trailing ? 0.9 : 0.70;
+      const stemArc = this.trailing ? 0.48 : 0.58;
+      const arc = depth === 0 ? (node.blade ? bladeArc : stemArc) : stemArc * 0.48 ** (depth - 1);
+      const target = torque * arc * amount;
       turn.target += (target - turn.target) * follow;
-      turn.attack = this.trailing ? 0.085 : 0.065;
+      // The shoot keeps the contact through a fast pass across its neighbour.
+      turn.attack = this.trailing ? 0.085 : 0.12;
       turn.hold = held ? Infinity : reduced ? 0.24 : turn.attack;
       joint = node.parent;
       depth++;
@@ -168,13 +171,13 @@ export class PlantSway {
       const contact = Math.min(turn.hold, dt);
       turn.hold -= contact;
       turn.attack = Math.max(0, turn.attack - dt);
-      const rate = this.trailing ? (node.blade ? 17 : 21) : 25;
+      const rate = this.trailing ? (node.blade ? 17 : 21) : 22;
       if (reduced) {
         turn.spring.reset(turn.hold > 0 ? turn.target : 0);
         turn.followed = parent.angle;
       } else {
         if (contact > 0) turn.spring.step(contact, turn.target, rate, rate * 0.9);
-        if (dt > contact) turn.spring.step(dt - contact, 0, rate, rate * (this.trailing ? 0.54 : 0.82));
+        if (dt > contact) turn.spring.step(dt - contact, 0, rate, rate * (this.trailing ? 0.54 : 0.63));
         turn.followed += (parent.angle - turn.followed) * -Math.expm1(-dt * (this.trailing ? 11 : 24));
         if (Math.abs(turn.followed - parent.angle) < 0.001) turn.followed = parent.angle;
       }

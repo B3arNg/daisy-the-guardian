@@ -46,15 +46,26 @@ export function createPlantRenderer(id: PlantId) {
     const ctx = canvas.getContext('2d')!;
     ctx.drawImage(atlas, 0, 0);
     const rgba = ctx.getImageData(0, 0, canvas.width, TILE).data;
-    return rig.map((_, i) => {
+    return rig.map((node, i) => {
       const pixels = new Uint8Array(TILE * TILE);
+      const links: { x: number; y: number; dx: number; dy: number; source: number }[] = [];
       let radius = 0;
       for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
         if (rgba[4 * (y * canvas.width + i * TILE + x) + 3] < 128) continue;
         pixels[y * TILE + x] = 1;
         radius = Math.max(radius, Math.hypot(x - SOCKET, y - SOCKET));
       }
-      return { pixels, radius: Math.ceil(radius + 1) };
+      // A one-pixel diagonal can fall between all destination samples when
+      // rotated. Keep the connections painted into each stem and blade neck.
+      for (let y = 1; y < TILE - 1; y++) for (let x = 1; x < TILE - 1; x++) {
+        if (!pixels[y * TILE + x] || (node.blade && Math.hypot(x - SOCKET, y - SOCKET) > 2)) continue;
+        for (const [dx, dy] of [[-1, 0], [-1, -1], [0, -1], [1, -1]]) {
+          if (pixels[(y + dy) * TILE + x + dx]) {
+            links.push({ x: x - SOCKET, y: y - SOCKET, dx, dy, source: y * canvas.width + i * TILE + x });
+          }
+        }
+      }
+      return { pixels, links, radius: Math.ceil(radius + 1) };
     });
   }
 
@@ -62,7 +73,7 @@ export function createPlantRenderer(id: PlantId) {
   // same nearest source pixel, including overlaps where the front blade wins.
   function layOutTiles() {
     samples.fill(-1); owners.fill(0);
-    tiles!.forEach(({ pixels, radius }, i) => {
+    tiles!.forEach(({ pixels, links, radius }, i) => {
       const { x, y, cos, sin } = motion.pose[i], cx = x - box.x, cy = y - box.y;
       const left = Math.max(0, Math.floor(cx - radius)), right = Math.min(box.w - 1, Math.ceil(cx + radius));
       const top = Math.max(0, Math.floor(cy - radius)), bottom = Math.min(box.h - 1, Math.ceil(cy + radius));
@@ -76,6 +87,24 @@ export function createPlantRenderer(id: PlantId) {
           const at = row * box.w + col;
           samples[at] = v * atlas.naturalWidth + i * TILE + u;
           owners[at] = i;
+        }
+      }
+      if (!i || !motion.pose[i].angle && cx === Math.round(cx) && cy === Math.round(cy)) return;
+      function join(col: number, row: number, source: number) {
+        if (col < 0 || row < 0 || col >= box.w || row >= box.h) return;
+        const at = row * box.w + col;
+        if (owners[at] === i) return;
+        samples[at] = source;
+        owners[at] = i;
+      }
+      for (const link of links) {
+        const px = cx + link.x * cos - link.y * sin, py = cy + link.x * sin + link.y * cos;
+        const ax = Math.round(px), ay = Math.round(py);
+        const bx = Math.round(px + link.dx * cos - link.dy * sin), by = Math.round(py + link.dx * sin + link.dy * cos);
+        join(ax, ay, link.source);
+        join(bx, by, link.source + link.dy * atlas.naturalWidth + link.dx);
+        if (Math.abs(ax - bx) > 1 || Math.abs(ay - by) > 1) {
+          join(Math.round((ax + bx) / 2), Math.round((ay + by) / 2), link.source);
         }
       }
     });
