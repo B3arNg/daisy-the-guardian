@@ -38,8 +38,9 @@ export class RoomDust {
     daylight: (x: number, y: number) => number, reduced: boolean) {
     if (reduced || (part === 'night' && !beam)) {
       if (!reduced) this.time += dt;
+      // Pulls can still arrive between dark frames. Discard the fibres before daylight returns.
+      this.lint.length = 0;
       if (!this.dormant) {
-        this.lint.length = 0;
         for (const m of this.motes) { m.lit = -1; m.flash = 0; }
       }
       this.dormant = true;
