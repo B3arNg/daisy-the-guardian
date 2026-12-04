@@ -11,23 +11,8 @@ const RANGES: { id: Range; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
 ];
 
-function Jar({ color, dark }: { color: string; dark: string }) {
-  return (
-    <svg viewBox="0 0 9 11" width={18} height={22} shapeRendering="crispEdges" aria-hidden className="shrink-0">
-      <rect x="2" y="0" width="5" height="2" fill="#9a6038" />
-      <rect x="1" y="2" width="7" height="1" fill="#2b1a16" />
-      <rect x="0" y="3" width="9" height="7" fill="#2b1a16" />
-      <rect x="1" y="3" width="7" height="2" fill="#e3f2f5" />
-      <rect x="1" y="5" width="7" height="5" fill={color} />
-      <rect x="6" y="6" width="2" height="4" fill={dark} />
-      <rect x="1" y="3" width="1" height="4" fill="#ffffff" />
-      <rect x="1" y="10" width="7" height="1" fill="#2b1a16" />
-    </svg>
-  );
-}
-
-export default function ShelfPanel({ logs, now }: { logs: readonly EmotionLog[]; now: Date }) {
-  const [range, setRange] = useState<Range>('7d');
+export default function DiaryHistory({ logs, now }: { logs: readonly EmotionLog[]; now: Date }) {
+  const [range, setRange] = useState<Range>('all');
   const [emotion, setEmotion] = useState<string>('all');
 
   const inRange = useMemo(() => filterLogs(logs, { range, emotion: 'all' }, now), [logs, range, now]);
@@ -62,25 +47,25 @@ export default function ShelfPanel({ logs, now }: { logs: readonly EmotionLog[];
           </div>
         </fieldset>
       </div>
-      <p aria-live="polite" className="sr-only">{shown.length} hũ được hiển thị</p>
+      <p aria-live="polite" className="sr-only">{shown.length} trang được hiển thị</p>
       {groups.length === 0 ? (
         <div className="shelf-empty">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/game/daisy-face.png" alt="" width={48} height={48} className="pixelated" />
           <div>
-            <p>{logs.length === 0 ? 'Mình chừa chỗ cho hũ đầu tiên rồi. Hẹn bạn ở bếp nhé!' : 'Chưa có hũ nào trong phần bạn chọn.'}</p>
-            {logs.length > 0 && <button type="button" className="paper-choice" onClick={() => { setRange('all'); setEmotion('all'); }}>Xem tất cả hũ</button>}
+            <p>{logs.length === 0 ? 'Cuốn sổ còn trống. Chọn “Viết một trang” để bắt đầu nhé.' : 'Chưa có trang nào trong phần bạn chọn.'}</p>
+            {logs.length > 0 && <button type="button" className="paper-choice" onClick={() => { setRange('all'); setEmotion('all'); }}>Xem tất cả các trang</button>}
           </div>
         </div>
       ) : groups.map(g => (
         <section className="ledger-day" key={g.key}>
-          <h3 className="ledger-date font-display">{dayLabel(g.date, now)} <span>{g.logs.length} hũ</span></h3>
+          <h3 className="ledger-date font-display">{dayLabel(g.date, now)} <span>{g.date.getFullYear()} · {g.logs.length} trang</span></h3>
           <ul>
             {g.logs.map(l => {
               const m = metaFor(l.core_emotion);
               return (
                 <li className="ledger-entry" key={l.id}>
-                  <span className="ledger-jar" style={{ backgroundColor: m.soft }}><Jar color={m.color} dark={m.dark} /></span>
+                  <span className="ink-swatch" aria-hidden style={{ backgroundColor: m.color, borderColor: m.dark }} />
                   <div className="ledger-words">
                     <p><strong className="font-display">{coreLabel(l.core_emotion)}</strong>
                       <span>{wordLabel(l.secondary_emotion)} · {wordLabel(l.tertiary_emotion)}</span></p>

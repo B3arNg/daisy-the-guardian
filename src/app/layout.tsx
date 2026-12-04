@@ -3,7 +3,7 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: 'Nhà Daisy',
-  description: 'Làm một món cho Daisy mỗi khi lòng bạn có chuyện. Cô hamster sẽ cất nó vào kệ hũ.',
+  description: 'Ghé phòng Daisy, viết vài dòng vào Diary, bốc món đi ăn và đánh dấu ngày dâu.',
 }
 
 export const viewport: Viewport = {

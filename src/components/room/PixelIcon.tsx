@@ -1,6 +1,22 @@
 // Small pixel icons rendered as crisp SVG rects. Decorative unless a label is passed.
 
 const ICONS: Record<string, { rows: string[]; palette: Record<string, string> }> = {
+  book: {
+    rows: ['.kkkkkkkk.', 'kbrrrrrrrk', 'kbrhhhrrrk', 'kbrhjhrrrk', 'kbrhhhrrrk', 'kbrrrrrrrk', 'kbrrrrrrrk', 'kppppppppk', '.kppppjppk', '..kkkkjkk.'],
+    palette: { k: '#52332e', b: '#803f40', r: '#a85b55', h: '#dfa873', j: '#e9bc52', p: '#f3dfaf' },
+  },
+  fridge: {
+    rows: ['.kkkkkkkk.', 'kyyyyyyyyk', 'kYyyyyyyyk', 'kYyyyyhhyk', 'kkkkkkkkkk', 'kYyyyyhhyk', 'kYyyyyyyyk', 'kYyyyyyyyk', 'kyyyyyyyyk', '.kkkkkkkk.'],
+    palette: { k: '#775335', Y: '#ffe39b', y: '#edbb61', h: '#8e704e' },
+  },
+  berry: {
+    rows: ['...gg...', '.ggGgg..', '..rRRr..', '.rRyyRr.', '.rRyRRr.', '..RRyr..', '...rr...'],
+    palette: { g: '#506a45', G: '#7f995e', r: '#943e46', R: '#c75658', y: '#f8cb85' },
+  },
+  meal: {
+    rows: ['.........h..h.', '........h..h..', '...s...h..h...', '....s.h..h....', '.....h..h.....', '.kkkkkkkkkkkk.', 'kYooYOgoYooYYk', '.kppppppppppk.', '..kPppppppPk..', '...kPPPPPPk...', '....kkkkkk....', '....khhhhk....'],
+    palette: { k: '#64432f', h: '#ac7149', Y: '#edbd69', o: '#bd713d', O: '#a65435', g: '#708e48', p: '#e6e6d2', P: '#9eafa3', s: '#beaa8d' },
+  },
   cheese: {
     rows: [
       '......kk..',

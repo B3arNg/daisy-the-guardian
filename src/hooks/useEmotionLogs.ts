@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../utils/supabase';
 import type { EmotionLog } from '../game/stats';
 
@@ -11,61 +11,60 @@ export interface NewLog {
   notes: string;
 }
 
-/**
- * The signed-in user's logs, newest first. One fetch, then a refetch on any realtime change to
- * this user's rows. RLS limits rows to the owner; the filter keeps the query and channel narrow.
- */
+const fields = 'id, created_at, core_emotion, secondary_emotion, tertiary_emotion, notes';
+const pageSize = 500;
+
 export function useEmotionLogs(userId: string) {
   const [logs, setLogs] = useState<EmotionLog[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const currentRead = useRef<AbortController | null>(null);
 
   const refetch = useCallback(async () => {
-    const { data, error: err } = await supabase
-      .from('emotion_logs')
-      .select('id, created_at, core_emotion, secondary_emotion, tertiary_emotion, notes')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-    if (err) {
-      setError('Chưa tải được kệ hũ. Kiểm tra kết nối rồi tải lại.');
-    } else {
-      setError(null);
-      setLogs((data ?? []) as EmotionLog[]);
+    currentRead.current?.abort();
+    const controller = new AbortController();
+    currentRead.current = controller;
+    try {
+      const rows: EmotionLog[] = [];
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase.from('emotion_logs').select(fields)
+          .eq('user_id', userId).order('created_at', { ascending: false }).order('id', { ascending: false })
+          .range(from, from + pageSize - 1).abortSignal(controller.signal);
+        if (controller.signal.aborted) return;
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < pageSize) break;
+      }
+      setLogs(rows);
+      setError(false);
+    } catch {
+      if (!controller.signal.aborted) setError(true);
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
     }
-    setLoading(false);
   }, [userId]);
 
   useEffect(() => {
     let active = true;
-    const run = () => {
-      if (active) void refetch();
-    };
-    // first load runs in a microtask so state updates happen outside the effect body
+    const run = () => { if (active) void refetch(); };
     queueMicrotask(run);
-    const channel = supabase
-      .channel(`emotion_logs_${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'emotion_logs', filter: `user_id=eq.${userId}` }, run)
+    const channel = supabase.channel('emotion_logs_' + userId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'emotion_logs', filter: 'user_id=eq.' + userId }, run)
       .subscribe();
-    return () => {
-      active = false;
-      supabase.removeChannel(channel);
-    };
+    return () => { active = false; currentRead.current?.abort(); void supabase.removeChannel(channel); };
   }, [userId, refetch]);
 
-  const addLog = useCallback(
-    async (log: NewLog) => {
-      const { data, error: err } = await supabase
-        .from('emotion_logs')
-        .insert([{ user_id: userId, ...log }])
-        .select('id, created_at, core_emotion, secondary_emotion, tertiary_emotion, notes')
-        .single();
-      if (err || !data) throw new Error('Chưa lưu được món này. Thử lại nhé.');
-      // show it immediately; the realtime refetch will confirm it
-      setLogs(prev => (prev.some(l => l.id === data.id) ? prev : [data as EmotionLog, ...prev]));
-      return data as EmotionLog;
-    },
-    [userId],
-  );
+  const addLog = async (log: NewLog, id: string) => {
+    const inserted = await supabase.from('emotion_logs').insert({ id, user_id: userId, ...log }).select(fields).single();
+    // A lost response can follow a committed insert. Retry the same draft without duplicating it.
+    const result = inserted.error?.code === '23505'
+      ? await supabase.from('emotion_logs').select(fields).eq('user_id', userId).eq('id', id).single()
+      : inserted;
+    if (result.error || !result.data) throw new Error('Chưa lưu được trang này.');
+    const row: EmotionLog = result.data;
+    setLogs(previous => previous.some(entry => entry.id === id) ? previous : [row, ...previous]);
+    void refetch();
+  };
 
   return { logs, loading, error, refetch, addLog };
 }

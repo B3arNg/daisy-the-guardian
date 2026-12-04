@@ -66,8 +66,8 @@ export const WORD_VI: Record<string, string> = {
   Repelled: 'Muốn tránh xa', Horrified: 'Khiếp sợ', Hesitant: 'Ngần ngại',
 };
 
-export const isCoreEmotion = (value: string): value is CoreEmotion => value in EMOTION_META;
+export const isCoreEmotion = (value: string): value is CoreEmotion => Object.hasOwn(EMOTION_META, value);
 
 export const coreLabel = (value: string) => (isCoreEmotion(value) ? EMOTION_META[value].label : value);
-export const wordLabel = (value: string) => WORD_VI[value] ?? value;
+export const wordLabel = (value: string) => Object.hasOwn(WORD_VI, value) ? WORD_VI[value] : value;
 export const metaFor = (value: string): EmotionMeta => (isCoreEmotion(value) ? EMOTION_META[value] : EMOTION_META.Joy);

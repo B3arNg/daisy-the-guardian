@@ -1,6 +1,4 @@
 // Daisy talks in short Vietnamese lines. The food and feeling names live in emotionMeta.
-import { coreLabel, type CoreEmotion } from './emotionMeta';
-import type { EmotionLog } from './stats';
 
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -33,19 +31,6 @@ export function greeting(name: string, now: Date) {
   ]);
 }
 
-export function nudge(logs: readonly EmotionLog[], todayCount: number, streakDays: number) {
-  if (!logs.length) return 'Mình dọn kệ xong rồi. Món đầu tiên bạn muốn làm là gì?';
-  if (todayCount === 0) {
-    if (['Sadness', 'Fear', 'Anger'].includes(logs[0].core_emotion)) {
-      return `Hôm trước bạn thấy ${coreLabel(logs[0].core_emotion).toLowerCase()}. Hôm nay thế nào? Mình nghe nè.`;
-    }
-    return 'Mình vừa nghe tiếng chân bạn. Hai má tự dưng chừa chỗ.';
-  }
-  if (streakDays >= 3) return `${streakDays} ngày liền có món. Mình đếm bằng hạt, hết cả một má!`;
-  return todayCount === 1
-    ? 'Hôm nay có một hũ mới. Mình vặn nắp kỹ lắm rồi.'
-    : `Hôm nay mình đếm được ${todayCount} hũ. Đếm lại một lần cho chắc nha?`;
-}
 
 export const PET_LINES = [
   'Nhột má mình rồi!', 'Đừng nói ai nha. Mình giấu phô mai dưới gối.',
@@ -71,58 +56,19 @@ export const IDLE_LINES = [
   'Mình giấu hạt kỹ quá. Giờ phải chờ nó mọc cây thôi.',
   'Nghe sột soạt không? À, bụng mình.',
   'Mình đếm râu trong kính. Nghiêng đầu một cái là quên mất.',
-  'Mình xếp hũ theo ngày. Xếp theo mùi thì đói lắm.',
+  'Mình vừa cất hạt lên kệ. Cất dưới gối nằm hơi cộm.',
   'Có hạt nào lăn dưới ghế không nhỉ? Mình nghe cộp một tiếng.',
   'Mình vừa ngồi xuống thì nắng chạy sang đầu kia tấm thảm.',
   'Tấm rèm khẽ động là mình biết có gió. Tai mình cũng báo y vậy.',
 ];
 
-export const AFTER_TREAT: Record<CoreEmotion, string[]> = {
-  Joy: [
-    'Mình cười rơi cả vụn bánh rồi nè!', 'Miếng giòn nhất mình chừa cho bạn đó.',
-    'Kể khúc vui đó lần nữa đi. Mình nhai xong rồi!',
-    'Miếng bánh này mình nhai chậm lắm. Chuyện vui mà, tiếc chứ.',
-  ],
-  Sadness: [
-    'Mình dịch gối qua rồi. Bạn ngồi cạnh mình nha.',
-    'Hũ này mình cất nhẹ tay. Bạn muốn kể tiếp thì mình nghe.',
-    'Cà phê hơi đắng. Mình ở đây với bạn một lát.',
-    'Mình đẩy bát sang bên rồi. Bạn cứ ngồi thêm nha.',
-  ],
-  Anger: [
-    'Mình đặt tách xuống rồi. Bạn cứ kể tiếp đi.',
-    'Bực thiệt ha. Mình ngồi đây nghe bạn.',
-    'Tai mình dựng cả lên rồi. Rồi chuyện gì xảy ra?',
-    'Mình nghe nè. Phần bánh để sau cũng được.',
-  ],
-  Fear: [
-    'Mình canh cửa cho. Bạn ngồi chỗ ấm này nhé.',
-    'Mình ngồi sát lại một chút được không?',
-    'Tiếng lách tách là chân mình đó. Mình vẫn ở đây.',
-    'Mình ngồi ngay đây. Bạn cứ kể chậm thôi.',
-  ],
-  Surprise: [
-    'Ủa, rồi sao nữa? Mình quên nhai luôn!',
-    'Mình suýt đánh rơi miếng dâu. Kể tiếp đi bạn!',
-    'Hai tai mình dựng lên cùng lúc rồi nè.',
-    'Mình còn đang cầm nguyên miếng bánh! Thế rồi sao?',
-  ],
-  Disgust: [
-    'Nghe bạn kể mà mũi mình cũng chun lại.',
-    'Mình dịch ghế qua rồi. Lại đây ăn kem với mình nha.',
-    'Mình nghe rõ rồi. Cái cảm giác đó khó chịu thiệt.',
-    'Mình nhích bát qua cho bạn chút chỗ ngồi nè.',
-  ],
-};
-
-export const afterTreat = (core: CoreEmotion) => pick(AFTER_TREAT[core]);
 export const pickLine = pick;
 
 export const OBJECT_LABEL = {
   leftCurtain: 'Rèm cửa bên trái', rightCurtain: 'Rèm cửa bên phải',
   lamp: 'Đèn đứng', wheel: 'Bánh xe', bowl: 'Bát của Daisy',
   trailingPlant: 'Cây dây leo trên tủ lạnh', uprightPlant: 'Chậu cây cạnh bếp',
-  kitchen: 'Bếp nhỏ', shelf: 'Kệ hũ', calendar: 'Lịch tường',
+  diary: 'Diary', fridge: 'Tủ lạnh', shelf: 'Kệ hũ', calendar: 'Lịch ngày dâu',
 } as const;
 
 export const OBJECT_HINT = {
@@ -130,10 +76,11 @@ export const OBJECT_HINT = {
   rightCurtain: 'Kéo rèm hoặc chạm để đổi độ mở',
   lamp: 'Kéo chụp đèn · Chạm để bật hoặc tắt',
   wheel: 'Vuốt vành bánh · Nhấn ← hoặc → để xoay',
-  bowl: 'Chạm vào thành bát',
+  bowl: 'Chạm để cho Daisy ăn, vuốt để lay bát',
   trailingPlant: 'Chạm hoặc vuốt những ngọn dây leo',
   uprightPlant: 'Chạm hoặc vuốt những chiếc lá',
-  kitchen: 'Chọn cảm xúc và làm món',
-  shelf: 'Mở kệ hũ đã cất',
-  calendar: 'Xem những ngày đã ghé bếp',
+  diary: 'Viết và đọc lại nhật ký',
+  fridge: 'Bốc một món để đi ăn',
+  shelf: 'Chạm vào hũ hoặc dùng phím mũi tên để lay từng hũ',
+  calendar: 'Đánh dấu hoặc bỏ dấu từng ngày',
 } as const;

@@ -4,7 +4,7 @@
 
 ## 1. What This Is
 
-A private mood journal presented as a small pixel game in Vietnamese. Signed out, you stand in front of Daisy's house; signed in, you are in Daisy the hamster's room at your real local time. Making a treat in the kitchen logs a mood through the three-step wheel (core, secondary, tertiary) plus an optional note; Daisy walks to her bowl and eats it, and the treat becomes a jar on the shelf (history with filters) and a cell on the wall calendar (week and 30-day view). Single-user-scoped: everyone sees only their own rows.
+A private Vietnamese pixel room. Signed in, open Diary under the window to write, read older pages or review 7/30-day summaries. The yellow fridge suggests a dish for eating out. The wall calendar records manual period dates. Tapping the bowl feeds Daisy. Both kinds of saved data are scoped to the signed-in account.
 
 Design system is **Daisy's Room** (`docs/DESIGN.md`): wood frames, paper windows, honey for the main action, Tiny5 + VT323 fonts (both with Vietnamese glyphs), canvas scenes scaled by whole device pixels.
 
@@ -38,7 +38,7 @@ src/components/
   Auth.tsx, OutsideScene.tsx      sign-in over the house scene
   room/DaisyHome.tsx              signed-in shell: HUD, scene, dialogue, bottom bar, windows
   room/RoomScene.tsx              canvas loop, camera, hotspots, Daisy button
-  room/{Kitchen,Shelf,Calendar}Panel.tsx, GameWindow.tsx, DialogueBox.tsx, PixelIcon.tsx
+  room/Diary{Panel,Entry,History,Summary}.tsx, FridgePanel.tsx, CalendarPanel.tsx, GameWindow.tsx
 src/game/             room.ts, outside.ts, sprites.ts, pixel.ts (drawing); daisy.ts (behaviour);
                       stats.ts (pure log maths); emotionMeta.ts (VN labels, colours); copy.ts (Daisy's lines)
 src/hooks/useEmotionLogs.ts   fetch + realtime refetch + insert for the signed-in user
@@ -49,7 +49,7 @@ test/                 node --test suites
 
 ## 4. Data Model
 
-One table: **`emotion_logs`**.
+**`emotion_logs`** keeps the original journal schema.
 
 | Column | Notes |
 |---|---|
@@ -61,10 +61,9 @@ One table: **`emotion_logs`**.
 | `notes` | free text — **plural**, easy to mistype as `note` |
 | `created_at` | timestamptz; sort and filter key |
 
-**Access surface is deliberately narrow.** The app only ever calls `.select()` and `.insert()`.
-There is no update or delete path anywhere in `src/`, and RLS is documented as SELECT/INSERT
-only (`auth.uid() = user_id`). **Adding edit or delete UI requires writing the matching RLS
-policies first** — without them the calls fail silently at the policy layer.
+Diary selects and inserts owner rows. Draft choices can be revised before save. Existing pages keep their UUID, original values, note and timestamp. An insert retry reuses its draft UUID. Reads page through history.
+
+**`period_days`** stores one PostgreSQL `date` per `(user_id, day)`. The authenticated owner can select, insert and delete their rows. The UI reads one local calendar month at a time. There is no prediction or mood-to-period mapping. The [versioned migration](supabase/migrations/20261204090000_period_days.sql) runs in the isolated local preview. The hosted project requires explicit authorization to apply it.
 
 ## 5. Auth & Security
 
@@ -72,12 +71,11 @@ policies first** — without them the calls fail silently at the policy layer.
 - `src/app/page.tsx` is the gate: `getSession()` on mount plus an `onAuthStateChange`
   subscription; unauthenticated renders `<Auth />`.
 - Tenancy is enforced by RLS (own-row SELECT/INSERT/UPDATE/DELETE on `emotion_logs`; the open "for all users" policies were dropped on 2026-11-18). The browser uses only the anon key. The server-only `SUPABASE_SERVICE_ROLE_KEY` is used solely by `/api/auth/sign-in`; never use it to work around a policy.
-- `utils/supabase.ts` degrades to empty strings + a console warning when env is missing, so a
-  build succeeds without credentials but the app cannot read or write.
+- `utils/supabase.ts` requires a valid app URL and anon key to initialize.
 
 ## 6. Realtime
 
-One Postgres-changes channel per signed-in user (`emotion_logs_<userId>`, filter `user_id=eq.<id>`) in `useEmotionLogs`; any change triggers a refetch. A new log is also added to local state from the insert response, so the shelf updates without waiting.
+Opening Diary fetches its owner’s pages and subscribes to filtered Postgres changes until the book closes. Saving displays the returned row immediately. The calendar fetches on open, month navigation and retry.
 
 ## 7. Run / Verify / Deploy
 

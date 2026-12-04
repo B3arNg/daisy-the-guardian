@@ -59,5 +59,5 @@ export default function Home() {
   if (!session) return <Auth />;
 
   const username = profile?.name || session.user.email?.split('@')[0] || 'bạn';
-  return <DaisyHome userId={session.user.id} username={username} />;
+  return <DaisyHome key={session.user.id} userId={session.user.id} username={username} />;
 }

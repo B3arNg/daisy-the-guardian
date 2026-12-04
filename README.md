@@ -1,6 +1,6 @@
 # Daisy the Guardian
 
-A private mood journal as a small pixel game (Vietnamese UI). In Daisy the hamster's room, making a treat in the kitchen logs how you feel; Daisy eats it, the treat becomes a jar on her shelf (history) and a mark on the wall calendar (week and month).
+Daisy’s pixel room has a Vietnamese interface. Write and revisit feelings in Diary, draw a dish for eating out from the yellow fridge, and mark individual period dates on the wall calendar. Tap the bowl to feed Daisy.
 
 Stack: Next.js 16 (App Router), React 19, Tailwind CSS v4, Supabase (Postgres, Auth, Realtime). Scenes are drawn on `<canvas>` (`src/game/`). Fonts are Google Fonts `<link>` tags in `src/app/layout.tsx` (Tiny5, VT323). Add `?hour=22` to the URL to preview another time of day.
 

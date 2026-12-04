@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, SHELF_SLOTS, drawBowl, drawJars, drawLiveDecor, drawMarker, drawParticles, drawWheel, drawWindowSky, foodBounds, jarAt, jarFoot, touchesFood,
+  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, PANTRY_JARS, drawBowl, drawJars, drawLiveDecor, drawMarker, drawParticles, drawWheel, drawWindowSky, foodBounds, jarAt, jarFoot, touchesFood,
   type HotspotId, type RoomObject, type Particle,
 } from '../../game/room';
 import { Daisy } from '../../game/daisy';
@@ -13,18 +13,13 @@ import { RoomDust } from '../../game/roomDust';
 import { createWindowLight } from '../../game/windowLight';
 import { FurStroke, RockingMotion, WHEEL_HOLD_MS, WheelMotion, type RoomPoint } from '../../game/roomMotion';
 import { PLANT_IDS, createPlantRenderer, isPlant, plantBounds, type PlantId } from '../../game/plants';
-import { dayPart, isSleepTime, type DayBucket, type EmotionLog } from '../../game/stats';
+import { dayPart, isSleepTime } from '../../game/stats';
 import { TREATS } from '../../game/sprites';
 import type { CoreEmotion } from '../../game/emotionMeta';
 import { OBJECT_HINT, OBJECT_LABEL } from '../../game/copy';
 
-export interface FeedSignal {
-  core: CoreEmotion;
-  nonce: number;
-}
-
 const MIN_VIEW = 112; // narrowest slice of the room (logical px) shown on small screens
-const ORDER: RoomObject[] = ['kitchen', ...CURTAIN_IDS, 'trailingPlant', 'uprightPlant', 'calendar', 'lamp', 'shelf', 'wheel', 'bowl'];
+const ORDER: RoomObject[] = ['fridge', 'diary', ...CURTAIN_IDS, 'trailingPlant', 'uprightPlant', 'calendar', 'lamp', 'shelf', 'wheel', 'bowl'];
 type PointerOwner = RoomObject | 'daisy' | 'camera';
 
 interface Layout {
@@ -68,30 +63,23 @@ function computeLayout(cssW: number, cssH: number, dpr: number): Layout {
 }
 
 export default function RoomScene({
-  logs,
-  week,
   reduced,
   hourOverride,
   autoLampOn,
-  feed,
+  onFeed,
   onOpen,
   onPet,
   onAte,
   onWidth,
-  ready,
 }: {
-  logs: readonly EmotionLog[];
-  week: readonly DayBucket[];
   reduced: boolean;
   hourOverride: number | null;
   autoLampOn: boolean;
-  feed: FeedSignal | null;
+  onFeed: () => void;
   onOpen: (id: HotspotId) => void;
   onPet: (sleeping: boolean) => void;
-  onAte: (core: CoreEmotion) => void;
+  onAte: () => void;
   onWidth?: (cssWidth: number) => void;
-  /** false until the first fetch finishes, so the initial load does not sparkle */
-  ready: boolean;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -121,7 +109,7 @@ export default function RoomScene({
   const plantArt = useRef<Partial<Record<PlantId, ReturnType<typeof createPlantRenderer>>>>({});
   const mouseSample = useRef<{ x: number; y: number; time: number } | null>(null);
   const dish = useRef(new RockingMotion());
-  const jars = useRef(new Map<string, RockingMotion>());
+  const jars = useRef(new Map<number, RockingMotion>());
   const brushedJar = useRef<number>(-1);
   const lastBrush = useRef<RoomPoint | null>(null);
   const brushDirection = useRef(0);
@@ -133,9 +121,9 @@ export default function RoomScene({
   const tilt = useRef({ angle: 0, release: null as { angle: number; time: number } | null });
   const tapTarget = useRef<EventTarget | null>(null);
   const hoverRef = useRef<RoomObject | null>(null);
-  const live = useRef({ logs, week, reduced, hourOverride, layout, onAte, lampOn });
+  const live = useRef({ reduced, hourOverride, layout, onAte, lampOn });
   useLayoutEffect(() => {
-    live.current = { logs, week, reduced, hourOverride, layout, onAte, lampOn };
+    live.current = { reduced, hourOverride, layout, onAte, lampOn };
   });
 
   // ---- size ----
@@ -161,13 +149,13 @@ export default function RoomScene({
     if (layout) onWidth?.(Math.round(layout.viewW * layout.s));
   }, [layout, onWidth]);
 
-  // ---- feeding ----
-  useEffect(() => {
-    if (!feed) return;
-    bowl.current.treat = feed.core;
-    if (!live.current.reduced) dish.current.kick(-1.8);
-    daisy.current.feed(live.current.reduced);
-  }, [feed]);
+  const feedDaisy = () => {
+    if (bowl.current.treat) return;
+    bowl.current.treat = 'Joy';
+    if (!reduced) dish.current.kick(-1.8);
+    daisy.current.feed(reduced);
+    onFeed();
+  };
 
   useEffect(() => {
     daisy.current.events = {
@@ -181,23 +169,10 @@ export default function RoomScene({
         for (let i = 0; !live.current.reduced && i < 5; i++) {
           particles.current.push({ kind: 'heart', x: d.x - 8 + i * 4, y: d.y - 40, vx: (i - 2) * 3, vy: -14 - i * 2, life: 1.5, max: 1.5 });
         }
-        if (core) live.current.onAte(core);
+        if (core) live.current.onAte();
       },
     };
   }, []);
-
-  // sparkle on the newest jar when the shelf grows
-  const prevCount = useRef<number | null>(null);
-  useEffect(() => {
-    if (!ready) return;
-    if (!live.current.reduced && prevCount.current !== null && logs.length > prevCount.current) {
-      const foot = jarFoot(0);
-      for (let i = 0; i < 6; i++) {
-        particles.current.push({ kind: 'sparkle', x: foot.x + Math.cos(i) * 4, y: foot.y - 6 + Math.sin(i) * 3, vx: Math.cos(i) * 8, vy: Math.sin(i) * 8 - 4, life: 0.9, max: 0.9 });
-      }
-    }
-    prevCount.current = logs.length;
-  }, [logs.length, ready]);
 
   // ---- animation loop ----
   useEffect(() => {
@@ -251,16 +226,16 @@ export default function RoomScene({
     const tick = (t: number) => {
       const dt = Math.min(0.25, (t - last) / 1000);
       last = t;
-      const { logs: lg, week: wk, reduced: rm, hourOverride: ho, layout: lay } = live.current;
+      const { reduced: rm, hourOverride: ho, layout: lay } = live.current;
       const now = new Date();
       if (ho !== null) now.setHours(ho);
       const part = dayPart(now);
       const sleepTime = isSleepTime(now);
       const d = daisy.current;
 
-      const key = `${now.toDateString()}|${now.getHours()}:${now.getMinutes()}|${wk.map(x => x.dominant).join(',')}`;
+      const key = `${now.toDateString()}|${now.getHours()}:${now.getMinutes()}`;
       if (key !== staticKey) {
-        drawLiveDecor(l, { now, week: wk });
+        drawLiveDecor(l, now);
         staticKey = key;
       }
 
@@ -330,7 +305,7 @@ export default function RoomScene({
       const beam = ready(base) ? lamp.draw(pose.angle, live.current.lampOn) : null;
       if (ready(base)) dust.draw(b, dt, part, beam, daylight.illumination, rm);
       b.drawImage(layer, 0, 0);
-      drawJars(b, lg, jars.current);
+      drawJars(b, jars.current);
       if (ready(wheelTurn) && ready(wheelFront)) drawWheel(b, wheelTurn, wheelFront, wheel.current.angle);
       const paintDish = () => {
         if (ready(bowlBody)) drawBowl(b, bowlBody, dish.current.value, treat, bite);
@@ -447,11 +422,10 @@ export default function RoomScene({
   };
 
   const rockJar = (index: number, impulse: number) => {
-    const log = live.current.logs[index];
-    if (!log || index < 0 || index >= SHELF_SLOTS || live.current.reduced) return;
-    const rocking = jars.current.get(log.id) ?? new RockingMotion();
+    if (index < 0 || index >= PANTRY_JARS.length || live.current.reduced) return;
+    const rocking = jars.current.get(index) ?? new RockingMotion();
     rocking.kick(impulse);
-    jars.current.set(log.id, rocking);
+    jars.current.set(index, rocking);
   };
 
   const brushShelf = (p: RoomPoint, dx: number) => {
@@ -461,7 +435,7 @@ export default function RoomScene({
     const sign = Math.sign(dx);
     for (let i = 1; i <= steps; i++) {
       const x = start.x + (p.x - start.x) * i / steps, y = start.y + (p.y - start.y) * i / steps;
-      const index = jarAt(x, y, live.current.logs.length);
+      const index = jarAt(x, y, PANTRY_JARS.length);
       const reversed = Math.abs(dx) > 0.65 && sign !== brushDirection.current;
       if (index >= 0 && (index !== brushedJar.current || reversed)) {
         const direction = sign || (x < jarFoot(index).x ? 1 : -1);
@@ -488,8 +462,8 @@ export default function RoomScene({
     if (!layout || !e.isPrimary || e.button !== 0 || drag.current) return;
     const p = roomPoint(e);
     // On narrow screens the planks, counter and calendar still allow a camera swipe.
-    const paper = owner === 'calendar' || owner === 'kitchen'
-      || (owner === 'shelf' && jarAt(p.x, p.y, logs.length) === -1);
+    const paper = owner === 'calendar' || owner === 'fridge' || owner === 'diary'
+      || (owner === 'shelf' && jarAt(p.x, p.y, PANTRY_JARS.length) === -1);
     const kind = paper ? 'camera' : owner;
     tapTarget.current = null;
     if (owner === 'camera' && layout.viewW >= ROOM_W) return;
@@ -618,7 +592,7 @@ export default function RoomScene({
           onPointerDown={e => beginDrag(e, 'camera')}
           {...pointerEvents}
           role="img"
-          aria-label="Phòng Daisy có bếp bên trái, cửa sổ ở giữa, lịch và kệ hũ bên phải."
+          aria-label="Tủ lạnh bên trái, cuốn Diary trên ghế dưới cửa sổ, lịch ngày dâu và kệ hũ bên phải."
         />
         {layout && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -636,7 +610,7 @@ export default function RoomScene({
             <div ref={layerRef} className="absolute top-0 left-0" style={{ width: ROOM_W * layout.s, height: ROOM_H * layout.s }}>
               {ORDER.map(id => {
                 const r = isPlant(id) ? plantBounds(id) : HOTSPOTS[id];
-                const physical = isPlant(id) || isCurtain(id) || id === 'lamp' || id === 'wheel' || id === 'bowl';
+                const physical = isPlant(id) || isCurtain(id) || id === 'lamp' || id === 'wheel' || id === 'bowl' || id === 'shelf';
                 return (
                   <button
                     key={id}
@@ -645,7 +619,7 @@ export default function RoomScene({
                     data-room-object={id}
                     className={`on-dark pointer-events-auto absolute bg-transparent ${physical ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
                     style={{ left: r.x * layout.s, top: r.y * layout.s, width: r.w * layout.s, height: r.h * layout.s,
-                      touchAction: physical || id === 'shelf' ? 'none' : 'pan-y',
+                      touchAction: physical ? 'none' : 'pan-y',
                       clipPath: isPlant(id) || isCurtain(id) ? `url("#${hintId}-clip-${id}")`
                         : id === 'wheel' || id === 'bowl' ? 'ellipse(50% 50% at 50% 50%)' : undefined,
                       zIndex: id === 'bowl' ? 1 : undefined }}
@@ -663,6 +637,9 @@ export default function RoomScene({
                         wheel.current.nudge(e.detail && e.clientX < box.left + box.width / 2 ? -1 : 1, reduced);
                       } else if (id === 'bowl') {
                         if (e.detail === 0) touchDish({ x: BOWL.x + 4, y: BOWL.y + 2 }, 3.6);
+                        feedDaisy();
+                      } else if (id === 'shelf') {
+                        if (e.detail === 0) rockJar(0, 4);
                       } else onOpen(id);
                     }}
                     onKeyDown={e => {
@@ -676,8 +653,7 @@ export default function RoomScene({
                       const sign = e.key === 'ArrowLeft' ? -1 : 1;
                       if (id === 'wheel') wheel.current.nudge(sign, reduced);
                       else {
-                        const n = Math.min(SHELF_SLOTS, logs.length);
-                        if (!n) return;
+                        const n = PANTRY_JARS.length;
                         shelfKey.current = shelfKey.current < 0 ? (sign > 0 ? 0 : n - 1) : (shelfKey.current + sign + n) % n;
                         rockJar(shelfKey.current, sign * 6);
                       }
@@ -689,7 +665,8 @@ export default function RoomScene({
                     }}
                     onBlur={() => setHot(null)}
                     aria-label={physical ? OBJECT_LABEL[id] : `${OBJECT_LABEL[id]}. ${OBJECT_HINT[id]}`}
-                    aria-describedby={physical || id === 'shelf' ? `${hintId}-${id}` : undefined}
+                    aria-haspopup={physical ? undefined : 'dialog'}
+                    aria-describedby={physical ? `${hintId}-${id}` : undefined}
                     aria-pressed={id === 'lamp' ? lampOn : undefined}
                   />
                 );

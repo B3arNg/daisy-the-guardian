@@ -1,13 +1,13 @@
 // Daisy's room at runtime, 256x144 logical pixels. The painted room is the bitmap exported from
 // art/room.aseprite (npm run art): `room.png`, the basket front drawn over a sleeping Daisy
 // (`room-bed-front.png`) and the window glass mask (`room-glass-mask.png`). This module draws
-// what changes: the dusk and night sky behind the glass, clock hands, calendar date and week,
+// what changes: the dusk and night sky behind the glass, clock hands, calendar date,
 // jars on the shelves, the treat in the bowl, particles, the hover marker and the lighting.
 import { digits, digitsWidth, dither, dot, ellipse, hash, hline, line, rect, shade, sprite, type Ctx } from './pixel';
-import { HEART, SPARKLE, TREATS, ZED } from './sprites';
-import { GOLD, INK, PAPER, ROSE, WOOD, rampOf } from './palette';
-import { EMOTION_META, isCoreEmotion, type CoreEmotion } from './emotionMeta';
-import type { DayBucket, DayPart, EmotionLog } from './stats';
+import { DIARY_STAND, DIARY_PALETTE, HEART, SPARKLE, TREATS, ZED } from './sprites';
+import { GOLD, INK, ROSE, WOOD, rampOf } from './palette';
+import type { CoreEmotion } from './emotionMeta';
+import type { DayPart } from './stats';
 import { CURTAIN_BOUNDS, type CurtainId } from './curtains';
 import { AXLE, type RockingMotion, type RoomPoint } from './roomMotion';
 import { PLANTS, type PlantId } from './plants';
@@ -32,16 +32,17 @@ export const ROOM_ART = {
   bowlBody: '/game/room-bowl-body.png',
 };
 
-export type HotspotId = 'kitchen' | 'shelf' | 'calendar';
+export type HotspotId = 'diary' | 'fridge' | 'calendar';
 export interface Rect { x: number; y: number; w: number; h: number }
 
-export type RoomObject = HotspotId | 'lamp' | 'wheel' | 'bowl' | PlantId | CurtainId;
+export type RoomObject = HotspotId | 'shelf' | 'lamp' | 'wheel' | 'bowl' | PlantId | CurtainId;
 export const HOTSPOTS: Record<RoomObject, Rect> = {
   ...CURTAIN_BOUNDS,
   trailingPlant: PLANTS.trailingPlant,
   uprightPlant: PLANTS.uprightPlant,
   lamp: { x: 197, y: 40, w: 21, h: 67 },
-  kitchen: { x: 4, y: 40, w: 98, h: 70 },
+  diary: { x: 131, y: 77, w: 29, h: 22 },
+  fridge: { x: 5, y: 42, w: 36, h: 66 },
   calendar: { x: 172, y: 36, w: 24, h: 32 },
   shelf: { x: 219, y: 28, w: 37, h: 46 },
   wheel: { x: 15, y: 100, w: 38, h: 38 },
@@ -57,24 +58,19 @@ export const BED = { x: 236, y: 111 };
 /** Daisy's feet when she runs in the painted wheel. */
 export const WHEEL = { x: 34, y: 133 };
 export const WALK = { minX: 60, maxX: 212, minY: 113, maxY: 138 };
-export const SHELF_SLOTS = 10;
+export const PANTRY_JARS = ['#dba157', '#af6648', '#8f9c66', '#bb7471', '#b3a58b', '#b6a766', '#a27855'] as const;
 
 const CLOCK = { x: 72, y: 27 };
 const CAL = { x: 174, y: 40, w: 20 };
 const SHELVES = [40, 62];
 const GLASS = { x: 116, y: 26, w: 52, h: 52 };
 
-// ---------- live decor (redrawn when the minute or the logs change) ----------
-
-export interface LiveInput {
-  now: Date;
-  week: readonly DayBucket[]; // oldest first, 7 days
-}
-
-export function drawLiveDecor(ctx: Ctx, { now, week }: LiveInput) {
+// Cached decor on the same logical pixel grid as the room painting.
+export function drawLiveDecor(ctx: Ctx, now: Date) {
   ctx.clearRect(0, 0, ROOM_W, ROOM_H);
+  sprite(ctx, DIARY_STAND, DIARY_PALETTE, 130, 78);
   drawClockHands(ctx, now);
-  drawCalendarInk(ctx, now, week);
+  drawCalendarInk(ctx, now);
 }
 
 function drawClockHands(ctx: Ctx, now: Date) {
@@ -88,20 +84,17 @@ function drawClockHands(ctx: Ctx, now: Date) {
   dot(ctx, x, y, GOLD[2]);
 }
 
-function drawCalendarInk(ctx: Ctx, now: Date, week: readonly DayBucket[]) {
+function drawCalendarInk(ctx: Ctx, now: Date) {
   const { x, y, w } = CAL;
   const month = String(now.getMonth() + 1);
   digits(ctx, month, x + Math.floor((w - digitsWidth(month)) / 2), y, '#fff1e0');
   const day = String(now.getDate());
   const dx = x + Math.floor((w - digitsWidth(day, 2)) / 2);
   digits(ctx, day, dx, y + 8, '#5a3a32', 2);
-  week.forEach((d, i) => {
-    const cx = x + 3 + i * 2;
-    const meta = d.dominant && isCoreEmotion(d.dominant) ? EMOTION_META[d.dominant] : null;
-    rect(ctx, cx, y + 20, 2, 3, meta ? rampOf(meta.color)[2] : '#e6d6b8');
-    if (meta) dot(ctx, cx, y + 20, rampOf(meta.color)[3]);
-    if (i === week.length - 1) hline(ctx, cx, y + 23, 2, ROSE[3]);
-  });
+  for (let i = 0; i < 7; i++) {
+    const today = i === (now.getDay() + 6) % 7;
+    rect(ctx, x + 3 + i * 2, y + 20, 1, today ? 3 : 2, today ? ROSE[3] : '#d3bf9f');
+  }
 }
 
 export function jarFoot(index: number) {
@@ -115,14 +108,14 @@ export function jarAt(x: number, y: number, count: number) {
   return row >= 0 && col >= 0 && col < 5 && index < count ? index : -1;
 }
 
-const jarArt = new Map<CoreEmotion, HTMLCanvasElement>();
-function paintedJar(core: CoreEmotion) {
-  const cached = jarArt.get(core);
+const jarArt = new Map<string, HTMLCanvasElement>();
+function paintedJar(color: string) {
+  const cached = jarArt.get(color);
   if (cached) return cached;
   const jar = document.createElement('canvas');
   jar.width = 6;
   jar.height = 10;
-  const r = rampOf(EMOTION_META[core].color);
+  const r = rampOf(color);
   // Cork, glass shoulder, translucent well, meniscus and thick coloured foot.
   sprite(jar.getContext('2d')!, [
     '..ccs.', '.cCcs.', '..gsg.', '.hwggs', 'hw..gs',
@@ -131,25 +124,19 @@ function paintedJar(core: CoreEmotion) {
     c: '#b17b50', C: '#deb181', s: '#87684f', g: '#b6afa0', h: '#a19a88',
     w: '#fff1d0', m: r[3], f: r[2], F: r[1], d: '#837665',
   }, 0, 0);
-  jarArt.set(core, jar);
+  jarArt.set(color, jar);
   return jar;
 }
 
-export function drawJars(ctx: Ctx, logs: readonly EmotionLog[], rocking: ReadonlyMap<string, RockingMotion>) {
-  if (logs.length === 0) {
-    rect(ctx, 228, 33, 14, 6, PAPER[1]);
-    rect(ctx, 229, 34, 12, 4, PAPER[3]);
-    hline(ctx, 230, 35, 9, PAPER[1]);
-  }
-  for (let i = 0; i < Math.min(logs.length, SHELF_SLOTS); i++) {
-    const log = logs[i];
+export function drawJars(ctx: Ctx, rocking: ReadonlyMap<number, RockingMotion>) {
+  for (const [i, color] of PANTRY_JARS.entries()) {
     const { x, y } = jarFoot(i);
-    const angle = rocking.get(log.id)?.value ?? 0;
+    const angle = rocking.get(i)?.value ?? 0;
     shade(ctx, x - 2, y, 6, 1, 0.22);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
-    ctx.drawImage(paintedJar(isCoreEmotion(log.core_emotion) ? log.core_emotion : 'Joy'), -3, -10);
+    ctx.drawImage(paintedJar(color), -3, -10);
     ctx.restore();
   }
 }

@@ -1,7 +1,7 @@
 # Daisy the Guardian schema provenance
 
-No checked-in SQL migrations or generated database-schema snapshot were found. The `supabase/` directory currently contains local CLI metadata rather than versioned schema source.
+Diary uses the historic `public.emotion_logs` table. Its initial creation predates the checked-in SQL. The [journal repository](../../src/hooks/useEmotionLogs.ts) shows fields and queries. The [2026-11-18 migration](../../supabase/migrations/20261118140000_emotion_logs_drop_open_policies.sql) removes the former open policies.
 
-[Client integration source](<../../src/utils>) and [UI queries](<../../src/components>) show application usage, not the complete hosted schema. Schema, RLS and migration provenance remain unverified. No regeneration command is documented; an approved export process and exact target are needed before adding a generated snapshot.
+[Profile creation](../../supabase/migrations/20261117161232_profiles_username.sql) and [period dates](../../supabase/migrations/20261204090000_period_days.sql) have versioned migrations. Period dates have a composite primary key, a foreign key to Auth and distinct policies for the owner's reads, inserts and deletes. The new migration is available to the isolated local Supabase fixture. Hosted rollout is pending.
 
-Never include database data, connection strings or secret values in generated documentation.
+[Project overview](../../PROJECT_OVERVIEW.md) · [Local verification](../../temp-artifact/room-diary/review.md)

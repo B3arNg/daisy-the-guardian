@@ -1,6 +1,6 @@
 # Daisy the Guardian architecture
 
-Private mood journal presented as a small pixel game: Daisy's room, where making a treat logs a mood, jars on a shelf are the history and a wall calendar shows the week.
+Daisy’s pixel room houses a private journal named Diary, a dining-out dish picker and a manual period calendar. The bowl feeds the hamster independently.
 
 Stack: Next.js, React and Supabase. Dependency versions and commands are defined in [package.json](<package.json>).
 
@@ -9,9 +9,9 @@ Stack: Next.js, React and Supabase. Dependency versions and commands are defined
 | Source | Responsibility |
 |---|---|
 | [src/app](<src/app>) | App Router pages, layout and styles |
-| [src/components](<src/components>) | Sign-in screen and outside scene; `room/` holds the room scene, dialogue, HUD and the kitchen, shelf and calendar windows |
+| [src/components](<src/components>) | Sign-in screen and outside scene; `room/` holds the room scene, dialogue, HUD and Diary, the fridge and the period calendar |
 | [src/game](<src/game>) | Canvas drawing (room, outside, sprites), Daisy's behaviour, pure stats over logs, Vietnamese copy and emotion labels |
-| [src/hooks](<src/hooks>) | `useEmotionLogs`: one fetch per user plus realtime refetch, insert |
+| [src/hooks](<src/hooks>) | `useEmotionLogs`: owner-filtered paginated reads, realtime refetch and retry-safe inserts |
 | [src/lib](<src/lib>) | Username sign-in helpers, auth message translation |
 | [src/data](<src/data>) | Emotion wheel (stored English values) |
 | [src/utils](<src/utils>) | Shared utilities and service integration |
@@ -20,6 +20,8 @@ Stack: Next.js, React and Supabase. Dependency versions and commands are defined
 ## Existing architecture and contracts
 
 No separate architecture reference predates this map. The source paths above define the inspected checkout layout.
+
+The calendar queries separate date-only rows in `public.period_days`. Their composite primary key and owner-only RLS policies are versioned in [the migration](supabase/migrations/20261204090000_period_days.sql).
 
 Follow the Daisy's Room design system (scene objects and windows, Vietnamese copy) and keep mood entries scoped to their authenticated owner. Recheck the current implementation before treating an older overview as shipped behavior.
 

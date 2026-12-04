@@ -10,11 +10,12 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Local room for owner review
 
-Drag either pink curtain by its edge or folds. Look below the sill as the gap narrows, then tilt the lamp with both curtains closed. A tap cycles the opening. Each panel also responds to the arrow, Home and End keys.
+Open the berry book on the stool below the window for Diary, the yellow fridge to draw a meal, or the wall calendar to mark a day. The bowl feeds Daisy. The local isolated review room has synthetic accounts and a fully migrated Postgres database. The ordinary localhost room uses the configured application backend; the hosted period calendar awaits its migration.
 
-[Signed-in room at 14:00](http://localhost:3000/?hour=14) · [Curtain and light clip, revision and browser evidence](temp-artifact/room-curtains/review.md) · [Plant interactions](temp-artifact/plant-blades/review.md).
+[Open the fictional review room](http://127.0.0.1:3104/thu) · [Ordinary localhost room](http://localhost:3000/?hour=14) · [Acceptance and screenshots](temp-artifact/room-diary/review.md) · [Previous curtain review](temp-artifact/room-curtains/review.md).
 
 Open:
+- [ ] Hosted calendar activation requires separate approval for `20261204090000_period_days.sql`.
 - [ ] Owner review of the new look; push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
 - [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
 - [ ] Unused dependencies `recharts` and `lucide-react` can be removed in a later change.
@@ -35,6 +36,8 @@ Open:
 - Hosts keep their own `TASK.md` / `PROJECT_OVERVIEW.md`; compare before copying.
 
 ## Archive
+
+- [Diary, fridge, calendar and legacy mapping](docs/archive/TASK-through-2026-12-04.md)
 
 - [Username sign-in, Night Hearth, RLS fix, Vercel env (through 2026-11-23)](docs/archive/TASK-through-2026-11-23.md)
 - [Earlier work](docs/archive/TASK-through-2026-10-18.md), [2026-10-17](docs/archive/TASK-through-2026-10-17.md)
