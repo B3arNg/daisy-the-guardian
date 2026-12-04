@@ -3,9 +3,14 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { emotionWheel } from '../../data/emotions';
 import { CORE_EMOTIONS, EMOTION_META, wordLabel, type CoreEmotion } from '../../game/emotionMeta';
+import { dayKey } from '../../game/stats';
 import type { NewLog } from '../../hooks/useEmotionLogs';
+import PixelIcon from './PixelIcon';
 
-export default function DiaryEntry({ onSave }: {
+const pageDate = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
+
+export default function DiaryEntry({ now, onSave }: {
+  now: Date;
   onSave: (log: NewLog, id: string) => Promise<void>;
 }) {
   const [core, setCore] = useState<CoreEmotion | null>(null);
@@ -44,64 +49,63 @@ export default function DiaryEntry({ onSave }: {
   }
 
   const picks = [
-    { label: 'Cảm xúc', value: meta?.label, edit: () => { setCore(null); setSecondary(null); setTertiary(null); } },
-    { label: 'Cụ thể hơn', value: secondary && wordLabel(secondary), edit: () => { setSecondary(null); setTertiary(null); } },
-    { label: 'Sắc thái', value: tertiary && wordLabel(tertiary), edit: () => setTertiary(null) },
+    { label: 'cảm xúc', value: meta?.label, edit: () => { setCore(null); setSecondary(null); setTertiary(null); } },
+    { label: 'từ đã chọn', value: secondary && wordLabel(secondary), edit: () => { setSecondary(null); setTertiary(null); } },
+    { label: 'sắc thái', value: tertiary && wordLabel(tertiary), edit: () => setTertiary(null) },
   ];
   const prompt = step === 1 ? 'Hôm nay bạn thấy thế nào?'
-    : step === 2 ? 'Từ nào gần với cảm giác của bạn?'
-    : step === 3 ? `Từ nào tả rõ nhất cảm giác “${wordLabel(secondary!).toLowerCase()}”?`
-    : 'Bạn muốn ghi nhớ điều gì?';
+    : step === 2 ? 'Từ nào gần với cảm giác đó nhất?'
+    : step === 3 ? 'Còn từ nào tả sát hơn?'
+    : 'Bạn muốn ghi lại điều gì?';
 
   return (
-    <div className="recipe">
-      <ol className="recipe-steps" aria-label="Các bước chọn cảm xúc">
-        {picks.map(({ label, value, edit }, i) => (
-          <li key={label}>
-            <button type="button" className="recipe-step" disabled={!value || saving}
-              aria-current={step === i + 1 ? 'step' : undefined}
-              onClick={() => { setError(null); edit(); }}>
-              <span className="step-number font-display" aria-hidden>{i + 1}</span>
-              <span><span className="step-label">{label}</span>{value && <strong>{value}</strong>}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
-      <h3 className="panel-title font-display" ref={heading} tabIndex={-1}>{prompt}</h3>
+    <div className="entry-page">
+      <div className="entry-dateline">
+        <time dateTime={dayKey(now)}>{pageDate.format(now)}</time>
+        <span className="page-step">Bước {step}/4</span>
+      </div>
+      {core && <ul className="entry-picks" aria-label="Chọn lại cảm xúc">
+        {picks.map(({ label, value, edit }) => value && <li key={label}>
+          <button type="button" disabled={saving} aria-label={`Đổi ${label}, hiện là ${value}`}
+            onClick={() => { setError(null); edit(); }}>
+            <PixelIcon name="nib" size={1} />{value}
+          </button>
+        </li>)}
+      </ul>}
+      <h3 className="panel-title entry-question" ref={heading} tabIndex={-1}>{prompt}</h3>
       {step === 1 && (
-        <div className="recipe-menu">
+        <div className="emotion-choices">
           {CORE_EMOTIONS.map(e => {
             const m = EMOTION_META[e];
             return (
-              <button key={e} type="button" className="recipe-food" onClick={() => setCore(e)}>
-                <span className="ink-swatch" aria-hidden style={{ backgroundColor: m.color, borderColor: m.dark }} />
-                <strong className="font-display">{m.label}</strong>
+              <button key={e} type="button" onClick={() => setCore(e)}>
+                <PixelIcon name={e} size={2} /><span>{m.label}</span>
               </button>
             );
           })}
         </div>
       )}
       {step === 2 && core && (
-        <div className="recipe-words">
+        <div className="entry-words">
           {Object.keys(emotionWheel[core]).map(s => (
             <button key={s} type="button" className="paper-choice" onClick={() => setSecondary(s)}>{wordLabel(s)}</button>
           ))}
         </div>
       )}
       {step === 3 && core && secondary && (
-        <div className="recipe-words">
+        <div className="entry-words">
           {emotionWheel[core][secondary].map(t => (
             <button key={t} type="button" className="paper-choice" onClick={() => setTertiary(t)}>{wordLabel(t)}</button>
           ))}
         </div>
       )}
       {step === 4 && meta && (
-        <form className="recipe-note" onSubmit={e => { e.preventDefault(); void save(); }}>
-          <label htmlFor="diary-note">Ghi chú <span>(không bắt buộc)</span></label>
+        <form className="entry-note" onSubmit={e => { e.preventDefault(); void save(); }}>
+          <label htmlFor="diary-note">Vài dòng cho hôm nay <span>(có thể để trống)</span></label>
           <textarea id="diary-note" rows={3} maxLength={1000} value={note} disabled={saving}
             onChange={e => setNote(e.target.value)} className="px-input" />
           {error && <p className="paper-error" role="alert">{error}</p>}
-          <button type="submit" disabled={saving} className="px-btn recipe-save">
+          <button type="submit" disabled={saving} className="px-btn"><PixelIcon name="nib" />
             {saving ? 'Đang lưu…' : error ? 'Thử lưu lại' : 'Lưu trang này'}
           </button>
         </form>

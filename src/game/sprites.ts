@@ -3,45 +3,6 @@ import type { CoreEmotion } from './emotionMeta';
 
 export const INK = '#4a2c1e';
 
-// Closed clothbound Diary on a low oak reading stool. Foil lettering is drawn into the cover.
-export const DIARY_STAND = [
-  '.......kkkkkkkkkkkkkkkkkkk......',
-  '......mbccccccccccccccccchm.....',
-  '.....mbbrhhhhhhhhhhhhhhhhrm.....',
-  '.....mbbrhrrrrrrrrrrrrrrhrm.....',
-  '.....mbbrhrrrrrrrrrrrrrrhrm.....',
-  '....mbbrhrrrrrrrrrrrrrrrrhm.....',
-  '....mbbrhDDrrDrrrrrrrrrrrhm.....',
-  '....mbbrhDrDrrrrrrrrrrrrrhm.....',
-  '....mbbrhDrDrDrDDrDDrDrDrhm.....',
-  '...mbbrrhDrDrDrrDrDrrDrDrhm.....',
-  '...mbbrrhDDrrDrDDrDrrrDDrhm.....',
-  '...mbbrrhrrrrrrrrrrrrrrDrhm.....',
-  '...mbbrrhrrrrrrrrrrrrrDrrhm.....',
-  '...mbbrrhhhhhhhhhhhhhhhhhcm.....',
-  '...mbbccccccccccccccccccccm.....',
-  '..mbmpppppppppppppppppppppm.....',
-  '..mbpaapppppppppaaaaapppppm.....',
-  '..mbmppppppppppppppjjpppppm.....',
-  '...kmmmmmmmmmmmmmmmjjmmmmmk.....',
-  '..tttttttttttttttttjjtTTTTTTt...',
-  '.twwwwwwTTTTwwwwwttjjtwwwwwttt..',
-  'tTTTTTTTwwwwTTTTTTTTwwTTTTTTttt.',
-  'twwwwwwttttwwwwwwwwwwwwwwwttttk.',
-  '.skkkkkkkkkkkssssssssssssssssk..',
-  '..swWs..................swts....',
-  '..swts..................swts....',
-  '..swts...................wts....',
-  '.swts....................wtts...',
-  '.skks....................skks...',
-] as const;
-
-export const DIARY_PALETTE = {
-  k: '#674235', m: '#733e40', b: '#854850', r: '#aa595a', c: '#c5796a', h: '#d29470',
-  D: '#ffdd98', p: '#f4daab', a: '#d6b185', j: '#e3ad46', t: '#a2714c', T: '#dab080',
-  w: '#bd9067', W: '#d4a87c', s: '#855e45',
-};
-
 export const JAR = [
   '..kkkkk..',
   '..kLLlk..',

@@ -1,6 +1,44 @@
 // Small pixel icons rendered as crisp SVG rects. Decorative unless a label is passed.
 
 const ICONS: Record<string, { rows: string[]; palette: Record<string, string> }> = {
+  // Little two-tone pen drawings on the journal's paper. Each reads by silhouette.
+  Joy: {
+    rows: ['......s......','..s...s...s..','...s.....s...','.....kkk.....','....khhhk....','...khhhhyk...',
+      'ss.khhhyyk.ss','...khhyyyk...','....kyyyk....','.....kkk.....','...s.....s...','..s...s...s..','......s......'],
+    palette: { k: '#a36a32', s: '#bc8245', h: '#f1c66f', y: '#dda451' },
+  },
+  Sadness: {
+    rows: ['.......k.....','......kk.....','.....khk.....','....khhhk....','....khhhk....','...kWhhyyk...',
+      '...kWhhyyk...','...khhyyyk...','....kyyyk....','.....kkk.....','.............','..ss.....ss..','....sssss....'],
+    palette: { k: '#577988', h: '#9bb9bd', y: '#779daa', W: '#e0deda', s: '#9daeb0' },
+  },
+  Anger: {
+    rows: ['......k......','......kk.....','.....kyrk....','...k.khyrk...','...kkhhykk...',
+      '...khhhyryk..','..krhhhyrhk..','..kryhhyhyk..','..kryhyhyyk..','...kryhhyk...',
+      '....kryyk....','.....kkk.....','.............'],
+    palette: { k: '#994f40', r: '#b96145', y: '#da875b', h: '#f0bc83' },
+  },
+  Fear: {
+    rows: ['..........s..','..s.....kk...','.s.....kyk...','.s..kkkyyk...','...kyhyyyk.s.',
+      '...kyhhyyk..s','..kyhhyyyk..s','..khhyyyk....','..khykyk.....','...kkk...s...',
+      '...k......s..','..k..........','.............'],
+    palette: { k: '#78617f', h: '#b6a5b5', y: '#a28aa5', s: '#ad98aa' },
+  },
+  Surprise: {
+    rows: ['.......k.....','.......k...s.','......khk.ss.','..kk..khk....','...kykhyk....','....khhhkkk..',
+      '.kkkyhhhhhyk.','...kkyhkkk...','.....kyk...s.','....kyk......','....kk.......','.ss.k........','....k........'],
+    palette: { k: '#ae6a44', h: '#f1c281', y: '#e49b63', s: '#cb885a' },
+  },
+  Disgust: {
+    rows: ['.............','....sss......','..skhhkks....','.skhkkkhhk...','..khk..khhk..',
+      '...khykkhhk..','..skhhkhhks..','.skhkkhhk....','.khhk.kk..ss.','..khkk..skhks',
+      '...khkkkkhks.','....khhhhks..','.....kkk.....'],
+    palette: { k: '#537557', h: '#88a480', y: '#adba91', s: '#9da787' },
+  },
+  nib: {
+    rows: ['......gg','....ggyg','...gypg.','..gyyg..','..gpg...','.yg.....','g.......'],
+    palette: { g: '#795d47', y: '#d7ac71', p: '#f0d6a5' },
+  },
   book: {
     rows: ['.kkkkkkkk.', 'kbrrrrrrrk', 'kbrhhhrrrk', 'kbrhjhrrrk', 'kbrhhhrrrk', 'kbrrrrrrrk', 'kbrrrrrrrk', 'kppppppppk', '.kppppjppk', '..kkkkjkk.'],
     palette: { k: '#52332e', b: '#803f40', r: '#a85b55', h: '#dfa873', j: '#e9bc52', p: '#f3dfaf' },

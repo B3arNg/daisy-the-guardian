@@ -592,7 +592,7 @@ export default function RoomScene({
           onPointerDown={e => beginDrag(e, 'camera')}
           {...pointerEvents}
           role="img"
-          aria-label="Tủ lạnh bên trái, cuốn Diary trên ghế dưới cửa sổ, lịch ngày dâu và kệ hũ bên phải."
+          aria-label="Tủ lạnh bên trái, cuốn Diary trên bàn nhỏ dưới cửa sổ, lịch ngày dâu và kệ hũ bên phải."
         />
         {layout && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">

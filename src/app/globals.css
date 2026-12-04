@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./room.css";
+@import "./room-paper.css";
 
 /* ===== Daisy's Room design tokens =====
    A wooden toy house at night: plum-brown night around a lit room, wood frames, paper panels,

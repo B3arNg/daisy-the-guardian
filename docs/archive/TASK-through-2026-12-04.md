@@ -10,3 +10,10 @@
 ### Browser follow-up
 
 Antigravity verified the three room flows and account isolation on local Supabase. Widening the live room from 390×844 to 1280×800 on `41b6c12` left a 366 px dock in desktop columns and collapsed the canvas to 256×1. The dock now stacks its children according to its own available width. [Browser evidence and final local build](../../temp-artifact/room-diary/review.md)
+
+### The reading table and the room's printed pages
+
+- Baseline on local `develop` at `a6576d7`. Antigravity captured the daytime room and the opening Diary sheet at 1280×800 in Brave. The book, foil title and stool were one runtime sprite over the wallpaper. The movable curtains, plants, bowl and Daisy own the surrounding pixels and gestures.
+- Use the existing Aseprite exporter for the reading corner and painted frame slices. Keep the native dialog, existing game fonts and editable journal draft. Bring the room's colour and scale into the cover, paper index tabs, pen marks and the other two object windows. Test on the isolated browser-local preview.
+
+The first new sheet still showed detached accents and wrapped one index tab at 390 px. The room now carries Daisy Ink alongside the existing game fonts. Its source defines letter widths, Vietnamese vowel shapes and tones on a common pixel grid. [Owner comparison and local acceptance](../../temp-artifact/room-diary-table/review.md)

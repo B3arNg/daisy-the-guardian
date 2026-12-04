@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from 'react';
-import { CORE_EMOTIONS, EMOTION_META, coreLabel, metaFor, wordLabel } from '../../game/emotionMeta';
+import { CORE_EMOTIONS, EMOTION_META, coreLabel, isCoreEmotion, wordLabel } from '../../game/emotionMeta';
+import PixelIcon from './PixelIcon';
 import { clockTime, countByCore, dayLabel, filterLogs, groupByDay, type EmotionLog, type Range } from '../../game/stats';
 
 const RANGES: { id: Range; label: string }[] = [
@@ -53,7 +54,7 @@ export default function DiaryHistory({ logs, now }: { logs: readonly EmotionLog[
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/game/daisy-face.png" alt="" width={48} height={48} className="pixelated" />
           <div>
-            <p>{logs.length === 0 ? 'Cuốn sổ còn trống. Chọn “Viết một trang” để bắt đầu nhé.' : 'Chưa có trang nào trong phần bạn chọn.'}</p>
+            <p>{logs.length === 0 ? 'Cuốn sổ còn trống. Mở “Trang mới” để viết nhé.' : 'Chưa có trang nào trong phần bạn chọn.'}</p>
             {logs.length > 0 && <button type="button" className="paper-choice" onClick={() => { setRange('all'); setEmotion('all'); }}>Xem tất cả các trang</button>}
           </div>
         </div>
@@ -62,10 +63,9 @@ export default function DiaryHistory({ logs, now }: { logs: readonly EmotionLog[
           <h3 className="ledger-date font-display">{dayLabel(g.date, now)} <span>{g.date.getFullYear()} · {g.logs.length} trang</span></h3>
           <ul>
             {g.logs.map(l => {
-              const m = metaFor(l.core_emotion);
               return (
                 <li className="ledger-entry" key={l.id}>
-                  <span className="ink-swatch" aria-hidden style={{ backgroundColor: m.color, borderColor: m.dark }} />
+                  <PixelIcon name={isCoreEmotion(l.core_emotion) ? l.core_emotion : 'nib'} size={2} />
                   <div className="ledger-words">
                     <p><strong className="font-display">{coreLabel(l.core_emotion)}</strong>
                       <span>{wordLabel(l.secondary_emotion)} · {wordLabel(l.tertiary_emotion)}</span></p>

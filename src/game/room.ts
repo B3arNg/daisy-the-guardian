@@ -4,7 +4,7 @@
 // what changes: the dusk and night sky behind the glass, clock hands, calendar date,
 // jars on the shelves, the treat in the bowl, particles, the hover marker and the lighting.
 import { digits, digitsWidth, dither, dot, ellipse, hash, hline, line, rect, shade, sprite, type Ctx } from './pixel';
-import { DIARY_STAND, DIARY_PALETTE, HEART, SPARKLE, TREATS, ZED } from './sprites';
+import { HEART, SPARKLE, TREATS, ZED } from './sprites';
 import { GOLD, INK, ROSE, WOOD, rampOf } from './palette';
 import type { CoreEmotion } from './emotionMeta';
 import type { DayPart } from './stats';
@@ -41,7 +41,8 @@ export const HOTSPOTS: Record<RoomObject, Rect> = {
   trailingPlant: PLANTS.trailingPlant,
   uprightPlant: PLANTS.uprightPlant,
   lamp: { x: 197, y: 40, w: 21, h: 67 },
-  diary: { x: 131, y: 77, w: 29, h: 22 },
+  // The berry cover on the painted table, with a small margin around its corners.
+  diary: { x: 148, y: 78, w: 26, h: 16 },
   fridge: { x: 5, y: 42, w: 36, h: 66 },
   calendar: { x: 172, y: 36, w: 24, h: 32 },
   shelf: { x: 219, y: 28, w: 37, h: 46 },
@@ -68,7 +69,6 @@ const GLASS = { x: 116, y: 26, w: 52, h: 52 };
 // Cached decor on the same logical pixel grid as the room painting.
 export function drawLiveDecor(ctx: Ctx, now: Date) {
   ctx.clearRect(0, 0, ROOM_W, ROOM_H);
-  sprite(ctx, DIARY_STAND, DIARY_PALETTE, 130, 78);
   drawClockHands(ctx, now);
   drawCalendarInk(ctx, now);
 }

@@ -10,7 +10,7 @@ local scene = app.fs.fileTitle(file)
 local visible, overlays = {}, {}
 for _, l in ipairs(spr.layers) do
   visible[l] = l.isVisible
-  if l.name:match("%-front$") or l.name:match("%-mask$") or l.name:match("%-light$") or l.name:match("%-shade$") or l.name:match("%-leaves$") or l.name == "wheel-turn" or l.name == "bowl-body" or l.name == "curtain-poses" then table.insert(overlays, l) end
+  if l.name:match("%-front$") or l.name:match("%-mask$") or l.name:match("%-light$") or l.name:match("%-shade$") or l.name:match("%-leaves$") or l.name == "wheel-turn" or l.name == "bowl-body" or l.name == "curtain-poses" or l.name == "evening-floor" then table.insert(overlays, l) end
 end
 for _, l in ipairs(overlays) do l.isVisible = false end
 spr:saveCopyAs(app.fs.joinPath(outDir, scene .. ".png"))

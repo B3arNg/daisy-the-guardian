@@ -60,6 +60,7 @@ for (const dir of ['game', 'pixel-assets']) {
   }
 }
 add('/icon.png', 'image/png', await readFile(path.join(root, 'public/brand-icon.png')));
+add('/game/diary-ink.otf', 'font/otf', await readFile(path.join(root, 'public/game/diary-ink.otf')));
 // Use the local copies of the room fonts when present. The room also works offline without them.
 const fonts = path.join(scratch, 'fonts');
 let fontCss = '';

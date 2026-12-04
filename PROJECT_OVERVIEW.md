@@ -6,7 +6,7 @@
 
 A private Vietnamese pixel room. Signed in, open Diary under the window to write, read older pages or review 7/30-day summaries. The yellow fridge suggests a dish for eating out. The wall calendar records manual period dates. Tapping the bowl feeds Daisy. Both kinds of saved data are scoped to the signed-in account.
 
-Design system is **Daisy's Room** (`docs/DESIGN.md`): wood frames, paper windows, honey for the main action, Tiny5 + VT323 fonts (both with Vietnamese glyphs), canvas scenes scaled by whole device pixels.
+The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canvas art scaled by whole device pixels. Diary rests on a small table beside its old seat.
 
 ## 2. Tech Stack
 
@@ -14,7 +14,7 @@ Design system is **Daisy's Room** (`docs/DESIGN.md`): wood frames, paper windows
 |---|---|---|
 | Framework | **Next.js 16.2.6** (App Router) | `next dev` uses Turbopack. `next.config.ts` is empty |
 | UI | **React 19.2.4** | Client components; scenes are `<canvas>` with HTML buttons over the objects |
-| Styling | **Tailwind CSS v4** via `@tailwindcss/postcss` | Shared controls in `src/app/globals.css`, signed-in room, paper windows and wooden ledge in `src/app/room.css`. |
+| Styling | **Tailwind CSS v4** via `@tailwindcss/postcss` | Shared tokens in `globals.css`, signed-in scene in `room.css`, bound pages and panel controls in `room-paper.css`. |
 | Art | Aseprite scenes and Canvas 2D | The room exports to `public/game/`. Both curtains draw independently along the rod. The visible panes and tilting lamp pick out dust in room space. Each plant blade turns at its painted joint. Daisy's sheet comes from `scripts/build-daisy-sprites.py`. |
 | Language | **TypeScript 5** | |
 | Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres + Auth + Realtime. One API route (`/api/auth/sign-in`, username sign-in); no server actions |
@@ -25,12 +25,12 @@ Design system is **Daisy's Room** (`docs/DESIGN.md`): wood frames, paper windows
 **Next.js 16 caveat:** `AGENTS.md` warns that this Next version has breaking changes versus
 common training data. Consult `node_modules/next/dist/docs/` before writing framework code.
 
-**Typography:** Google Fonts `<link>` in `src/app/layout.tsx`: Tiny5 (titles, labels) and VT323 (dialogue, body). `recharts` and `lucide-react` remain in `package.json` but are no longer imported.
+**Typography.** The room ships its own Vietnamese pixel face, Daisy Ink. Tiny5 signs the room and Diary. VT323 remains the exterior body face and fallback.
 
 ## 3. Repository Layout
 
 ```
-public/game/          Daisy sprite sheet (40x54 frames) and portrait
+public/game/          Room, bindings, lettering, Daisy sheet (32×43 frames) and portrait
 public/pixel-assets/  food sprites (one per core emotion) and source hamster art
 scripts/              build-daisy-sprites.py (regenerates public/game from the source art)
 src/app/              layout (lang vi, fonts), page.tsx (session gate), globals.css (tokens), api/auth/sign-in
@@ -95,7 +95,6 @@ Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` prev
 ## 8. Known Gaps
 
 - No in-repo CI workflow. Room interaction acceptance uses an actual browser.
-- No light/dark toggle: the room follows the clock instead.
 - No error tracking (no Sentry/PostHog).
 - Roadmap ideas (AI mood insights, streaks, mood triggers, PDF export) live in `docs/references/implementation-summary.md`
   and are unstarted.

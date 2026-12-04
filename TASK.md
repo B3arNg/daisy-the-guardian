@@ -10,9 +10,9 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Local room for owner review
 
-Open the berry book on the stool below the window for Diary, the yellow fridge to draw a meal, or the wall calendar to mark a day. The bowl feeds Daisy. The review link opens the same room with two fictional Diary pages. Sample pages and manual calendar marks persist in this browser profile on port 3104. Run `npm run preview:room` to start it on loopback, including when Docker is off. The ordinary signed-in room at port 3000 uses the configured application backend. Its hosted calendar awaits its migration.
+Open the red Diary on the small table below the window. Its cloth cover opens to three paper tabs. Daisy Ink supplies Vietnamese lettering for this book, the fridge menu, calendar and room shortcuts. The bowl still feeds Daisy. The review room starts with two fictional pages and keeps sample pages and calendar dates in this browser profile. Run `npm run preview:room` to serve it on loopback with Docker off. The ordinary signed-in room at port 3000 uses its configured backend.
 
-[Open the fictional review room](http://127.0.0.1:3104/thu) · [Ordinary localhost room](http://localhost:3000/?hour=14) · [Offline preview verification](temp-artifact/room-diary/preview-repair/report.md) · [Original database acceptance](temp-artifact/room-diary/review.md) · [Previous curtain review](temp-artifact/room-curtains/review.md).
+[Open the daytime review room](http://127.0.0.1:3104/thu?hour=14) · [Reading table, lettering and matched screenshots](temp-artifact/room-diary-table/review.md) · [Ordinary room](http://localhost:3000/?hour=14) · [Offline preview verification](temp-artifact/room-diary/preview-repair/report.md) · [Original database acceptance](temp-artifact/room-diary/review.md).
 
 Open:
 - [ ] Hosted calendar activation requires separate approval for `20261204090000_period_days.sql`.

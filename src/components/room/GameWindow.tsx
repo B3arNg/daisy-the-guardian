@@ -27,6 +27,7 @@ export default function GameWindow({
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
   const titleId = useId();
+  const book = icon === 'book';
 
   useEffect(() => {
     const d = ref.current;
@@ -61,9 +62,12 @@ export default function GameWindow({
       }}
     >
       {open && (
-        <div className="window-sheet pop-in">
+        <div className="window-sheet pop-in" data-binding={book ? 'cloth' : 'wood'}>
           <header className="window-head">
-            {icon && <span className="window-emblem"><PixelIcon name={icon} size={3} /></span>}
+            {book ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img className="writing-set pixelated" src="/game/diary-writing-set.png" width={84} height={58} alt="" />
+            ) : icon && <span className="window-emblem"><PixelIcon name={icon} size={4} /></span>}
             <h2 id={titleId} className="font-display">
               {title}
             </h2>
@@ -72,9 +76,10 @@ export default function GameWindow({
               type="button"
               onClick={() => ref.current?.close()}
               className="window-close"
-              aria-label="Đóng"
+              title={book ? 'Gấp sổ (Esc)' : 'Đóng (Esc)'}
             >
-              <PixelIcon name="close" size={2} color="#2b1a16" />
+              <span>{book ? 'Gấp sổ' : 'Đóng'}</span>
+              <span className="close-ribbon" aria-hidden><PixelIcon name="close" size={1} /></span>
             </button>
           </header>
           <div className="window-body px-scroll">{children}</div>

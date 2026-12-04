@@ -7,7 +7,7 @@ import DiaryEntry from './DiaryEntry';
 import DiaryHistory from './DiaryHistory';
 import DiarySummary from './DiarySummary';
 
-const sections = { write: 'Viết một trang', history: 'Đọc lại', summary: 'Nhìn lại' } as const;
+const sections = { write: 'Trang mới', history: 'Đọc lại', summary: 'Tuần và tháng' } as const;
 type Section = keyof typeof sections;
 
 export default function DiaryPanel({ userId, now }: { userId: string; now: Date }) {
@@ -26,12 +26,12 @@ export default function DiaryPanel({ userId, now }: { userId: string; now: Date 
   }
 
   return <div className="diary-pages">
-    <nav className="range-tabs book-tabs" aria-label="Các phần của Diary">
+    <nav className="book-tabs" aria-label="Các phần của Diary">
       {(Object.keys(sections) as Section[]).map(s => <button type="button" key={s} ref={s === 'history' ? historyButton : undefined} aria-pressed={section === s}
-        onClick={() => { setSection(s); setSaved(false); }}>{sections[s]}</button>)}
+        onClick={() => { setSection(s); setSaved(false); }}><span>{sections[s]}</span></button>)}
     </nav>
     {saved && <p role="status" className="diary-saved">Đã lưu vào Diary.</p>}
-    <div hidden={section !== 'write'}><DiaryEntry key={draft} onSave={save} /></div>
+    <div hidden={section !== 'write'}><DiaryEntry key={draft} now={now} onSave={save} /></div>
     {section !== 'write' && <>
       {loading && <p role="status">Đang mở sổ…</p>}
       {error && <div className="history-error" role="alert">

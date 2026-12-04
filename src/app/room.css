@@ -63,26 +63,27 @@
   flex: none; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 34%;
   gap: 5px 16px; align-items: stretch; container: room-dock / inline-size;
 }
-.room-paper, .window-sheet { color-scheme: light; color: var(--ink); background-color: var(--paper); }
+.room-paper { color-scheme: light; color: var(--ink); background-color: var(--paper); }
 .room-paper {
-  border: 1px solid var(--paper-line); border-radius: 3px 7px 3px 4px;
-  box-shadow: -2px 2px 0 var(--wood-300), 0 4px 0 var(--wood-700), 1px 7px 0 rgba(13, 7, 14, .4);
+  border: solid transparent; border-width: 6px 7px 9px 6px;
+  border-image: url("/game/room-wood.png") 8 9 12 8 / 6px 7px 9px 6px round;
+  background-clip: padding-box; image-rendering: pixelated;
 }
 .speech-note {
   position: relative; display: flex; align-items: center; gap: 15px;
-  min-height: 98px; padding: 11px 17px 13px;
-  background-image: linear-gradient(90deg, transparent 0 4px, var(--paper-2) 4px 6px, transparent 6px);
+  min-height: 98px; padding: 8px 14px 9px;
 }
 .speech-portrait {
   align-self: center; display: grid; place-items: end center; flex: none; overflow: hidden;
-  width: 60px; height: 64px; border-radius: 28px 25px 5px 5px;
+  width: 60px; height: 64px;
+  clip-path: polygon(0 11px,5px 11px,5px 5px,12px 5px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 5px,calc(100% - 5px) 5px,calc(100% - 5px) 11px,100% 11px,100% 100%,0 100%);
   border: 2px solid var(--wood-300); border-bottom: 3px solid var(--wood-500);
   background: repeating-linear-gradient(0deg, transparent 0 6px, var(--paper-2) 6px 8px), var(--paper-line);
 }
 .speech-portrait img { display: block; width: 56px; height: 56px; }
 .speech-copy { min-width: 0; flex: 1; }
 .speech-name { color: var(--wood-700); font-size: 17px; margin-bottom: 3px; }
-.speech-line { font-size: 25px; line-height: 1.1; overflow-wrap: anywhere; }
+.speech-line { font: 24px/1.3 "Daisy Ink", var(--font-body); overflow-wrap: anywhere; }
 .speech-reveal { position: absolute; inset: 0; width: 100%; cursor: pointer; border-radius: inherit; }
 .speech-reveal[aria-disabled=true] { pointer-events: none; }
 .home-room .room-paper :focus-visible, .home-room .room-dialog :focus-visible { outline-color: var(--focus); }
@@ -90,161 +91,22 @@
 .history-error { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 11px; }
 .home-shortcuts {
   display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); position: relative;
-  align-items: stretch; padding: 4px 3px 6px; border-bottom: 3px solid var(--wood-500);
-  background: linear-gradient(to top, var(--wood-700) 0 3px, var(--wood-900) 3px 6px, transparent 6px);
+  align-items: stretch; gap: 3px; padding: 1px 2px;
+  border: 8px solid transparent; border-image: url("/game/room-wood.png") 8 9 12 8 / 8px 9px 12px 8px round;
+  background: #ecd4aa; background-clip: padding-box; image-rendering: pixelated;
 }
 .home-shortcut {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  min-height: 52px; color: var(--paper); font-size: 23px; line-height: 1;
-  border-radius: 5px 5px 2px 2px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 48px; color: var(--wood-900); font: 21px/1.2 "Daisy Ink", var(--font-body);
+  padding: 2px; cursor: pointer;
 }
-.home-shortcut + .home-shortcut { border-left: 1px solid var(--wood-900); }
-.home-shortcut:hover, .home-shortcut:focus-visible { background: var(--wood-900); color: var(--cream); }
+.home-shortcut + .home-shortcut { border-left: 2px solid #cba77e; }
+.home-shortcut:hover, .home-shortcut:focus-visible { background: var(--paper-2); color: var(--ink); }
+.home-room .home-shortcut:focus-visible { outline-color: var(--focus); outline-offset: -2px; }
 .home-shortcut svg { transition: transform .12s steps(2); }
 .home-shortcut:hover svg { transform: translateY(-3px); }
-.home-shortcut:active { background: var(--wood-700); }
+.home-shortcut:active { background: var(--wood-100); }
 .home-shortcut:active svg { transform: translateY(1px); }
-
-/* A shallow wooden binding holds the loose paper in each window. */
-dialog.px-dialog.room-dialog { width: min(748px, calc(100vw - 32px)); max-width: none; }
-dialog.px-dialog.room-dialog::backdrop { background: rgba(31, 18, 28, .65); }
-.window-sheet {
-  max-height: min(88dvh, 760px); display: flex; flex-direction: column;
-  border: 2px solid var(--wood-700); border-top: 5px solid var(--wood-500);
-  border-radius: 4px 4px 6px 6px;
-  box-shadow: inset 0 1px 0 var(--wood-100), 2px 3px 0 var(--paper-line),
-    2px 5px 0 var(--wood-700), 5px 11px 0 rgba(24, 12, 16, .35);
-}
-.window-head {
-  flex: none; display: flex; align-items: center; gap: 14px;
-  margin: 0 clamp(14px, 3vw, 30px); min-height: 78px;
-  border-bottom: 2px solid var(--paper-line);
-}
-.window-emblem {
-  display: grid; place-items: center; width: 46px; height: 44px; flex: none;
-  background: var(--paper-2); border-radius: 15px 15px 4px 4px;
-  box-shadow: inset 0 -2px var(--wood-100);
-}
-.window-head h2 { font-size: clamp(24px, 3.5vw, 32px); line-height: 1.12; }
-.window-count { font-size: 22px; color: var(--wood-700); }
-.window-close {
-  margin-left: auto; width: 44px; height: 44px; display: grid; place-items: center;
-  cursor: pointer; flex: none; border-radius: 3px; color: var(--ink-soft);
-}
-.window-close:hover, .window-close:active { background: var(--paper-2); }
-.window-close:active svg { transform: translateY(2px); }
-.window-body { flex: 1; min-height: 0; padding: 20px clamp(14px, 3vw, 30px) 26px; overscroll-behavior: contain; }
-.window-footer { padding: 12px 24px; border-top: 1px solid var(--paper-line); }
-.panel-title { font-size: 22px; line-height: 1.18; }
-.paper-choice, .jar-filters button, .range-tabs button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  color: var(--ink-soft); min-height: 44px; line-height: 1.1; cursor: pointer;
-}
-.paper-choice {
-  background: var(--cream); padding: 6px 16px; color: var(--ink);
-  border: 1px solid var(--wood-100); border-radius: 4px; box-shadow: 0 2px 0 var(--paper-line);
-}
-.paper-choice:hover, .jar-filters button:hover, .range-tabs button:hover { background: var(--paper-2); color: var(--ink); }
-.paper-choice:active, .jar-filters button:active, .range-tabs button:active { box-shadow: inset 0 2px var(--wood-100); }
-.mood-dot { display: inline-block; width: 10px; height: 10px; flex: none; background: var(--paper); border: 1px solid var(--ink-soft); border-radius: 2px; }
-
-/* The book keeps the editable steps on the edge of its page. */
-.recipe-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 23px; padding: 0 2px; }
-.recipe-step {
-  display: flex; align-items: flex-start; gap: 8px; width: 100%; height: 100%; min-height: 44px;
-  padding: 6px 8px 8px; text-align: left; border-bottom: 2px dotted var(--paper-line); color: var(--ink-soft);
-}
-.recipe-step:not(:disabled) { cursor: pointer; }
-.recipe-step:not(:disabled):hover { background: var(--paper-2); }
-.recipe-step:not(:disabled):active { background: var(--paper-line); }
-.step-number {
-  width: 23px; height: 23px; flex: none; display: grid; place-items: center;
-  color: var(--wood-700); background: var(--paper-2); font-size: 15px; border-radius: 50%;
-}
-.step-label { font-size: 21px; }
-.recipe-step strong { display: block; font-size: 20px; font-weight: normal; color: var(--ink); line-height: 1; }
-.recipe-step[aria-current] { color: var(--ink); border-bottom: 3px solid var(--honey-dark); }
-.recipe-step[aria-current] .step-number { color: var(--ink); background: var(--honey); }
-.recipe .panel-title { margin-bottom: 15px; }
-.recipe-menu { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px 13px; }
-.recipe-food {
-  display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
-  padding: 12px 6px 10px; color: var(--ink); border-radius: 5px;
-  background: var(--cream); border: 1px solid var(--paper-line); box-shadow: 0 2px 0 var(--paper-line);
-}
-.recipe-food:hover { border-color: var(--wood-300); background: var(--paper-2); }
-.recipe-food:active { box-shadow: inset 0 2px var(--wood-100); }
-.recipe-food strong { font-size: 19px; font-weight: normal; }
-.recipe-words { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 0 8px; }
-.recipe-note { display: grid; gap: 10px; }
-.recipe-note label { font-size: 24px; }
-.recipe-note label span { color: var(--ink-soft); font-size: 20px; }
-.recipe-note textarea {
-  border: 1px solid var(--wood-300); border-radius: 3px; box-shadow: inset 0 2px var(--paper-2);
-  resize: vertical; min-height: 88px; line-height: 1.2;
-}
-.recipe-save { justify-self: end; min-width: 170px; margin-top: 4px; border-radius: 3px; }
-.paper-error { border-left: 3px solid var(--berry); padding: 7px 12px; background: var(--berry-soft); line-height: 1.15; }
-
-/* Ruled pages of the journal. */
-.shelf-filters { display: grid; gap: 13px; }
-.shelf-filters fieldset { min-width: 0; }
-.filter-title { margin-bottom: 4px; font-size: 16px; color: var(--wood-700); }
-.range-tabs, .jar-filters { display: flex; flex-wrap: wrap; gap: 3px 5px; }
-.range-tabs button { padding: 4px 13px; border-bottom: 2px solid var(--paper-line); }
-.range-tabs button[aria-pressed=true] { color: var(--ink); background: var(--paper-2); border-bottom: 3px solid var(--wood-700); }
-.jar-filters button { padding: 3px 10px; border: 1px solid var(--paper-line); border-radius: 4px; }
-.jar-filters button[aria-pressed=true] { color: var(--cream); background: var(--wood-700); border-color: var(--wood-900); box-shadow: inset 0 -2px var(--wood-900); }
-.filter-count { font-size: 18px; }
-.ledger-day { margin-top: 22px; }
-.ledger-date { display: flex; align-items: baseline; gap: 12px; padding-bottom: 5px; border-bottom: 2px solid var(--wood-300); font-size: 20px; }
-.ledger-date span { font: 20px var(--font-body); color: var(--ink-soft); }
-.ledger-entry { display: flex; align-items: flex-start; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--paper-line); }
-.ledger-words { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-.ledger-words > p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 10px; }
-.ledger-words strong { font-size: 18px; font-weight: normal; }
-.ledger-words span, .ledger-entry time { font-size: 20px; color: var(--ink-soft); }
-.ledger-note { margin-top: 2px; white-space: pre-wrap; }
-.shelf-empty { display: flex; align-items: center; gap: 14px; padding: 20px 0 4px; }
-.shelf-empty img { flex: none; }
-.shelf-empty button { margin-top: 10px; }
-
-/* Week strip and a Monday-first page of dated stamps. */
-.calendar-caption { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 13px; }
-.calendar-caption > span { font-size: 20px; color: var(--ink-soft); }
-.calendar-week, .month-weekdays, .month-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.calendar-week { gap: 4px; }
-.calendar-week li {
-  min-width: 0; min-height: 108px; padding: 5px 2px; display: flex; flex-direction: column; align-items: center;
-  border-top: 3px solid var(--paper-line); background: var(--paper-2); border-radius: 2px 2px 4px 4px;
-}
-.calendar-week li[aria-current] { border-top-color: var(--wood-700); box-shadow: inset 0 -2px var(--wood-700); }
-.week-weekday { font-size: 17px; }
-.week-date { font-size: 19px; color: var(--ink-soft); }
-.week-treats { display: flex; flex: 1; align-items: end; justify-content: center; padding: 6px 0 2px; }
-.week-total { font-size: 21px; }
-.calendar-summary { margin-top: 12px; color: var(--ink-soft); }
-.calendar-month { margin-top: 22px; border-top: 2px dashed var(--paper-line); padding-top: 17px; }
-.month-layout { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(140px,1fr); gap: 26px; }
-.month-weekdays, .month-days { gap: 3px; text-align: center; }
-.month-weekdays { color: var(--wood-700); font-size: 18px; margin-bottom: 4px; }
-.month-days li {
-  min-height: 25px; display: flex; justify-content: center; align-items: center; gap: 3px;
-  border-bottom: 1px solid var(--paper-line); font-size: 19px; line-height: 1;
-}
-.month-days li[aria-current] { box-shadow: inset 0 -2px var(--wood-700); }
-.month-days .mood-dot { width: 6px; height: 6px; }
-.calendar-key { align-self: start; padding-left: 15px; border-left: 2px solid var(--paper-line); }
-.calendar-key p { font-size: 24px; margin-bottom: 8px; }
-.calendar-key p span { color: var(--ink-soft); }
-.calendar-key ul { display: flex; flex-wrap: wrap; gap: 5px 14px; font-size: 19px; }
-.calendar-key li { display: flex; align-items: baseline; gap: 5px; }
-
-@media (min-width: 700px) {
-  .ledger-entry { align-items: center; }
-  .ledger-words { display: grid; grid-template-columns: 1.05fr 1fr; align-items: baseline; gap: 14px; }
-  .ledger-note { margin: 0; border-left: 1px solid var(--paper-line); padding-left: 12px; }
-}
 
 /* The ledge follows the canvas. During a resize it can be narrower than the viewport. */
 @container room-dock (max-width: 780px) {
@@ -272,62 +134,7 @@ dialog.px-dialog.room-dialog::backdrop { background: rgba(31, 18, 28, .65); }
   .speech-line { font-size: 24px; }
   .home-shortcut { font-size: 21px; gap: 5px; }
   .home-shortcut svg { width: 24px; height: 24px; }
-  dialog.px-dialog.room-dialog { width: calc(100vw - 14px); margin: auto auto max(8px, env(safe-area-inset-bottom)); max-height: none; }
-  .window-sheet { max-height: calc(100dvh - 30px - env(safe-area-inset-bottom)); }
-  .window-head { min-height: 58px; gap: 9px; }
-  .window-emblem { width: 36px; height: 35px; }
-  .window-emblem svg { width: 24px; height: 24px; }
-  .window-body { padding-top: 13px; padding-bottom: 17px; }
-  .recipe-steps { margin-bottom: 16px; }
-  .recipe-step { gap: 4px; padding: 4px 3px 6px; }
-  .step-number { width: 19px; height: 20px; font-size: 13px; }
-  .step-label, .recipe-step strong { font-size: 18px; }
-  .recipe-menu { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
-  .recipe-food { padding: 7px 4px; gap: 4px; }
-  .recipe-save { justify-self: stretch; }
-  .range-tabs button { padding: 4px 9px; }
-  .jar-filters { gap: 5px; }
-  .jar-filters button { padding: 2px 8px; }
-  .calendar-week { gap: 2px; }
-  .calendar-week li { min-height: 91px; }
-  .week-weekday, .week-date { font-size: 16px; }
-  .week-treats { align-self: stretch; min-width: 0; }
-      .month-layout { grid-template-columns: minmax(0,1fr); gap: 13px; }
-  .calendar-key { border: none; padding: 0; }
-  .calendar-key p { font-size: 21px; margin-bottom: 4px; }
 }
-.book-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: -3px 0 18px; }
-.book-tabs button { flex: 1; }
-.ink-swatch { display: inline-block; flex: none; width: 16px; height: 16px; border: 2px solid; border-radius: 5px 2px 4px 2px; }
-.diary-saved, .diary-stats { margin: 0 0 15px; color: var(--wood-700); }
-.week-treats { gap: 2px; }
-.fridge-menu { display: grid; justify-items: center; gap: 24px; padding: 5px 0 10px; }
-.fridge-slip {
-  position: relative; width: min(100%, 390px); padding: 22px 18px 24px; text-align: center;
-  background: var(--cream); border: 1px solid var(--paper-line); border-bottom: 3px solid var(--wood-100);
-  box-shadow: 2px 3px var(--paper-2); border-radius: 3px 2px 10px 2px;
-}
-.slip-pin { position: absolute; top: -5px; left: calc(50% - 6px); width: 12px; height: 9px; border: 2px solid var(--honey-dark); background: var(--honey); box-shadow: 1px 2px var(--paper-line); }
-.fridge-slip p { margin: 10px 0 4px; color: var(--ink-soft); }
-.fridge-slip h3 { font-size: clamp(24px, 5vw, 34px); }
-.fridge-menu .px-btn { min-height: 44px; min-width: 148px; }
-.period-calendar { max-width: 515px; margin: 0 auto; }
-.period-calendar > p { color: var(--ink-soft); }
-.period-navigation { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 14px 0; }
-.period-navigation h3 { text-align: center; font-size: clamp(19px, 4vw, 24px); }
-.period-navigation button { font-size: 29px; min-width: 44px; }
-.period-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
-.period-days button { position: relative; min-height: 44px; line-height: 1; color: var(--ink); background: var(--cream); border: 1px solid var(--paper-line); border-radius: 3px; font-size: 22px; cursor: pointer; }
-.period-days button[aria-pressed=true] { background: var(--berry-soft); border-color: var(--berry); }
-.period-days button[aria-current=date] { box-shadow: inset 0 -4px var(--wood-700); font-weight: bold; }
-.period-days button svg { position: absolute; right: 2px; top: 1px; }
-.period-days button:disabled { opacity: .58; }
-.period-days button:hover:enabled { border-color: var(--wood-700); }
-.period-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; margin-top: 13px; color: var(--ink-soft); }
-.period-legend span { display: flex; align-items: center; gap: 5px; }
-.period-legend i { width: 14px; height: 4px; background: var(--wood-700); }
-.period-status { min-height: 1.2em; margin-top: 5px; }
 @media (max-width: 400px) {
-  .period-days, .period-calendar .month-weekdays { gap: 1px; }
   .home-shortcut { flex-direction: column; }
 }
