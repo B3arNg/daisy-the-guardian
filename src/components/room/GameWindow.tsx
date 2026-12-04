@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from 'react';
 import PixelIcon, { type IconName } from './PixelIcon';
 
 /**
- * Modal window built on <dialog>: the browser handles the focus trap, Escape and inert background.
+ * Modal window built on <dialog>: Escape and the inert background stay native.
  * Focus returns to the element that opened it.
  */
 export default function GameWindow({
@@ -56,6 +56,20 @@ export default function GameWindow({
       ref={ref}
       className="px-dialog room-dialog"
       aria-labelledby={titleId}
+      onKeyDown={e => {
+        if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
+        // Chromium otherwise visits the browser chrome for one Tab at the boundary.
+        const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(
+          'button, a[href], input, select, textarea, [tabindex]',
+        )).filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0);
+        const first = controls[0], last = controls.at(-1);
+        const boundary = e.shiftKey ? first : last;
+        const next = e.shiftKey ? last : first;
+        if (e.target === boundary && next) {
+          e.preventDefault();
+          next.focus();
+        }
+      }}
       onClick={e => {
         // click on the backdrop (the dialog element itself) closes
         if (e.target === ref.current) ref.current?.close();

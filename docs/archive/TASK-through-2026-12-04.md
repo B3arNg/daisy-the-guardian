@@ -17,3 +17,5 @@ Antigravity verified the three room flows and account isolation on local Supabas
 - Use the existing Aseprite exporter for the reading corner and painted frame slices. Keep the native dialog, existing game fonts and editable journal draft. Bring the room's colour and scale into the cover, paper index tabs, pen marks and the other two object windows. Test on the isolated browser-local preview.
 
 The first new sheet still showed detached accents and wrapped one index tab at 390 px. The room now carries Daisy Ink alongside the existing game fonts. Its source defines letter widths, Vietnamese vowel shapes and tones on a common pixel grid. [Owner comparison and local acceptance](../../temp-artifact/room-diary-table/review.md)
+
+On `794c1a2`, Brave covered desktop, narrow touch, saving, persistence and retry. The comparison showed a sheared foil title and a four-pixel camera shift from the taller shortcut rail. Chromium also visited the browser chrome for one Tab at the end of the dialog. The lettering now follows the book's fore edge, the rail fits the original dock height, and Tab and Shift+Tab wrap between the visible controls.

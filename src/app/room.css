@@ -96,9 +96,9 @@
   background: #ecd4aa; background-clip: padding-box; image-rendering: pixelated;
 }
 .home-shortcut {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  min-height: 48px; color: var(--wood-900); font: 21px/1.2 "Daisy Ink", var(--font-body);
-  padding: 2px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 48px; color: var(--wood-900); font: 21px/1.15 "Daisy Ink", var(--font-body);
+  padding: 1px 2px; cursor: pointer;
 }
 .home-shortcut + .home-shortcut { border-left: 2px solid #cba77e; }
 .home-shortcut:hover, .home-shortcut:focus-visible { background: var(--paper-2); color: var(--ink); }
