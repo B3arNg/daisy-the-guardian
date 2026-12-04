@@ -63,7 +63,7 @@ test/                 node --test suites
 
 Diary selects and inserts owner rows. Draft choices can be revised before save. Existing pages keep their UUID, original values, note and timestamp. An insert retry reuses its draft UUID. Reads page through history.
 
-**`period_days`** stores one PostgreSQL `date` per `(user_id, day)`. The authenticated owner can select, insert and delete their rows. The UI reads one local calendar month at a time. There is no prediction or mood-to-period mapping. The [versioned migration](supabase/migrations/20261204090000_period_days.sql) runs in the isolated local preview. The hosted project requires explicit authorization to apply it.
+**`period_days`** stores a SQL date per `(user_id, day)`. Owners can read, mark and unmark their dates. The calendar loads one month at a time. The [migration](supabase/migrations/20261204090000_period_days.sql) passed on isolated Postgres. Hosted activation awaits approval.
 
 ## 5. Auth & Security
 
@@ -81,13 +81,16 @@ Opening Diary fetches its owner’s pages and subscribes to filtered Postgres ch
 
 ```bash
 npm run dev     # Turbopack, http://localhost:3000
+npm run preview:room  # fictional room, http://127.0.0.1:3104/thu
 npm run lint    # bare eslint
 npm test        # node --test test/**/*.test.mjs
 npm run build   # next build
 npm start
 ```
 
-`npm test` runs the node test suites. Gate: lint + test + build, plus browser acceptance for UI changes. `?hour=0..23` previews another time of day. Branches: `develop` (integration) and `main` (production), both on `origin`; feature work in Orca worktrees. Vercel deploys via GitHub CI/CD.
+The loopback preview bundles the room UI and artwork with fictional profiles. Both host spellings share browser localStorage for sample Diary pages and calendar marks. It runs offline without Docker or credentials.
+
+Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` previews room lighting. Use Orca feature worktrees, integrate on `develop` and release from `main` through GitHub and Vercel.
 
 ## 8. Known Gaps
 

@@ -10,9 +10,9 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Local room for owner review
 
-Open the berry book on the stool below the window for Diary, the yellow fridge to draw a meal, or the wall calendar to mark a day. The bowl feeds Daisy. The local isolated review room has synthetic accounts and a fully migrated Postgres database. The ordinary localhost room uses the configured application backend; the hosted period calendar awaits its migration.
+Open the berry book on the stool below the window for Diary, the yellow fridge to draw a meal, or the wall calendar to mark a day. The bowl feeds Daisy. The review link opens the same room with two fictional Diary pages. Sample pages and manual calendar marks persist in this browser profile on port 3104. Run `npm run preview:room` to start it on loopback, including when Docker is off. The ordinary signed-in room at port 3000 uses the configured application backend. Its hosted calendar awaits its migration.
 
-[Open the fictional review room](http://127.0.0.1:3104/thu) · [Ordinary localhost room](http://localhost:3000/?hour=14) · [Acceptance and screenshots](temp-artifact/room-diary/review.md) · [Previous curtain review](temp-artifact/room-curtains/review.md).
+[Open the fictional review room](http://127.0.0.1:3104/thu) · [Ordinary localhost room](http://localhost:3000/?hour=14) · [Offline preview verification](temp-artifact/room-diary/preview-repair/report.md) · [Original database acceptance](temp-artifact/room-diary/review.md) · [Previous curtain review](temp-artifact/room-curtains/review.md).
 
 Open:
 - [ ] Hosted calendar activation requires separate approval for `20261204090000_period_days.sql`.
