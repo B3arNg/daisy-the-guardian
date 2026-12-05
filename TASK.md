@@ -8,12 +8,6 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 - Orca worktree `D:/Code/orca/worktrees/daisy-the-guardian/daisy-room` (branch `feature/daisy-room`) kept for follow-up work.
 - Supabase `tyqvfgvxoiwkwrckzanu` is the only hosted project and holds production data.
 
-## Hũ lúc rảnh
-
-The owner chose three refillable idea jars on the painted shelves: Đi đâu, Xem gì and Làm gì. Keep the planks fixed, capture a single jar for a back-and-forth gesture, and provide the same draw from its paper window. Use the existing room pointer capture, dish picker and clock's owner-filtered storage patterns. A draft keeps its UUID through retries. The browser demo uses the existing per-profile transport. [Supabase upserts](https://supabase.com/docs/reference/javascript/upsert) · [Row security](https://supabase.com/docs/guides/database/postgres/row-level-security)
-
-Acceptance covers mouse, narrow touch, keyboard, reduced motion, independent papers, exact text, duplicate submissions, account isolation, reload and the surrounding furniture. Use an isolated loopback fixture before refreshing the owner's preview. The database migration stays local.
-
 ## Local room for owner review
 
 The owner accepted the room artwork, furniture, Diary and panel design. The fridge slip has a visible top edge and a plate of rice rolls for “Bánh cuốn nóng”. The fridge marker fits its exposed front above the wheel. Both curtains show their focus marks when used with the keyboard. [Matched photos and browser checks](temp-artifact/room-details/review.md)
@@ -22,6 +16,8 @@ The cabinet trim ends at the wheel’s rim. The wall calendar centers its month 
 
 Open the wall clock to set a one-time reminder in device-local time. Daisy keeps an overdue slip for the next visit. The offline room saves reminders per fictional profile. [Clock panel, due slip and verification](temp-artifact/room-clock/accepted/report.md)
 
+Tap one of the three glass jars on the shelf to write, edit or remove an idea. Shake that jar back and forth or choose “Rút một mẩu” to draw from it. The paper stays available for the next visit. [Clip, storage boundaries and combined verification](temp-artifact/room-idea-jars/accepted/report.md)
+
 Open the red Diary on the small table below the window. Its cloth cover opens to three paper tabs. Daisy Ink supplies Vietnamese lettering for this book, the fridge menu, calendar and room shortcuts. The bowl still feeds Daisy. The review room starts with two fictional pages and keeps sample pages and calendar dates in this browser profile. Run `npm run preview:room` to serve it on loopback with Docker off. The ordinary signed-in room at port 3000 uses its configured backend.
 
 [Open the daytime review room](http://127.0.0.1:3104/thu?hour=14) · [Reading table, lettering and matched screenshots](temp-artifact/room-diary-table/review.md) · [Ordinary room](http://localhost:3000/?hour=14) · [Offline preview verification](temp-artifact/room-diary/preview-repair/report.md) · [Original database acceptance](temp-artifact/room-diary/review.md).
@@ -29,6 +25,7 @@ Open the red Diary on the small table below the window. Its cloth cover opens to
 Open:
 - [ ] Hosted calendar activation requires separate approval for `20261204090000_period_days.sql`.
 - [ ] Hosted account reminders require separate approval for `20261205121700_room_reminders.sql`.
+- [ ] Activate account idea jars only after approval for `20261205160000_room_idea_slips.sql`.
 - [ ] Push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
 - [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
 - [ ] Unused dependencies `recharts` and `lucide-react` can be removed in a later change.
@@ -50,7 +47,7 @@ Open:
 
 ## Archive
 
-- [Wall clock reminders](docs/archive/TASK-through-2026-12-05.md)
+- [Wall clock reminders and Hũ lúc rảnh](docs/archive/TASK-through-2026-12-05.md)
 - [Diary, fridge, calendar and legacy mapping](docs/archive/TASK-through-2026-12-04.md)
 
 - [Username sign-in, Night Hearth, RLS fix, Vercel env (through 2026-11-23)](docs/archive/TASK-through-2026-11-23.md)
