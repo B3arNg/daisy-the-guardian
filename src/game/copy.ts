@@ -1,4 +1,5 @@
 // Daisy talks in short Vietnamese lines. The food and feeling names live in emotionMeta.
+import { JAR_LABEL } from './ideaJars';
 
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -68,7 +69,8 @@ export const OBJECT_LABEL = {
   leftCurtain: 'Rèm cửa bên trái', rightCurtain: 'Rèm cửa bên phải',
   lamp: 'Đèn đứng', wheel: 'Bánh xe', bowl: 'Bát của Daisy',
   trailingPlant: 'Cây dây leo trên tủ lạnh', uprightPlant: 'Chậu cây cạnh bếp',
-  diary: 'Diary', fridge: 'Tủ lạnh', shelf: 'Kệ hũ', calendar: 'Lịch ngày dâu',
+  ...JAR_LABEL,
+  diary: 'Diary', fridge: 'Tủ lạnh', calendar: 'Lịch ngày dâu',
   clock: 'Đồng hồ',
 } as const;
 
@@ -83,6 +85,5 @@ export const OBJECT_HINT = {
   diary: 'Viết và đọc lại nhật ký',
   clock: 'Xem giờ và đặt lời nhắc',
   fridge: 'Bốc một món để đi ăn',
-  shelf: 'Chạm vào hũ hoặc dùng phím mũi tên để lay từng hũ',
   calendar: 'Đánh dấu hoặc bỏ dấu từng ngày',
 } as const;

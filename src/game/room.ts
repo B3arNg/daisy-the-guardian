@@ -3,13 +3,15 @@
 // (`room-bed-front.png`) and the window glass mask (`room-glass-mask.png`). This module draws
 // what changes: the dusk and night sky behind the glass, clock hands, calendar date,
 // jars on the shelves, the treat in the bowl, particles, the hover marker and the lighting.
-import { digits, digitsWidth, dither, dot, ellipse, hash, hline, line, rect, shade, sprite, type Ctx } from './pixel';
+import { digits, digitsWidth, dither, dot, ellipse, hash, hline, line, rect, sprite, type Ctx } from './pixel';
 import { HEART, SPARKLE, TREATS, ZED } from './sprites';
-import { GOLD, INK, ROSE, WOOD, rampOf } from './palette';
+import { GOLD, INK, ROSE, WOOD } from './palette';
 import type { CoreEmotion } from './emotionMeta';
 import type { DayPart } from './stats';
 import { CURTAIN_BOUNDS, type CurtainId } from './curtains';
-import { AXLE, type RockingMotion, type RoomPoint } from './roomMotion';
+import { AXLE, type RoomPoint } from './roomMotion';
+import type { JarId } from './ideaJars';
+import { jarBounds } from './jarArt';
 import { PLANTS, type PlantId } from './plants';
 
 export const ROOM_W = 256;
@@ -35,7 +37,7 @@ export const ROOM_ART = {
 export type HotspotId = 'diary' | 'fridge' | 'calendar' | 'clock';
 export interface Rect { x: number; y: number; w: number; h: number }
 
-export type RoomObject = HotspotId | 'shelf' | 'lamp' | 'wheel' | 'bowl' | PlantId | CurtainId;
+export type RoomObject = HotspotId | JarId | 'lamp' | 'wheel' | 'bowl' | PlantId | CurtainId;
 export const HOTSPOTS: Record<RoomObject, Rect> = {
   ...CURTAIN_BOUNDS,
   trailingPlant: PLANTS.trailingPlant,
@@ -46,7 +48,7 @@ export const HOTSPOTS: Record<RoomObject, Rect> = {
   fridge: { x: 5, y: 42, w: 36, h: 66 },
   clock: { x: 61, y: 16, w: 23, h: 23 },
   calendar: { x: 172, y: 36, w: 24, h: 32 },
-  shelf: { x: 219, y: 28, w: 37, h: 46 },
+  'jar-go': jarBounds('jar-go'), 'jar-watch': jarBounds('jar-watch'), 'jar-do': jarBounds('jar-do'),
   wheel: { x: 15, y: 100, w: 38, h: 38 },
   bowl: { x: 164, y: 96, w: 22, h: 15 },
 };
@@ -64,12 +66,10 @@ export const BED = { x: 236, y: 111 };
 /** Daisy's feet when she runs in the painted wheel. */
 export const WHEEL = { x: 34, y: 133 };
 export const WALK = { minX: 60, maxX: 212, minY: 113, maxY: 138 };
-export const PANTRY_JARS = ['#dba157', '#af6648', '#8f9c66', '#bb7471', '#b3a58b', '#b6a766', '#a27855'] as const;
 
 const CLOCK = { x: 72, y: 27 };
 // Inner painted bands in room.aseprite. Each numeral has one clear row above and below.
 const CALENDAR = { left: 175, width: 18, monthTop: 41, dayTop: 48, weekdayTop: 60 };
-const SHELVES = [40, 62];
 const GLASS = { x: 116, y: 26, w: 52, h: 52 };
 
 // Cached decor on the same logical pixel grid as the room painting.
@@ -101,50 +101,6 @@ function drawCalendarInk(ctx: Ctx, now: Date) {
   for (let i = 0; i < 7; i++) {
     const today = i === (now.getDay() + 6) % 7;
     rect(ctx, left + 2 + i * 2, weekdayTop, 1, today ? 3 : 2, today ? ROSE[3] : '#d3bf9f');
-  }
-}
-
-export function jarFoot(index: number) {
-  return { x: 225 + index % 5 * 7, y: SHELVES[index < 5 ? 0 : 1] };
-}
-
-export function jarAt(x: number, y: number, count: number) {
-  const col = Math.floor((x - 222) / 7);
-  const row = SHELVES.findIndex(foot => y >= foot - 10 && y < foot + 1);
-  const index = row * 5 + col;
-  return row >= 0 && col >= 0 && col < 5 && index < count ? index : -1;
-}
-
-const jarArt = new Map<string, HTMLCanvasElement>();
-function paintedJar(color: string) {
-  const cached = jarArt.get(color);
-  if (cached) return cached;
-  const jar = document.createElement('canvas');
-  jar.width = 6;
-  jar.height = 10;
-  const r = rampOf(color);
-  // Cork, glass shoulder, translucent well, meniscus and thick coloured foot.
-  sprite(jar.getContext('2d')!, [
-    '..ccs.', '.cCcs.', '..gsg.', '.hwggs', 'hw..gs',
-    'hwmmfs', 'hwmffs', 'hffFfs', '.gFFds', '.shgs.',
-  ], {
-    c: '#b17b50', C: '#deb181', s: '#87684f', g: '#b6afa0', h: '#a19a88',
-    w: '#fff1d0', m: r[3], f: r[2], F: r[1], d: '#837665',
-  }, 0, 0);
-  jarArt.set(color, jar);
-  return jar;
-}
-
-export function drawJars(ctx: Ctx, rocking: ReadonlyMap<number, RockingMotion>) {
-  for (const [i, color] of PANTRY_JARS.entries()) {
-    const { x, y } = jarFoot(i);
-    const angle = rocking.get(i)?.value ?? 0;
-    shade(ctx, x - 2, y, 6, 1, 0.22);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.drawImage(paintedJar(color), -3, -10);
-    ctx.restore();
   }
 }
 

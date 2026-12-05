@@ -1,6 +1,6 @@
 # Daisy the Guardian architecture
 
-Daisy’s pixel room houses Diary, a dining-out dish picker, a manual period calendar and a wall clock for one-time reminders. The bowl feeds the hamster independently.
+Daisy’s pixel room houses Diary, a dining-out dish picker, a manual period calendar, a reminder clock and three personal idea jars. The bowl feeds the hamster independently.
 
 Stack: Next.js, React and Supabase. Dependency versions and commands are defined in [package.json](<package.json>).
 
@@ -26,6 +26,8 @@ The calendar queries separate date-only rows in `public.period_days`. Their comp
 The clock stores pending reminders in owner-only `public.room_reminders`. The room checks device-local deadlines and presents an overdue slip on return. The standalone demo runs the same room components against per-profile browser storage. [Reminder hook](src/hooks/useRoomReminders.ts) · [Schema](supabase/migrations/20261205121700_room_reminders.sql)
 
 Follow the Daisy's Room design system (scene objects and windows, Vietnamese copy) and keep mood entries scoped to their authenticated owner. Recheck the current implementation before treating an older overview as shipped behavior.
+
+The shelf renders one captured pointer gesture per idea jar. Its paper window and the shake use the same per-jar picker. Signed-in writing stays in owner-only rows. The demo stores its slips per fictional profile. A device keeps the last slip ID per owner and jar to avoid repeating its writing on reload. [Jar panel](src/components/room/IdeaJarPanel.tsx) · [Owner queries](src/hooks/useIdeaSlips.ts)
 
 ## Documentation boundaries
 

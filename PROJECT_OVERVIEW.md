@@ -4,7 +4,7 @@
 
 ## 1. What This Is
 
-A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge suggests a dish, the calendar marks period dates and the clock keeps one-time reminders. Tapping the bowl feeds Daisy. Saved data belongs to the signed-in account.
+A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge suggests dishes, the calendar marks period dates, the clock keeps reminders and three glass jars hold ideas. Tapping the bowl feeds Daisy. Saved data belongs to the signed-in account.
 
 The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canvas art scaled by whole device pixels. Diary rests on a small table beside its old seat. Both curtains can be dragged quietly or adjusted by keyboard with visible focus and a spoken opening percentage.
 
@@ -61,11 +61,13 @@ test/                 node --test suites
 | `notes` | free text — **plural**, easy to mistype as `note` |
 | `created_at` | timestamptz; sort and filter key |
 
-Diary selects and inserts owner rows. Draft choices can be revised before save. Existing pages keep their UUID, original values, note and timestamp. An insert retry reuses its draft UUID. Reads page through history.
+Diary reads owner pages in batches. Choices can change before saving. Insert retries reuse the draft UUID. Saved pages keep their UUID, values, note and timestamp.
 
 **`period_days`** stores a SQL date per `(user_id, day)`. Owners can read, mark and unmark their dates. The calendar loads one month at a time. The [migration](supabase/migrations/20261204090000_period_days.sql) passed on isolated Postgres. Hosted activation awaits approval.
 
-**`room_reminders`** stores the owner's pending text and UTC instant. Canceling or acknowledging deletes the row. One visible tab presents the earliest due slip, including on return. The [migration](supabase/migrations/20261205121700_room_reminders.sql) awaits hosted activation.
+**`room_reminders`** stores owner text and UTC deadlines. One visible tab presents the first due slip, including on return. Cancel or acknowledge to delete it. [Hosted activation pending](supabase/migrations/20261205121700_room_reminders.sql).
+
+**`room_idea_slips`** stores editable ideas per owner and jar. Drawing keeps the row. [Owner policies and pending hosted migration](supabase/migrations/20261205160000_room_idea_slips.sql).
 
 ## 5. Auth & Security
 
@@ -90,7 +92,7 @@ npm run build   # next build
 npm start
 ```
 
-The loopback preview redirects both host spellings to one origin. It stores fictional pages, dates and reminders per sample profile in browser localStorage and works offline.
+The offline loopback preview uses one origin and separate localStorage keys for each fictional profile's pages, dates, reminders and ideas.
 
 Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` previews room lighting. Use Orca feature worktrees, integrate on `develop` and release from `main` through GitHub and Vercel.
 

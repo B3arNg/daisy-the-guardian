@@ -8,6 +8,12 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 - Orca worktree `D:/Code/orca/worktrees/daisy-the-guardian/daisy-room` (branch `feature/daisy-room`) kept for follow-up work.
 - Supabase `tyqvfgvxoiwkwrckzanu` is the only hosted project and holds production data.
 
+## Hũ lúc rảnh
+
+The owner chose three refillable idea jars on the painted shelves: Đi đâu, Xem gì and Làm gì. Keep the planks fixed, capture a single jar for a back-and-forth gesture, and provide the same draw from its paper window. Use the existing room pointer capture, dish picker and clock's owner-filtered storage patterns. A draft keeps its UUID through retries. The browser demo uses the existing per-profile transport. [Supabase upserts](https://supabase.com/docs/reference/javascript/upsert) · [Row security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+
+Acceptance covers mouse, narrow touch, keyboard, reduced motion, independent papers, exact text, duplicate submissions, account isolation, reload and the surrounding furniture. Use an isolated loopback fixture before refreshing the owner's preview. The database migration stays local.
+
 ## Local room for owner review
 
 The owner accepted the room artwork, furniture, Diary and panel design. The fridge slip has a visible top edge and a plate of rice rolls for “Bánh cuốn nóng”. The fridge marker fits its exposed front above the wheel. Both curtains show their focus marks when used with the keyboard. [Matched photos and browser checks](temp-artifact/room-details/review.md)

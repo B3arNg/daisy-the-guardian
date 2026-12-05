@@ -48,10 +48,38 @@ async function readOrWrite(input, { method, headers, body, signal }) {
   signal?.throwIfAborted();
   const { pathname, searchParams: params } = new URL(input);
   const data = body ? JSON.parse(body) : null;
-  const owner = data ? data.user_id : params.get('user_id')?.slice(3);
+  const owner = method === 'POST' ? data?.user_id : params.get('user_id')?.slice(3);
   if (owner !== sampleUser.id) return error('Phòng thử không tồn tại.', 403);
   try {
     const storage = window.localStorage;
+    if (pathname === '/sample/room_idea_slips') {
+      const id = method === 'POST' ? data.id : params.get('id')?.slice(3);
+      const key = prefix + 'idea:' + id;
+      if (method === 'GET') {
+        const start = Number(params.get('offset') ?? 0);
+        const count = Number(params.get('limit') ?? 200);
+        const slips = rows(storage, 'idea').sort((a, b) => a.id.localeCompare(b.id));
+        return json(slips.slice(start, start + count));
+      }
+      if (method === 'DELETE' && id) {
+        storage.removeItem(key);
+        return empty();
+      }
+      if (!id || typeof data?.idea !== 'string' || !data.idea.trim() || Array.from(data.idea).length > 160) {
+        return error('Mẩu giấy không hợp lệ.', 400);
+      }
+      if (method === 'POST' && ['jar-go', 'jar-watch', 'jar-do'].includes(data.jar)) {
+        if (storage.getItem(key) === null) storage.setItem(key, JSON.stringify(data));
+        return empty();
+      }
+      if (method === 'PATCH') {
+        const stored = storage.getItem(key);
+        if (stored === null) return error('Mẩu giấy này đã được lấy ra.', 404);
+        const row = { ...JSON.parse(stored), idea: data.idea };
+        storage.setItem(key, JSON.stringify(row));
+        return json(row);
+      }
+    }
     if (pathname === '/sample/room_reminders') {
       const id = data?.id ?? params.get('id')?.slice(3);
       const key = prefix + 'reminder:' + id;
