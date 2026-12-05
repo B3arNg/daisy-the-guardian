@@ -15,7 +15,7 @@ The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canva
 | Framework | **Next.js 16.2.6** (App Router) | `next dev` uses Turbopack. `next.config.ts` is empty |
 | UI | **React 19.2.4** | Client components; scenes are `<canvas>` with HTML buttons over the objects |
 | Styling | **Tailwind CSS v4** via `@tailwindcss/postcss` | Shared tokens in `globals.css`, signed-in scene in `room.css`, bound pages and panel controls in `room-paper.css`. |
-| Art | Aseprite scenes and Canvas 2D | The room exports to `public/game/`. Both curtains draw independently along the rod. The visible panes and tilting lamp pick out dust in room space. Each plant blade turns at its painted joint. Daisy's sheet comes from `scripts/build-daisy-sprites.py`. |
+| Art | Aseprite scenes and Canvas 2D | `public/game/` holds the painted wheel rim and calendar bands. Canvas draws the spokes and date. Curtains move independently along the rod. Panes and the tilting lamp light the dust. Plant blades turn at painted joints. Daisy’s sheet comes from `scripts/build-daisy-sprites.py`. |
 | Language | **TypeScript 5** | |
 | Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres + Auth + Realtime. One API route (`/api/auth/sign-in`, username sign-in); no server actions |
 | Lint | ESLint 9 + `eslint-config-next` 16.2.6 | `npm run lint` runs bare `eslint` |

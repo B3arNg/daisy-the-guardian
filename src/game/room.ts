@@ -66,7 +66,8 @@ export const WALK = { minX: 60, maxX: 212, minY: 113, maxY: 138 };
 export const PANTRY_JARS = ['#dba157', '#af6648', '#8f9c66', '#bb7471', '#b3a58b', '#b6a766', '#a27855'] as const;
 
 const CLOCK = { x: 72, y: 27 };
-const CAL = { x: 174, y: 40, w: 20 };
+// Inner painted bands in room.aseprite. Each numeral has one clear row above and below.
+const CALENDAR = { left: 175, width: 18, monthTop: 41, dayTop: 48, weekdayTop: 60 };
 const SHELVES = [40, 62];
 const GLASS = { x: 116, y: 26, w: 52, h: 52 };
 
@@ -89,15 +90,16 @@ function drawClockHands(ctx: Ctx, now: Date) {
 }
 
 function drawCalendarInk(ctx: Ctx, now: Date) {
-  const { x, y, w } = CAL;
+  const { left, width, monthTop, dayTop, weekdayTop } = CALENDAR;
   const month = String(now.getMonth() + 1);
-  digits(ctx, month, x + Math.floor((w - digitsWidth(month)) / 2), y, '#fff1e0');
+  const monthX = left + Math.floor((width - digitsWidth(month)) / 2);
+  digits(ctx, month, monthX, monthTop + 1, '#fff1e0');
   const day = String(now.getDate());
-  const dx = x + Math.floor((w - digitsWidth(day, 2)) / 2);
-  digits(ctx, day, dx, y + 8, '#5a3a32', 2);
+  const dayX = left + Math.floor((width - digitsWidth(day, 2)) / 2);
+  digits(ctx, day, dayX, dayTop + 1, '#5a3a32', 2);
   for (let i = 0; i < 7; i++) {
     const today = i === (now.getDay() + 6) % 7;
-    rect(ctx, x + 3 + i * 2, y + 20, 1, today ? 3 : 2, today ? ROSE[3] : '#d3bf9f');
+    rect(ctx, left + 2 + i * 2, weekdayTop, 1, today ? 3 : 2, today ? ROSE[3] : '#d3bf9f');
   }
 }
 
