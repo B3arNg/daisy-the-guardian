@@ -50,6 +50,10 @@ export const HOTSPOTS: Record<RoomObject, Rect> = {
   bowl: { x: 164, y: 96, w: 22, h: 15 },
 };
 
+// The cabinet and wheel sit in front of the fridge's lower right corner.
+// Keep its selection marks on the exposed door while the whole fridge stays clickable.
+export const FRIDGE_FACE: Rect = { x: 9, y: 45, w: 25, h: 51 };
+
 /** Painted food bowl (centre of its rim). */
 export const BOWL = { x: 175, y: 102 };
 /** Where Daisy stands to eat, to the left of the bowl. */

@@ -6,7 +6,7 @@
 
 A private Vietnamese pixel room. Signed in, open Diary under the window to write, read older pages or review 7/30-day summaries. The yellow fridge suggests a dish for eating out. The wall calendar records manual period dates. Tapping the bowl feeds Daisy. Both kinds of saved data are scoped to the signed-in account.
 
-The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canvas art scaled by whole device pixels. Diary rests on a small table beside its old seat.
+The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canvas art scaled by whole device pixels. Diary rests on a small table beside its old seat. Both curtains can be dragged quietly or adjusted by keyboard with visible focus and a spoken opening percentage.
 
 ## 2. Tech Stack
 

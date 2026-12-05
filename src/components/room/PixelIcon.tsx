@@ -55,6 +55,15 @@ const ICONS: Record<string, { rows: string[]; palette: Record<string, string> }>
     rows: ['.........h..h.', '........h..h..', '...s...h..h...', '....s.h..h....', '.....h..h.....', '.kkkkkkkkkkkk.', 'kYooYOgoYooYYk', '.kppppppppppk.', '..kPppppppPk..', '...kPPPPPPk...', '....kkkkkk....', '....khhhhk....'],
     palette: { k: '#64432f', h: '#ac7149', Y: '#edbd69', o: '#bd713d', O: '#a65435', g: '#708e48', p: '#e6e6d2', P: '#9eafa3', s: '#beaa8d' },
   },
+  riceRolls: {
+    rows: [
+      '....................', '...G.g..............', '..gGggshskkkkk......',
+      '...Gghwyhppshskkshs.', '..kkhwwhsphwwhphyoh.', '.kphwwhsphwohshwwhs.',
+      'kpshhhsphwwhshwwhspk', 'kpwmhspshhhsshhhsppk', '.kPssppwmhspwmhspPk.',
+      '..kkPpppsspppssPkk..', '....kkPPPPPPPPkk....', '......kkkkkkkk......',
+    ],
+    palette: { k: '#64432f', p: '#c9d7c2', P: '#93aa9a', w: '#fff6df', h: '#ebddc3', s: '#baa78b', m: '#856249', o: '#c78045', y: '#dfa15b', g: '#668350', G: '#97ab72' },
+  },
   cheese: {
     rows: [
       '......kk..',

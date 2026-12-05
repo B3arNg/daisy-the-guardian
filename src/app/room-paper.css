@@ -199,7 +199,7 @@ dialog.px-dialog.room-dialog::backdrop { background: rgb(39 24 30 / 63%); }
 .fridge-slip {
   position: relative; width: min(100%,370px); text-align: center; padding: 26px 12px 21px;
   border: solid #c8a57b; border-width: 0 2px 3px; background: #f5e2bb;
-  box-shadow: 3px 4px #e4cba4, inset 0 2px #ffefd0;
+  box-shadow: 3px 4px #e4cba4, inset 0 2px #c8a57b, inset 0 4px #ffefd0;
 }
 .slip-pin { position: absolute; inset: -6px auto auto calc(50% - 7px); width: 14px; height: 13px; background: #b5584e; border: 2px solid #75433e; box-shadow: inset 2px 2px #dda181, 2px 2px #c8a47e; }
 .fridge-slip p { margin: 7px 0 2px; color: var(--faded-ink); }

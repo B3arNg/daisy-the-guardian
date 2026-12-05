@@ -4,7 +4,7 @@ export default function FridgePanel({ dish, redraw }: { dish: string; redraw: ()
   return <div className="fridge-menu">
     <div className="fridge-slip">
       <span className="slip-pin" aria-hidden />
-      <PixelIcon name="meal" size={4} />
+      <PixelIcon name={dish === 'Bánh cuốn nóng' ? 'riceRolls' : 'meal'} size={4} />
       <p>Hôm nay đi ăn…</p>
       <h3 className="font-display" aria-live="polite" aria-atomic="true">{dish}</h3>
     </div>

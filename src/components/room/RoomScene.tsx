@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BOWL, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, PANTRY_JARS, drawBowl, drawJars, drawLiveDecor, drawMarker, drawParticles, drawWheel, drawWindowSky, foodBounds, jarAt, jarFoot, touchesFood,
+  BOWL, FRIDGE_FACE, HOTSPOTS, ROOM_ART, ROOM_H, ROOM_W, PANTRY_JARS, drawBowl, drawJars, drawLiveDecor, drawMarker, drawParticles, drawWheel, drawWindowSky, foodBounds, jarAt, jarFoot, touchesFood,
   type HotspotId, type RoomObject, type Particle,
 } from '../../game/room';
 import { Daisy } from '../../game/daisy';
@@ -21,6 +21,7 @@ import { OBJECT_HINT, OBJECT_LABEL } from '../../game/copy';
 const MIN_VIEW = 112; // narrowest slice of the room (logical px) shown on small screens
 const ORDER: RoomObject[] = ['fridge', 'diary', ...CURTAIN_IDS, 'trailingPlant', 'uprightPlant', 'calendar', 'lamp', 'shelf', 'wheel', 'bowl'];
 type PointerOwner = RoomObject | 'daisy' | 'camera';
+type InputSource = 'pointer' | 'keyboard';
 
 interface Layout {
   k: number; // device pixels per room pixel
@@ -120,7 +121,7 @@ export default function RoomScene({
   const drag = useRef<SceneDrag | null>(null);
   const tilt = useRef({ angle: 0, release: null as { angle: number; time: number } | null });
   const tapTarget = useRef<EventTarget | null>(null);
-  const hoverRef = useRef<RoomObject | null>(null);
+  const hoverRef = useRef<{ id: RoomObject | null; source: InputSource }>({ id: null, source: 'pointer' });
   const live = useRef({ reduced, hourOverride, layout, onAte, lampOn });
   useLayoutEffect(() => {
     live.current = { reduced, hourOverride, layout, onAte, lampOn };
@@ -320,7 +321,10 @@ export default function RoomScene({
       if (d.y < BOWL.y + 6) paintDish();
       lamp.lightRoom(pose.angle, live.current.lampOn, part);
       drawParticles(b, particles.current);
-      if (hoverRef.current) drawMarker(b, shape(hoverRef.current), rm ? 0 : t);
+      const { id: hot, source } = hoverRef.current;
+      if (hot && (!isCurtain(hot) || source === 'keyboard')) {
+        drawMarker(b, hot === 'fridge' ? FRIDGE_FACE : shape(hot), rm ? 0 : t);
+      }
       if (daisyFocus.current) drawMarker(b, daisyBounds(d, rm), rm ? 0 : t);
 
       // camera
@@ -329,7 +333,7 @@ export default function RoomScene({
         let target = cam.current.x;
         if (maxX <= 0) target = 0;
         else if (!drag.current && t > cam.current.manualUntil) {
-          const r = hoverRef.current && shape(hoverRef.current);
+          const r = hot && shape(hot);
           target = (r ? r.x + r.w / 2 : d.x) - lay.viewW / 2;
         }
         target = Math.max(0, Math.min(maxX, target));
@@ -342,14 +346,14 @@ export default function RoomScene({
         ctx.drawImage(buffer, cx, cy, lay.viewW, lay.viewH, 0, 0, lay.viewW * lay.k, lay.viewH * lay.k);
 
         if (layerRef.current) layerRef.current.style.transform = `translate(${-cx * lay.s}px, ${-cy * lay.s}px)`;
-        const hot = hoverRef.current, hint = hintRef.current;
-        const hintKey = hot && hint ? `${hot}|${cx}|${cy}|${lay.s}|${lay.viewW}|${isCurtain(hot) ? curtains[hot].bounds.w : ''}` : '';
+        const hint = hintRef.current;
+        const hintKey = hot && hint ? `${hot}|${cx}|${cy}|${lay.s}|${lay.viewW}` : '';
         if (hot && hint && (hintKey !== lastHint || !hint.style.left)) {
           const r = shape(hot);
           const anchor = Math.max(0, Math.min(1, (r.x + r.w / 2 - cx) / lay.viewW));
           // Keep the entire label in the camera window, including the two end shelves.
           hint.style.left = `${4 + anchor * (lay.viewW * lay.s - 8)}px`;
-          const below = (isPlant(hot) || isCurtain(hot)) && (r.y - 3 - cy) * lay.s < hint.offsetHeight;
+          const below = isPlant(hot) && (r.y - 3 - cy) * lay.s < hint.offsetHeight;
           hint.style.top = `${(below ? r.y + r.h + 2 - cy : r.y - 3 - cy) * lay.s}px`;
           hint.style.transform = `translate(${-100 * anchor}%, ${below ? 0 : -100}%)`;
         }
@@ -387,9 +391,9 @@ export default function RoomScene({
     return () => cancelAnimationFrame(raf);
   }, [curtains, dust]);
 
-  const setHot = (id: RoomObject | null) => {
+  const setHot = (id: RoomObject | null, source: InputSource = 'pointer') => {
     if (id && drag.current) return;
-    hoverRef.current = id;
+    hoverRef.current = { id, source };
     setHover(id);
   };
   const announceCurtain = (id: CurtainId) => {
@@ -482,8 +486,9 @@ export default function RoomScene({
     const g = drag.current;
     if (!layout || !e.isPrimary) return;
     if (!g) {
-      if (e.pointerType === 'mouse' && e.currentTarget.getAttribute('data-room-object') === 'shelf') {
-        brushShelf(roomPoint(e), e.movementX / layout.s);
+      if (e.pointerType === 'mouse') {
+        hoverRef.current.source = 'pointer';
+        if (e.currentTarget.getAttribute('data-room-object') === 'shelf') brushShelf(roomPoint(e), e.movementX / layout.s);
       }
       return;
     }
@@ -643,9 +648,12 @@ export default function RoomScene({
                       } else onOpen(id);
                     }}
                     onKeyDown={e => {
-                      if (isCurtain(id) && curtains[id].key(e.key, reduced)) {
-                        e.preventDefault();
-                        announceCurtain(id);
+                      if (isCurtain(id)) {
+                        setHot(id, 'keyboard');
+                        if (curtains[id].key(e.key, reduced)) {
+                          e.preventDefault();
+                          announceCurtain(id);
+                        }
                         return;
                       }
                       if ((id !== 'wheel' && id !== 'shelf') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
@@ -661,7 +669,7 @@ export default function RoomScene({
                     onMouseEnter={() => { if (!isPlant(id) && id !== 'wheel' && id !== 'bowl') setHot(id); }}
                     onMouseLeave={() => { setHot(null); brushedJar.current = -1; lastBrush.current = null; }}
                     onFocus={e => {
-                      if (e.currentTarget.matches(':focus-visible')) { cam.current.manualUntil = 0; setHot(id); }
+                      if (e.currentTarget.matches(':focus-visible')) { cam.current.manualUntil = 0; setHot(id, 'keyboard'); }
                     }}
                     onBlur={() => setHot(null)}
                     aria-label={physical ? OBJECT_LABEL[id] : `${OBJECT_LABEL[id]}. ${OBJECT_HINT[id]}`}
@@ -695,9 +703,8 @@ export default function RoomScene({
               <span hidden id={`${hintId}-shelf`}>Dùng phím ← → chạm từng hũ</span>
               <span hidden id={`${hintId}-daisy`}>Vuốt nhẹ tai và má hoặc chạm để trò chuyện</span>
             </div>
-            {hover && <div ref={hintRef} className="room-hint" aria-hidden>
-              {isCurtain(hover) ? `${OBJECT_LABEL[hover]} · ${curtainStatus[hover]}`
-                : hover === 'lamp' || hover === 'wheel' || hover === 'bowl' ? OBJECT_HINT[hover] : OBJECT_LABEL[hover]}
+            {hover && !isCurtain(hover) && <div ref={hintRef} className="room-hint" aria-hidden>
+              {hover === 'lamp' || hover === 'wheel' || hover === 'bowl' ? OBJECT_HINT[hover] : OBJECT_LABEL[hover]}
             </div>}
           </div>
         )}
