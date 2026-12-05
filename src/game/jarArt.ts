@@ -84,10 +84,12 @@ export function createJarPainter() {
     hline(well, cx - 2, cy - 17, 4, '#be8959');
     dot(well, cx + 1, cy - 17, '#a57551');
     shade(ctx, x - 5, y, 11, 1, .21);
+    // The lowest glass row spans [-5, 6). Rock on its grounded edge so the foot never enters the plank.
+    const toe = lean > 0 ? 6 : -5;
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(x + toe, y);
     ctx.rotate(lean * .21);
-    ctx.drawImage(tile, -10, -25);
+    ctx.drawImage(tile, -10 - toe, -25);
     ctx.restore();
     if (outside) {
       // The rightmost jar has a short outward arc to stay inside the painted room.
