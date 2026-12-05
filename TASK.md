@@ -2,12 +2,6 @@
 
 Live work board: current job, open items, decisions, handoff. Architecture is in `PROJECT_OVERVIEW.md`. Keep this at 8 KB or less; when a job finishes, archive it to `docs/archive/TASK-through-<date>.md`.
 
-## Wall clock reminders (item 21, in progress)
-
-Use the existing wooden GameWindow, native clock hotspot and Diary storage conventions. Save an owner-scoped UUID, text and absolute due instant in Supabase, with the same operations backed by separate per-profile keys in the fictional room. The device clock sets deadlines. Visible room tabs share a single due slip and recheck saved rows on return. There is no existing device notification or push implementation.
-
-The [Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/LockManager/request), [Supabase lock implementation](https://github.com/supabase/supabase-js/blob/master/packages/core/auth-js/src/lib/locks.ts) and [TanStack focus manager](https://github.com/TanStack/query/blob/main/packages/query-core/src/focusManager.ts) informed exclusive tab delivery and visibility-based resumption. The application keeps its current dependencies. The [Supabase owner policies](https://supabase.com/docs/guides/database/postgres/row-level-security) match the calendar's explicit grants.
-
 ## Local integration
 
 - The canonical Windows checkout is `D:/Code/daisy-the-guardian` on `develop`. The room redesign, open wheel and draggable standing lampshade are integrated local changes.
@@ -20,12 +14,15 @@ The owner accepted the room artwork, furniture, Diary and panel design. The frid
 
 The cabinet trim ends at the wheel’s rim. The wall calendar centers its month and day on separate painted bands above the weekday ticks. [Matched room views, dates and source-layer checks](temp-artifact/rim-calendar/review.md)
 
+Open the wall clock to set a one-time reminder in device-local time. Daisy keeps an overdue slip for the next visit. The offline room saves reminders per fictional profile. [Clock panel, due slip and verification](temp-artifact/room-clock/accepted/report.md)
+
 Open the red Diary on the small table below the window. Its cloth cover opens to three paper tabs. Daisy Ink supplies Vietnamese lettering for this book, the fridge menu, calendar and room shortcuts. The bowl still feeds Daisy. The review room starts with two fictional pages and keeps sample pages and calendar dates in this browser profile. Run `npm run preview:room` to serve it on loopback with Docker off. The ordinary signed-in room at port 3000 uses its configured backend.
 
 [Open the daytime review room](http://127.0.0.1:3104/thu?hour=14) · [Reading table, lettering and matched screenshots](temp-artifact/room-diary-table/review.md) · [Ordinary room](http://localhost:3000/?hour=14) · [Offline preview verification](temp-artifact/room-diary/preview-repair/report.md) · [Original database acceptance](temp-artifact/room-diary/review.md).
 
 Open:
 - [ ] Hosted calendar activation requires separate approval for `20261204090000_period_days.sql`.
+- [ ] Hosted account reminders require separate approval for `20261205121700_room_reminders.sql`.
 - [ ] Push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
 - [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
 - [ ] Unused dependencies `recharts` and `lucide-react` can be removed in a later change.
@@ -47,6 +44,7 @@ Open:
 
 ## Archive
 
+- [Wall clock reminders](docs/archive/TASK-through-2026-12-05.md)
 - [Diary, fridge, calendar and legacy mapping](docs/archive/TASK-through-2026-12-04.md)
 
 - [Username sign-in, Night Hearth, RLS fix, Vercel env (through 2026-11-23)](docs/archive/TASK-through-2026-11-23.md)

@@ -93,7 +93,9 @@ export default function ClockPanel({ now, reminders }: { now: Date; reminders: R
       <ul>{reminders.rows?.filter(row => row.id !== reminders.due?.id).map(row => <li key={row.id}>
         <div><time dateTime={row.due_at}>{appointment(row.due_at)}</time><p>{row.message}</p></div>
         <button className="paper-choice" type="button" disabled={reminders.pending.has(row.id)}
-          aria-label={'Hủy lời nhắc ' + row.message} onClick={() => void reminders.remove(row.id)}>Hủy</button>
+          aria-label={'Hủy lời nhắc ' + row.message} onClick={async () => {
+            if (await reminders.remove(row.id)) setSaved('Đã hủy lời nhắc.');
+          }}>Hủy</button>
         {reminders.removeError === row.id && <p className="paper-error" role="alert">Chưa hủy được. Bạn thử lại nhé.</p>}
       </li>)}</ul>
     </section>

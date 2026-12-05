@@ -82,20 +82,22 @@ export function useRoomReminders(userId: string) {
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [removeError, setRemoveError] = useState<string | null>(null);
   const remove = async (id: string) => {
-    if (removing.current.has(id)) return;
+    if (removing.current.has(id)) return false;
     removing.current.add(id);
     setPending(new Set(removing.current));
     setRemoveError(null);
     try {
       const { error } = await supabase.from(table).delete().eq('user_id', userId).eq('id', id);
       if (error) throw error;
-      if (!mounted.current) return;
+      if (!mounted.current) return false;
       read.current?.abort();
       setRows(previous => previous?.filter(r => r.id !== id) ?? null);
       changes.current?.postMessage('changed');
       void refresh();
+      return true;
     } catch {
       setRemoveError(id);
+      return false;
     } finally {
       removing.current.delete(id);
       setPending(new Set(removing.current));
