@@ -55,6 +55,7 @@ export default function GameWindow({
     <dialog
       ref={ref}
       className="px-dialog room-dialog"
+      data-window={icon}
       aria-labelledby={titleId}
       onKeyDown={e => {
         if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;

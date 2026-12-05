@@ -1,6 +1,6 @@
 # Daisy the Guardian architecture
 
-Daisy’s pixel room houses a private journal named Diary, a dining-out dish picker and a manual period calendar. The bowl feeds the hamster independently.
+Daisy’s pixel room houses Diary, a dining-out dish picker, a manual period calendar and a wall clock for one-time reminders. The bowl feeds the hamster independently.
 
 Stack: Next.js, React and Supabase. Dependency versions and commands are defined in [package.json](<package.json>).
 
@@ -22,6 +22,8 @@ Stack: Next.js, React and Supabase. Dependency versions and commands are defined
 No separate architecture reference predates this map. The source paths above define the inspected checkout layout.
 
 The calendar queries separate date-only rows in `public.period_days`. Their composite primary key and owner-only RLS policies are versioned in [the migration](supabase/migrations/20261204090000_period_days.sql).
+
+The clock stores pending reminders in owner-only `public.room_reminders`. The room checks device-local deadlines and presents an overdue slip on return. The standalone demo runs the same room components against per-profile browser storage. [Reminder hook](src/hooks/useRoomReminders.ts) · [Schema](supabase/migrations/20261205121700_room_reminders.sql)
 
 Follow the Daisy's Room design system (scene objects and windows, Vietnamese copy) and keep mood entries scoped to their authenticated owner. Recheck the current implementation before treating an older overview as shipped behavior.
 

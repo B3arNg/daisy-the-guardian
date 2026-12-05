@@ -69,6 +69,7 @@ export const OBJECT_LABEL = {
   lamp: 'Đèn đứng', wheel: 'Bánh xe', bowl: 'Bát của Daisy',
   trailingPlant: 'Cây dây leo trên tủ lạnh', uprightPlant: 'Chậu cây cạnh bếp',
   diary: 'Diary', fridge: 'Tủ lạnh', shelf: 'Kệ hũ', calendar: 'Lịch ngày dâu',
+  clock: 'Đồng hồ',
 } as const;
 
 export const OBJECT_HINT = {
@@ -80,6 +81,7 @@ export const OBJECT_HINT = {
   trailingPlant: 'Chạm hoặc vuốt những ngọn dây leo',
   uprightPlant: 'Chạm hoặc vuốt những chiếc lá',
   diary: 'Viết và đọc lại nhật ký',
+  clock: 'Xem giờ và đặt lời nhắc',
   fridge: 'Bốc một món để đi ăn',
   shelf: 'Chạm vào hũ hoặc dùng phím mũi tên để lay từng hũ',
   calendar: 'Đánh dấu hoặc bỏ dấu từng ngày',

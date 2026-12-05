@@ -90,7 +90,7 @@
 .home-fetch-error { display: flex; align-items: center; justify-content: space-between; padding: 12px; gap: 12px; }
 .history-error { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 11px; }
 .home-shortcuts {
-  display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); position: relative;
+  display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); position: relative;
   align-items: stretch; gap: 3px; padding: 1px 2px;
   border: 8px solid transparent; border-image: url("/game/room-wood.png") 8 9 12 8 / 8px 9px 12px 8px round;
   background: #ecd4aa; background-clip: padding-box; image-rendering: pixelated;
@@ -110,7 +110,7 @@
 
 /* The ledge follows the canvas. During a resize it can be narrower than the viewport. */
 @container room-dock (max-width: 780px) {
-  .speech-note, .home-shortcuts { grid-column: 1 / -1; }
+  .speech-note, .home-dock > .clock-due, .home-shortcuts { grid-column: 1 / -1; }
   .home-shortcut { flex-direction: row; gap: 8px; }
   .speech-note { min-height: 86px; }
 }

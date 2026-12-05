@@ -4,7 +4,7 @@
 
 ## 1. What This Is
 
-A private Vietnamese pixel room. Signed in, open Diary under the window to write, read older pages or review 7/30-day summaries. The yellow fridge suggests a dish for eating out. The wall calendar records manual period dates. Tapping the bowl feeds Daisy. Both kinds of saved data are scoped to the signed-in account.
+A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge suggests a dish, the calendar marks period dates and the clock keeps one-time reminders. Tapping the bowl feeds Daisy. Saved data belongs to the signed-in account.
 
 The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canvas art scaled by whole device pixels. Diary rests on a small table beside its old seat. Both curtains can be dragged quietly or adjusted by keyboard with visible focus and a spoken opening percentage.
 
@@ -38,7 +38,7 @@ src/components/
   Auth.tsx, OutsideScene.tsx      sign-in over the house scene
   room/DaisyHome.tsx              signed-in shell: HUD, scene, dialogue, bottom bar, windows
   room/RoomScene.tsx              canvas loop, camera, hotspots, Daisy button
-  room/Diary{Panel,Entry,History,Summary}.tsx, FridgePanel.tsx, CalendarPanel.tsx, GameWindow.tsx
+  room/Diary{Panel,Entry,History,Summary}.tsx, FridgePanel.tsx, CalendarPanel.tsx, ClockPanel.tsx, GameWindow.tsx
 src/game/             room.ts, outside.ts, sprites.ts, pixel.ts (drawing); daisy.ts (behaviour);
                       stats.ts (pure log maths); emotionMeta.ts (VN labels, colours); copy.ts (Daisy's lines)
 src/hooks/useEmotionLogs.ts   fetch + realtime refetch + insert for the signed-in user
@@ -65,6 +65,8 @@ Diary selects and inserts owner rows. Draft choices can be revised before save. 
 
 **`period_days`** stores a SQL date per `(user_id, day)`. Owners can read, mark and unmark their dates. The calendar loads one month at a time. The [migration](supabase/migrations/20261204090000_period_days.sql) passed on isolated Postgres. Hosted activation awaits approval.
 
+**`room_reminders`** stores the owner's pending text and UTC instant. Canceling or acknowledging deletes the row. One visible tab presents the earliest due slip, including on return. The [migration](supabase/migrations/20261205121700_room_reminders.sql) awaits hosted activation.
+
 ## 5. Auth & Security
 
 - Supabase Auth: sign-in by username or email + password, sign-up with username + email, and Google OAuth. A username (`public.profiles`, created by the `on_auth_user_created` trigger from signup metadata) is resolved to its account by `/api/auth/sign-in` with the server-only service-role key; the browser receives session tokens only and calls `setSession`. Email sign-in stays in the browser. Accounts without a profile (Google, older) sign in by email. Migration: `supabase/migrations/20261117161232_profiles_username.sql`.
@@ -88,16 +90,13 @@ npm run build   # next build
 npm start
 ```
 
-The loopback preview bundles the room UI and artwork with fictional profiles. Both host spellings share browser localStorage for sample Diary pages and calendar marks. It runs offline without Docker or credentials.
+The loopback preview redirects both host spellings to one origin. It stores fictional pages, dates and reminders per sample profile in browser localStorage and works offline.
 
 Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` previews room lighting. Use Orca feature worktrees, integrate on `develop` and release from `main` through GitHub and Vercel.
 
 ## 8. Known Gaps
 
-- No in-repo CI workflow. Room interaction acceptance uses an actual browser.
-- No error tracking (no Sentry/PostHog).
-- Roadmap ideas (AI mood insights, streaks, mood triggers, PDF export) live in `docs/references/implementation-summary.md`
-  and are unstarted.
+- No in-repo CI or error tracking. See [roadmap ideas](docs/references/implementation-summary.md).
 
 ## 9. Status and credentials
 
@@ -108,4 +107,4 @@ Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` prev
 
 ## Documentation map
 
-See [the documentation index](docs/README.md) for the shared knowledge-base structure, [architecture](ARCHITECTURE.md) for source layers and existing references, and [quality status](docs/QUALITY_SCORE.md) for unassessed areas. Design, product and operational sources are consolidated under `docs/`; historical archives remain append-only.
+[Documentation index](docs/README.md) · [Architecture](ARCHITECTURE.md) · [Quality status](docs/QUALITY_SCORE.md)

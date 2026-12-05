@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { supabase } from '../../utils/supabase';
 import { dayPart } from '../../game/stats';
 import type { HotspotId } from '../../game/room';
@@ -12,6 +12,8 @@ import GameWindow from './GameWindow';
 import DiaryPanel from './DiaryPanel';
 import FridgePanel from './FridgePanel';
 import CalendarPanel from './CalendarPanel';
+import ClockPanel, { DueSlip } from './ClockPanel';
+import { useRoomReminders } from '../../hooks/useRoomReminders';
 import PixelIcon, { type IconName } from './PixelIcon';
 
 function subscribeReduced(cb: () => void) {
@@ -30,19 +32,22 @@ function readHourOverride() {
 }
 const useHourOverride = () => useSyncExternalStore(() => () => {}, readHourOverride, () => null);
 
-function clock(hourOverride: number | null) {
-  const d = new Date();
+function clock(hourOverride: number | null, at = new Date()) {
+  const d = new Date(at);
   if (hourOverride !== null) d.setHours(hourOverride);
   return d;
 }
 
 
-const PANEL_ICON: Record<HotspotId, IconName> = { diary: 'book', fridge: 'fridge', calendar: 'calendar' };
+const PANEL_ICON: Record<HotspotId, IconName> = { diary: 'book', fridge: 'fridge', calendar: 'calendar', clock: 'clock' };
 
 export default function DaisyHome({ userId, username }: { userId: string; username: string }) {
   const reduced = usePrefersReducedMotion();
   const hourOverride = useHourOverride();
-  const [now, setNow] = useState(() => clock(null));
+  const [deviceNow, setDeviceNow] = useState(() => new Date());
+  const now = useMemo(() => clock(hourOverride, deviceNow), [hourOverride, deviceNow]);
+  const reminders = useRoomReminders(userId);
+  const slip = reminders.due && <DueSlip key={reminders.due.id} row={reminders.due} reminders={reminders} />;
   const [panel, setPanel] = useState<HotspotId | null>(null);
   const [dish, setDish] = useState<string | null>(null);
   const [line, setLine] = useState(() => ({ text: greeting(username, clock(hourOverride)), id: 0 }));
@@ -50,11 +55,22 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
   const say = useCallback((text: string) => setLine(prev => ({ text, id: prev.id + 1 })), []);
 
   useEffect(() => {
-    const tick = () => setNow(clock(hourOverride));
+    let timer: number;
+    const tick = () => {
+      window.clearTimeout(timer);
+      const date = new Date();
+      setDeviceNow(date);
+      timer = window.setTimeout(tick, 60_000 - date.getTime() % 60_000);
+    };
     tick();
-    const id = window.setInterval(tick, 30_000);
-    return () => window.clearInterval(id);
-  }, [hourOverride]);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('pageshow', tick);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('pageshow', tick);
+    };
+  }, []);
 
   useEffect(() => {
     if (panel) return;
@@ -86,9 +102,9 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
           onOpen={open} onPet={onPet} onFeed={() => say('Nghe tiếng đĩa rồi! Mình tới đây.')}
           onAte={() => say('Miếng phô mai cuối cùng cũng vừa hai má mình!')} onWidth={setStageWidth} />
         <div className="home-dock" style={{ maxWidth: stageWidth || undefined }}>
-          <DialogueBox line={line.text} lineId={line.id} reduced={reduced} />
+          {(!panel && slip) || <DialogueBox line={line.text} lineId={line.id} reduced={reduced} />}
           <nav aria-label="Đồ vật trong phòng" className="home-shortcuts">
-            {(['diary', 'fridge', 'calendar'] as const).map(id => (
+            {(['diary', 'fridge', 'calendar', 'clock'] as const).map(id => (
               <button key={id} type="button" onClick={() => open(id)} className="home-shortcut" aria-haspopup="dialog">
                 <PixelIcon name={PANEL_ICON[id]} size={3} /><span>{OBJECT_LABEL[id]}</span>
               </button>
@@ -96,10 +112,12 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
           </nav>
         </div>
       </main>
-      <GameWindow open={panel !== null} title={panel ? OBJECT_LABEL[panel] : ''} icon={panel ? PANEL_ICON[panel] : undefined} onClose={closePanel}>
+      <GameWindow open={panel !== null} title={panel ? OBJECT_LABEL[panel] : ''} icon={panel ? PANEL_ICON[panel] : undefined}
+        onClose={closePanel} footer={slip}>
         {panel === 'diary' && <DiaryPanel userId={userId} now={now} />}
         {panel === 'fridge' && dish && <FridgePanel dish={dish} redraw={redraw} />}
         {panel === 'calendar' && <CalendarPanel userId={userId} now={now} />}
+        {panel === 'clock' && <ClockPanel now={deviceNow} reminders={reminders} />}
       </GameWindow>
     </div>
   );

@@ -2,6 +2,12 @@
 
 Live work board: current job, open items, decisions, handoff. Architecture is in `PROJECT_OVERVIEW.md`. Keep this at 8 KB or less; when a job finishes, archive it to `docs/archive/TASK-through-<date>.md`.
 
+## Wall clock reminders (item 21, in progress)
+
+Use the existing wooden GameWindow, native clock hotspot and Diary storage conventions. Save an owner-scoped UUID, text and absolute due instant in Supabase, with the same operations backed by separate per-profile keys in the fictional room. The device clock sets deadlines. Visible room tabs share a single due slip and recheck saved rows on return. There is no existing device notification or push implementation.
+
+The [Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/LockManager/request), [Supabase lock implementation](https://github.com/supabase/supabase-js/blob/master/packages/core/auth-js/src/lib/locks.ts) and [TanStack focus manager](https://github.com/TanStack/query/blob/main/packages/query-core/src/focusManager.ts) informed exclusive tab delivery and visibility-based resumption. The application keeps its current dependencies. The [Supabase owner policies](https://supabase.com/docs/guides/database/postgres/row-level-security) match the calendar's explicit grants.
+
 ## Local integration
 
 - The canonical Windows checkout is `D:/Code/daisy-the-guardian` on `develop`. The room redesign, open wheel and draggable standing lampshade are integrated local changes.

@@ -32,7 +32,7 @@ export const ROOM_ART = {
   bowlBody: '/game/room-bowl-body.png',
 };
 
-export type HotspotId = 'diary' | 'fridge' | 'calendar';
+export type HotspotId = 'diary' | 'fridge' | 'calendar' | 'clock';
 export interface Rect { x: number; y: number; w: number; h: number }
 
 export type RoomObject = HotspotId | 'shelf' | 'lamp' | 'wheel' | 'bowl' | PlantId | CurtainId;
@@ -44,6 +44,7 @@ export const HOTSPOTS: Record<RoomObject, Rect> = {
   // The berry cover on the painted table, with a small margin around its corners.
   diary: { x: 148, y: 78, w: 26, h: 16 },
   fridge: { x: 5, y: 42, w: 36, h: 66 },
+  clock: { x: 61, y: 16, w: 23, h: 23 },
   calendar: { x: 172, y: 36, w: 24, h: 32 },
   shelf: { x: 219, y: 28, w: 37, h: 46 },
   wheel: { x: 15, y: 100, w: 38, h: 38 },

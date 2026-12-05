@@ -142,6 +142,10 @@ const ICONS: Record<string, { rows: string[]; palette: Record<string, string> }>
     ],
     palette: { k: '#2b1a16', L: '#d9a066', c: '#e3f2f5', w: '#ffffff', f: '#f2b53a', F: '#b07a12' },
   },
+  clock: {
+    rows: ['...kkkk...', '..kggggk..', '.kgppppgk.', 'kgpphpppgk', 'kgpphpppgk', 'kgppbbhpgk', 'kgppppppgk', '.kgppppgk.', '..kggggk..', '...kkkk...'],
+    palette: { k: '#674634', g: '#bc8050', p: '#f9e6bb', h: '#654338', b: '#a15747' },
+  },
   calendar: {
     rows: [
       '.k....k.',

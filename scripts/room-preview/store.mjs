@@ -52,6 +52,32 @@ async function readOrWrite(input, { method, headers, body, signal }) {
   if (owner !== sampleUser.id) return error('Phòng thử không tồn tại.', 403);
   try {
     const storage = window.localStorage;
+    if (pathname === '/sample/room_reminders') {
+      const id = data?.id ?? params.get('id')?.slice(3);
+      const key = prefix + 'reminder:' + id;
+      if (method === 'POST') {
+        if (!id || !data.message?.trim() || data.message.length > 240 || !Number.isFinite(Date.parse(data.due_at))) {
+          return error('Lời nhắc hoặc giờ hẹn không hợp lệ.', 400);
+        }
+        if (storage.getItem(key) === null) storage.setItem(key, JSON.stringify(data));
+        return empty();
+      }
+      if (method === 'DELETE' && id) {
+        storage.removeItem(key);
+        return empty();
+      }
+      if (method === 'GET') {
+        if (id) {
+          const stored = storage.getItem(key);
+          return json(stored === null ? [] : [JSON.parse(stored)]);
+        }
+        const start = Number(params.get('offset') ?? 0);
+        const count = Number(params.get('limit') ?? 200);
+        const agenda = rows(storage, 'reminder').sort((a, b) =>
+          Date.parse(a.due_at) - Date.parse(b.due_at) || a.id.localeCompare(b.id));
+        return json(agenda.slice(start, start + count));
+      }
+    }
     if (pathname === '/sample/emotion_logs') {
       seedDiary(storage);
       if (method === 'POST') {

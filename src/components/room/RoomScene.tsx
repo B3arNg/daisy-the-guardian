@@ -19,7 +19,7 @@ import type { CoreEmotion } from '../../game/emotionMeta';
 import { OBJECT_HINT, OBJECT_LABEL } from '../../game/copy';
 
 const MIN_VIEW = 112; // narrowest slice of the room (logical px) shown on small screens
-const ORDER: RoomObject[] = ['fridge', 'diary', ...CURTAIN_IDS, 'trailingPlant', 'uprightPlant', 'calendar', 'lamp', 'shelf', 'wheel', 'bowl'];
+const ORDER: RoomObject[] = ['fridge', 'clock', 'diary', ...CURTAIN_IDS, 'trailingPlant', 'uprightPlant', 'calendar', 'lamp', 'shelf', 'wheel', 'bowl'];
 type PointerOwner = RoomObject | 'daisy' | 'camera';
 type InputSource = 'pointer' | 'keyboard';
 
@@ -229,9 +229,6 @@ export default function RoomScene({
       last = t;
       const { reduced: rm, hourOverride: ho, layout: lay } = live.current;
       const now = new Date();
-      if (ho !== null) now.setHours(ho);
-      const part = dayPart(now);
-      const sleepTime = isSleepTime(now);
       const d = daisy.current;
 
       const key = `${now.toDateString()}|${now.getHours()}:${now.getMinutes()}`;
@@ -240,6 +237,9 @@ export default function RoomScene({
         staticKey = key;
       }
 
+      if (ho !== null) now.setHours(ho);
+      const part = dayPart(now);
+      const sleepTime = isSleepTime(now);
       d.update(dt, { reduced: rm, sleepTime });
       wheel.current.step(dt, rm, d.inWheel ? d.stride : null);
       if (rm) {
@@ -353,7 +353,7 @@ export default function RoomScene({
           const anchor = Math.max(0, Math.min(1, (r.x + r.w / 2 - cx) / lay.viewW));
           // Keep the entire label in the camera window, including the two end shelves.
           hint.style.left = `${4 + anchor * (lay.viewW * lay.s - 8)}px`;
-          const below = isPlant(hot) && (r.y - 3 - cy) * lay.s < hint.offsetHeight;
+          const below = (hot === 'clock' || isPlant(hot)) && (r.y - 3 - cy) * lay.s < hint.offsetHeight;
           hint.style.top = `${(below ? r.y + r.h + 2 - cy : r.y - 3 - cy) * lay.s}px`;
           hint.style.transform = `translate(${-100 * anchor}%, ${below ? 0 : -100}%)`;
         }
@@ -466,7 +466,7 @@ export default function RoomScene({
     if (!layout || !e.isPrimary || e.button !== 0 || drag.current) return;
     const p = roomPoint(e);
     // On narrow screens the planks, counter and calendar still allow a camera swipe.
-    const paper = owner === 'calendar' || owner === 'fridge' || owner === 'diary'
+    const paper = owner === 'clock' || owner === 'calendar' || owner === 'fridge' || owner === 'diary'
       || (owner === 'shelf' && jarAt(p.x, p.y, PANTRY_JARS.length) === -1);
     const kind = paper ? 'camera' : owner;
     tapTarget.current = null;
@@ -597,7 +597,7 @@ export default function RoomScene({
           onPointerDown={e => beginDrag(e, 'camera')}
           {...pointerEvents}
           role="img"
-          aria-label="Tủ lạnh bên trái, cuốn Diary trên bàn nhỏ dưới cửa sổ, lịch ngày dâu và kệ hũ bên phải."
+          aria-label="Tủ lạnh và đồng hồ bên trái, cuốn Diary trên bàn nhỏ dưới cửa sổ, lịch ngày dâu và kệ hũ bên phải."
         />
         {layout && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">

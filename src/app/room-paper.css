@@ -195,6 +195,38 @@ dialog.px-dialog.room-dialog::backdrop { background: rgb(39 24 30 / 63%); }
 .period-status { min-height: 1.3em; margin-top: 5px; font-size: 22px; }
 
 /* A menu scrap pinned to the framed kitchen sheet. */
+dialog.room-dialog[data-window=clock] { width: min(470px, calc(100vw - 20px)); }
+.clock-panel { display: grid; gap: 10px; }
+.clock-dateline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; border-bottom: 2px solid var(--rule); }
+.clock-dateline time, .clock-agenda time { color: #744c3e; }
+.clock-scope { color: var(--faded-ink); font-size: 21px; line-height: 1.3; }
+.clock-form { display: grid; gap: 4px; }
+.clock-form label { margin-top: 3px; }
+.clock-form input {
+  width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 3px 9px;
+  border: 0; border-bottom: 2px solid #b58b64; border-radius: 0; background: #fff5de;
+  color: var(--ink); font: 22px/1.25 var(--page-type);
+}
+.clock-form input[aria-invalid=true] { border-color: #a34d4b; }
+.clock-form .px-btn { justify-self: start; min-height: 44px; margin: 8px 2px 3px; }
+.clock-form .diary-saved { margin: 2px 0 0; }
+.clock-agenda { border-top: 2px solid var(--rule); padding-top: 6px; }
+.clock-agenda h3 { font: 27px/1.3 var(--page-type); }
+.clock-agenda > p, .clock-agenda time { color: var(--faded-ink); font-size: 21px; }
+.clock-agenda li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 2px 12px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.clock-agenda li p, .due-message { overflow-wrap: anywhere; white-space: pre-wrap; }
+.clock-agenda li > .paper-error { grid-column: 1 / -1; }
+.clock-due {
+  display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-width: 0;
+  font: 23px/1.25 "Daisy Ink", var(--font-body);
+}
+.due-words { flex: 1; min-width: 0; max-height: 26dvh; overflow-y: auto; }
+.due-heading { color: #784634; }
+.due-heading time { margin-inline-start: 4px; font-size: .9em; }
+.clock-due .paper-choice { flex: none; cursor: pointer; min-width: 46px; }
+.window-footer:has(.clock-due) { margin-inline: 0; padding: 0; border: 0; }
+.window-footer .clock-due { margin: 0 var(--margin) 8px; }
+
 .fridge-menu { display: grid; justify-items: center; gap: 20px; padding: 12px 0; }
 .fridge-slip {
   position: relative; width: min(100%,370px); text-align: center; padding: 26px 12px 21px;
