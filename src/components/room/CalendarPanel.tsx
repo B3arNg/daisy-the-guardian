@@ -57,7 +57,7 @@ function MonthPage({ userId, month, today, onSaving }: {
   }, [dates, userId]);
   useEffect(() => {
     mounted.current = true;
-    void refresh();
+    queueMicrotask(() => void refresh());
     const stop = onRoomReturn(refresh);
     return () => { mounted.current = false; read.current?.abort(); stop(); };
   }, [refresh]);
