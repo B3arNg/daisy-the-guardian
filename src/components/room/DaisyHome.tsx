@@ -102,6 +102,8 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
   const open = (id: HotspotId | JarId) => {
     setDrawn(null);
     if (id === 'fridge') redraw();
+    if (id === 'clock') void reminders.refresh();
+    if (isIdeaJar(id)) void slips.refresh();
     setPanel(id);
   };
   function pull(jar: JarId) {
@@ -134,7 +136,7 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
           <h1 className="font-display">Nhà của Daisy</h1>
           <span className="home-guest">{username}</span>
         </div>
-        <button type="button" onClick={() => void supabase.auth.signOut()} className="home-exit" aria-label="Ra ngoài (đăng xuất)" title="Đăng xuất">
+        <button type="button" onClick={() => void supabase.auth.signOut({ scope: 'local' })} className="home-exit" aria-label="Ra ngoài (đăng xuất)" title="Đăng xuất trên thiết bị này">
           <PixelIcon name="door" size={2} /><span aria-hidden>Ra ngoài</span>
         </button>
       </header>

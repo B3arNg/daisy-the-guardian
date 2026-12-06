@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { byDeadline, type RoomReminder } from '../game/reminders';
 import { supabase } from '../utils/supabase';
+import { onRoomReturn } from '../lib/on-room-return';
 
 const table = 'room_reminders';
 const fields = 'id, message, due_at';
@@ -47,10 +48,7 @@ export function useRoomReminders(userId: string) {
     const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('daisy:clock:' + userId) : null;
     changes.current = channel;
     channel?.addEventListener('message', visibleRead);
-    window.addEventListener('pageshow', visibleRead);
-    window.addEventListener('focus', visibleRead);
-    window.addEventListener('online', visibleRead);
-    document.addEventListener('visibilitychange', visibleRead);
+    const stop = onRoomReturn(visibleRead);
     // Also pick up changes made on another device, without requiring a realtime publication.
     const interval = window.setInterval(visibleRead, 60_000);
     return () => {
@@ -59,10 +57,7 @@ export function useRoomReminders(userId: string) {
       channel?.close();
       changes.current = null;
       window.clearInterval(interval);
-      window.removeEventListener('pageshow', visibleRead);
-      window.removeEventListener('focus', visibleRead);
-      window.removeEventListener('online', visibleRead);
-      document.removeEventListener('visibilitychange', visibleRead);
+      stop();
     };
   }, [userId, refresh]);
 

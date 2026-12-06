@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { IdeaSlip } from '../game/ideaJars';
 import { supabase } from '../utils/supabase';
+import { onRoomReturn } from '../lib/on-room-return';
 
 const table = 'room_idea_slips';
 const fields = 'id, jar, idea';
@@ -46,17 +47,13 @@ export function useIdeaSlips(userId: string) {
     const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('daisy:idea-jars:' + userId) : null;
     changes.current = channel;
     channel?.addEventListener('message', read);
-    window.addEventListener('focus', read);
-    window.addEventListener('online', read);
-    document.addEventListener('visibilitychange', read);
+    const stop = onRoomReturn(read);
     return () => {
       mounted.current = false;
       request.current?.abort();
       channel?.close();
       changes.current = null;
-      window.removeEventListener('focus', read);
-      window.removeEventListener('online', read);
-      document.removeEventListener('visibilitychange', read);
+      stop();
     };
   }, [refresh, userId]);
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dayKey, weekdayLong } from '../../game/stats';
 import { supabase } from '../../utils/supabase';
+import { onRoomReturn } from '../../lib/on-room-return';
 import PixelIcon from './PixelIcon';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -34,21 +35,36 @@ function MonthPage({ userId, month, today, onSaving }: {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const pending = useRef(new Set<string>());
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  useEffect(() => {
+  const read = useRef<AbortController | null>(null);
+  const mounted = useRef(false);
+  const refresh = useCallback(async () => {
+    if (!mounted.current || pending.current.size) return;
+    read.current?.abort();
     const controller = new AbortController();
-    void supabase.from('period_days').select('day').eq('user_id', userId)
-      .gte('day', dayKey(dates[0])).lte('day', dayKey(dates[dates.length - 1])).abortSignal(controller.signal)
-      .then(({ data, error }) => {
-        if (controller.signal.aborted) return;
-        if (error) setReadError(['PGRST205', '42P01'].includes(error.code) ? 'unavailable' : 'network');
-        else setMarks(new Set(data.map(row => row.day as string)));
-      });
-    return () => controller.abort();
-  }, [dates, userId, loadAttempt]);
+    read.current = controller;
+    try {
+      const { data, error } = await supabase.from('period_days').select('day').eq('user_id', userId)
+        .gte('day', dayKey(dates[0])).lte('day', dayKey(dates[dates.length - 1])).abortSignal(controller.signal);
+      if (controller.signal.aborted) return;
+      if (error) setReadError(['PGRST205', '42P01'].includes(error.code) ? 'unavailable' : 'network');
+      else {
+        setMarks(new Set(data.map(row => row.day as string)));
+        setReadError(null);
+      }
+    } catch {
+      if (!controller.signal.aborted) setReadError('network');
+    }
+  }, [dates, userId]);
+  useEffect(() => {
+    mounted.current = true;
+    void refresh();
+    const stop = onRoomReturn(refresh);
+    return () => { mounted.current = false; read.current?.abort(); stop(); };
+  }, [refresh]);
 
   async function change({ day, mark }: Change) {
     if (!marks || pending.current.has(day)) return;
+    read.current?.abort();
     pending.current.add(day);
     onSaving(true);
     setBusy(new Set(pending.current));
@@ -71,6 +87,7 @@ function MonthPage({ userId, month, today, onSaving }: {
       pending.current.delete(day);
       setBusy(new Set(pending.current));
       onSaving(pending.current.size > 0);
+      void refresh();
     }
   }
 
@@ -95,7 +112,7 @@ function MonthPage({ userId, month, today, onSaving }: {
     </div>
     {readError && <div className="history-error" role="alert"><span>{readError === 'unavailable'
       ? 'Lịch ngày dâu chưa được bật cho máy chủ này.' : 'Chưa tải được lịch. Bạn kiểm tra kết nối nhé.'}</span>
-      <button type="button" className="paper-choice" onClick={() => { setReadError(null); setLoadAttempt(n => n + 1); }}>Tải lại</button></div>}
+      <button type="button" className="paper-choice" onClick={() => void refresh()}>Tải lại</button></div>}
     {failure && <div className="history-error" role="alert"><span>Chưa lưu được thay đổi cho ngày {Number(failure.day.slice(-2))}.</span>
       <button type="button" className="paper-choice" onClick={() => void change(failure)}>Thử lại</button></div>}
   </>;

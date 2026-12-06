@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../utils/supabase';
+import { onRoomReturn } from '../lib/on-room-return';
 import type { EmotionLog } from '../game/stats';
 
 export interface NewLog {
@@ -48,10 +49,11 @@ export function useEmotionLogs(userId: string) {
     let active = true;
     const run = () => { if (active) void refetch(); };
     queueMicrotask(run);
+    const stop = onRoomReturn(run);
     const channel = supabase.channel('emotion_logs_' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'emotion_logs', filter: 'user_id=eq.' + userId }, run)
       .subscribe();
-    return () => { active = false; currentRead.current?.abort(); void supabase.removeChannel(channel); };
+    return () => { active = false; stop(); currentRead.current?.abort(); void supabase.removeChannel(channel); };
   }, [userId, refetch]);
 
   const addLog = async (log: NewLog, id: string) => {

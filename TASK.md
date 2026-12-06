@@ -2,6 +2,12 @@
 
 Live work board: current job, open items, decisions, handoff. Architecture is in `PROJECT_OVERVIEW.md`. Keep this at 8 KB or less; when a job finishes, archive it to `docs/archive/TASK-through-<date>.md`.
 
+## Account access on the tailnet
+
+The owner needs the same existing Daisy account on both devices. The private `/thu?hour=14` entry serves the fictional, browser-local room. Keep that origin and its storage intact. Serve the signed-in Next app at a separate private HTTPS address, using the existing Supabase account and owner policies. No automatic import or upload of trial entries.
+
+The December 6 read-only catalog check on `tyqvfgvxoiwkwrckzanu` found `profiles` and `emotion_logs` with RLS, and none of the calendar, reminder or idea-slip tables or migration versions. Approval for those three migrations has been requested. Test cross-device navigation, refocus, retry and owner isolation on a separate database and keep the running trial, existing sessions and Docker state intact. [Working evidence](temp-artifact/room-account-sync/)
+
 ## Local integration
 
 - The canonical Windows checkout is `D:/Code/daisy-the-guardian` on `develop`. The room redesign, open wheel and draggable standing lampshade are integrated local changes.

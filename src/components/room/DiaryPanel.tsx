@@ -28,7 +28,11 @@ export default function DiaryPanel({ userId, now }: { userId: string; now: Date 
   return <div className="diary-pages">
     <nav className="book-tabs" aria-label="Các phần của Diary">
       {(Object.keys(sections) as Section[]).map(s => <button type="button" key={s} ref={s === 'history' ? historyButton : undefined} aria-pressed={section === s}
-        onClick={() => { setSection(s); setSaved(false); }}><span>{sections[s]}</span></button>)}
+        onClick={() => {
+          if (s !== 'write' && s !== section) void refetch();
+          setSection(s);
+          setSaved(false);
+        }}><span>{sections[s]}</span></button>)}
     </nav>
     {saved && <p role="status" className="diary-saved">Đã lưu vào Diary.</p>}
     <div hidden={section !== 'write'}><DiaryEntry key={draft} now={now} onSave={save} /></div>
