@@ -22,9 +22,6 @@ The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canva
 | Tests | `node --test` (`npm test`) | Sign-in, room stats, labels, lamp, wheel inertia, rocking, petting and plant sway. Browser acceptance runs separately. |
 | Deploy | Vercel project `daisy-the-guardian` (Hobby team `b3arnqm`) | Live at `https://daisytheguardian.space` and `daisy-the-guardian.vercel.app` |
 
-**Next.js 16 caveat:** `AGENTS.md` warns that this Next version has breaking changes versus
-common training data. Consult `node_modules/next/dist/docs/` before writing framework code.
-
 **Typography.** The room ships its own Vietnamese pixel face, Daisy Ink. Tiny5 signs the room and Diary. VT323 remains the exterior body face and fallback.
 
 ## 3. Repository Layout
@@ -77,9 +74,9 @@ Diary reads owner pages in batches. Choices can change before saving. Insert ret
 - Tenancy is enforced by RLS (own-row SELECT/INSERT/UPDATE/DELETE on `emotion_logs`; the open "for all users" policies were dropped on 2026-11-18). The browser uses only the anon key. The server-only `SUPABASE_SERVICE_ROLE_KEY` is used solely by `/api/auth/sign-in`; never use it to work around a policy.
 - `utils/supabase.ts` requires a valid app URL and anon key to initialize.
 
-## 6. Realtime
+## 6. Cross-device reads
 
-Opening Diary fetches its owner’s pages and subscribes to filtered Postgres changes until the book closes. Saving displays the returned row immediately. The calendar fetches on open, month navigation and retry.
+Opening a panel, returning to the app or reconnecting reads the account again. Diary also refreshes on its reading tabs and subscribes to filtered Postgres changes. The calendar reloads the visible month after pending writes settle. The clock checks every minute while visible. Signing out ends the current device session.
 
 ## 7. Run / Verify / Deploy
 
@@ -92,7 +89,7 @@ npm run build   # next build
 npm start
 ```
 
-The offline loopback preview uses one origin and separate localStorage keys for each fictional profile's pages, dates, reminders and ideas.
+The Windows host serves the signed-in build on private HTTPS port 8443. The original private `/thu` trial uses browser-local fictional profiles. Account and trial data stay separate. [Owner links and host details](temp-artifact/room-account-sync/report.md)
 
 Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` previews room lighting. Use Orca feature worktrees, integrate on `develop` and release from `main` through GitHub and Vercel.
 
@@ -102,7 +99,7 @@ Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` prev
 
 ## 9. Status and credentials
 
-- Supabase `tyqvfgvxoiwkwrckzanu` is the only hosted project and holds production data; there is no separate test project. Test with throwaway users and delete them afterwards.
+- Supabase `tyqvfgvxoiwkwrckzanu` holds production data. Use an isolated backend for test accounts. Hosted fixtures require separate approval.
 - Application keys live in the private, Git-ignored `.env.local`; a project-scoped control token lives in `.env.control.local` (expires 2027-01-07; Windows holds a matching copy). Never copy values into docs.
 - Control commands: use the repo-local token in a child process, clear any inherited `SUPABASE_ACCESS_TOKEN`, and pass the explicit project ref. No global login fallback.
 - Vercel: CLI account `b3arng` can make preview deployments; `vercel deploy --prod` is refused ("Not authorized"), so production deploys go through `main` on GitHub. Current work and open items: `TASK.md`.

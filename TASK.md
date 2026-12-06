@@ -4,9 +4,9 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Account access on the tailnet
 
-The owner needs the same existing Daisy account on both devices. The private `/thu?hour=14` entry serves the fictional, browser-local room. Keep that origin and its storage intact. Serve the signed-in Next app at a separate private HTTPS address, using the existing Supabase account and owner policies. No automatic import or upload of trial entries.
+The signed-in Windows room serves the existing account on private HTTPS port 8443. The original `/thu?hour=14` trial keeps its separate browser data. [Private room links and owner instructions](temp-artifact/room-account-sync/report.md)
 
-The December 6 read-only catalog check on `tyqvfgvxoiwkwrckzanu` found `profiles` and `emotion_logs` with RLS, and none of the calendar, reminder or idea-slip tables or migration versions. Approval for those three migrations has been requested. Test cross-device navigation, refocus, retry and owner isolation on a separate database and keep the running trial, existing sessions and Docker state intact. [Working evidence](temp-artifact/room-account-sync/)
+Local app `bdef937` passed two-device and two-user acceptance against real isolated Auth, PostgREST and PostgreSQL. The production login page was checked signed out. Hosted activation of the three tables below is pending approval. The older clock, detail and jar worktrees have no unique commits or runtime dependency for this room. Item 25 still owns their ignored evidence and agent checks. [Acceptance and host handoff](temp-artifact/room-account-sync/host.md)
 
 ## Local integration
 
@@ -53,6 +53,7 @@ Open:
 
 ## Archive
 
+- [Private account room and isolated two-device acceptance](docs/archive/TASK-through-2026-12-06.md)
 - [Wall clock reminders and Hũ lúc rảnh](docs/archive/TASK-through-2026-12-05.md)
 - [Diary, fridge, calendar and legacy mapping](docs/archive/TASK-through-2026-12-04.md)
 
