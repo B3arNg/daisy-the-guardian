@@ -2,9 +2,9 @@
 
 Live work board: current job, open items, decisions, handoff. Architecture is in `PROJECT_OVERVIEW.md`. Keep this at 8 KB or less; when a job finishes, archive it to `docs/archive/TASK-through-<date>.md`.
 
-## Item 27 · Personal fridge menu
+## Room refinements on local develop
 
-Feature acceptance passed on `B3arNg/room-fridge-menu` at `8344218`. The coordinator owns the three-feature integration and its combined checks. Hosted activation of the fridge migration requires a separate decision. [Verification and handoff](docs/archive/TASK-through-2026-12-08.md)
+The fridge (`9616b0c`, item 27) and custom jar (`9d2933c`, item 29) share one local integration. The notification feature is undergoing branch acceptance. The new migrations await separate hosted approval. [Feature acceptance](docs/archive/TASK-through-2026-12-08.md)
 
 ## Account access on the tailnet
 

@@ -11,3 +11,11 @@ Feature code `8344218cc509575292c5095cf80bd0ff770e5b9f` includes the signed-in b
 Native Supabase Auth 2.199.0, PostgREST 16.7 and PostgreSQL 17.11 ran on loopback with Docker off. Three concurrent initializations created one set of defaults. Owner restrictions, immutable history, replay after removing the dish, 103-row paging and preservation of an existing Diary row passed. All 51 Node tests, TypeScript and the production build passed. ESLint reported two existing warnings.
 
 Local evidence lives in the feature worktree's `temp-artifact/fridge/`. [Report and screenshots](../../temp-artifact/fridge/report.md) · [Browser acceptance](../../temp-artifact/fridge/browser/report.md) · [Fixture cleanup](../../temp-artifact/fridge/cleanup.json)
+
+## Item 29 — Mobile jar access and custom topic
+
+The Hũ shortcut opens the shelf from either side of the room. The original `jar-go` key keeps every Đi đâu slip. An independent owner row stores its topic. The fictional room keeps one name per demo profile.
+
+Antigravity verified `49934ed2c425565488bba06cddfd16919694cd63` on Brave 158.1.100.62 at 320 × 680, 390 × 844 and 1280 × 800. Both mobile views drew without moving the camera. All five shortcuts, keyboard focus, reduced motion, shelf shake and draft preservation passed. Two independent sessions read each other's edits on native GoTrue, PostgREST and PostgreSQL. The second account remained isolated. Retrying a lost topic-save response retained one owner name. The 50 tests, TypeScript and production build passed. ESLint reported two existing warnings. Cleanup left zero synthetic accounts, names or slips.
+
+The feature awaits combined integration on `develop`. The additive `20261207161954_room_jar_topics.sql` needs separate approval for hosted activation. Physical phones, Safari and spoken screen-reader output remain untested. [Branch report](../../temp-artifact/item29/report.md) · [Mobile demo](../../temp-artifact/item29/browser/cand-320-mobile-jar-flow.mp4)

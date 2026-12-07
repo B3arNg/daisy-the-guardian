@@ -70,6 +70,8 @@ Diary reads owner pages in batches. Choices can change before saving. Insert ret
 
 The hosted calendar, clock and jars have ten owner policies. [Hosted catalog and migration history](temp-artifact/room-account-sync/hosted-activation/receipt.md)
 
+**Hũ** opens all three jars anywhere in the room. The custom jar keeps the old `jar-go` slips. Its name belongs to the account in `room_jar_topics` or to the local trial profile. Hosted activation is pending. [Migration](supabase/migrations/20261207161954_room_jar_topics.sql)
+
 ## 5. Auth & Security
 
 - Supabase Auth: sign-in by username or email + password, sign-up with username + email, and Google OAuth. A username (`public.profiles`, created by the `on_auth_user_created` trigger from signup metadata) is resolved to its account by `/api/auth/sign-in` with the server-only service-role key; the browser receives session tokens only and calls `setSession`. Email sign-in stays in the browser. Accounts without a profile (Google, older) sign in by email. Migration: `supabase/migrations/20261117161232_profiles_username.sql`.
