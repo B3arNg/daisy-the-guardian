@@ -15,6 +15,7 @@ import CalendarPanel from './CalendarPanel';
 import ClockPanel, { DueSlip } from './ClockPanel';
 import { useRoomReminders } from '../../hooks/useRoomReminders';
 import { useReminderDevice } from '../../hooks/useReminderDevice';
+import { clearReminderReturn, opensReminders } from '../../lib/reminder-destination';
 import { useIdeaSlips } from '../../hooks/useIdeaSlips';
 import { drawIdea, isIdeaJar, JAR_LABEL, PAPER_FLIGHT_MS, type IdeaSlip, type JarDraw, type JarId } from '../../game/ideaJars';
 import IdeaJarPanel, { DrawnIdea } from './IdeaJarPanel';
@@ -55,8 +56,8 @@ export default function DaisyHome({ userId, username, offline = false }: { userI
   const [leaving, setLeaving] = useState(false);
   const [exitError, setExitError] = useState(false);
   const slip = reminders.due && <DueSlip key={reminders.due.id} row={reminders.due} reminders={reminders} />;
-  const [panel, setPanel] = useState<HotspotId | JarId | null>(() => !offline && typeof window !== 'undefined'
-    && new URLSearchParams(window.location.search).get('panel') === 'reminders' ? 'clock' : null);
+  const [panel, setPanel] = useState<HotspotId | JarId | null>(() => !offline && opensReminders() ? 'clock' : null);
+  useEffect(() => { if (!offline) clearReminderReturn(); }, [offline]);
   const jar = panel && isIdeaJar(panel) ? panel : null;
   const slips = useIdeaSlips(userId);
   const counts = useMemo(() => {

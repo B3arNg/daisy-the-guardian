@@ -33,7 +33,9 @@ function capability(offline: boolean): State {
   return Notification.permission;
 }
 async function deviceAction(owner: string, action: string, token: string, endpoint?: string) {
-  const { data, error } = await supabase.rpc('room_push_device', { p_owner: owner, p_action: action, p_token: token, p_endpoint: endpoint ?? null });
+  const { data, error } = await supabase.rpc('room_push_device', {
+    p_owner: owner, p_action: action, p_token: token, p_endpoint: endpoint ?? null,
+  }).abortSignal(AbortSignal.timeout(8000));
   if (error) throw Error('Device storage unavailable');
   return data === true;
 }
@@ -113,8 +115,8 @@ export function useReminderDevice(owner: string, offline: boolean) {
       const cache = await caches.open(cacheName);
       const binding = await readBinding(cache);
       if (!binding || binding.owner !== owner) return;
-      try { await deviceAction(owner, 'disable', binding.token); }
-      finally { await forget(cache, await registration()); }
+      // Invalidate local display permission immediately, including while the server is unreachable.
+      await Promise.all([forget(cache, await registration()), deviceAction(owner, 'disable', binding.token)]);
     });
   };
   async function disable() {

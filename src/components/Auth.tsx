@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { supabase } from '../utils/supabase';
 import { parseUsername } from '../lib/username';
+import { clearReminderReturn, rememberOAuthDestination, wantsReminders } from '../lib/reminder-destination';
 import { USERNAME_HINT_VI, authMessageVi } from '../lib/auth-messages';
 import OutsideScene from './OutsideScene';
 
@@ -71,13 +72,15 @@ export default function Auth() {
 
   const handleGoogleLogin = async () => {
     setLoading(true);
+    rememberOAuthDestination();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-          redirectTo: window.location.origin + (new URLSearchParams(window.location.search).get('panel') === 'reminders' ? '/?panel=reminders' : ''),
+        redirectTo: window.location.origin + (wantsReminders() ? '/?panel=reminders' : ''),
       },
     });
     if (error) {
+      clearReminderReturn();
       setMessage({ type: 'error', text: authMessageVi(error.message) });
       setLoading(false);
     }
