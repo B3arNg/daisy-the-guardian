@@ -11,6 +11,8 @@ const fields = 'id, jar, idea';
 export function useIdeaSlips(userId: string) {
   const [rows, setRows] = useState<IdeaSlip[] | null>(null);
   const [readError, setReadError] = useState('');
+  const [topic, setTopic] = useState<string | null>(null);
+  const [topicError, setTopicError] = useState('');
   const request = useRef<AbortController | null>(null);
   const changes = useRef<BroadcastChannel | null>(null);
   const mounted = useRef(false);
@@ -18,25 +20,42 @@ export function useIdeaSlips(userId: string) {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    try {
-      const found: IdeaSlip[] = [];
-      const pageSize = 200;
-      for (let from = 0; ; from += pageSize) {
-        const { data, error } = await supabase.from(table).select(fields).eq('user_id', userId)
-          .order('id').range(from, from + pageSize - 1).abortSignal(controller.signal);
-        if (controller.signal.aborted) return;
-        if (error) {
-          setReadError(['PGRST205', '42P01'].includes(error.code)
-            ? 'Máy chủ này chưa mở Hũ lúc rảnh.' : 'Chưa đọc được các mẩu giấy.');
-          return;
+    await Promise.all([readSlips(), readTopic()]);
+
+    async function readSlips() {
+      try {
+        const found: IdeaSlip[] = [];
+        const pageSize = 200;
+        for (let from = 0; ; from += pageSize) {
+          const { data, error } = await supabase.from(table).select(fields).eq('user_id', userId)
+            .order('id').range(from, from + pageSize - 1).abortSignal(controller.signal);
+          if (controller.signal.aborted) return;
+          if (error) {
+            setReadError(['PGRST205', '42P01'].includes(error.code)
+              ? 'Máy chủ này chưa mở Hũ lúc rảnh.' : 'Chưa đọc được các mẩu giấy.');
+            return;
+          }
+          found.push(...data);
+          if (data.length < pageSize) break;
         }
-        found.push(...data);
-        if (data.length < pageSize) break;
+        setRows(found);
+        setReadError('');
+      } catch {
+        if (!controller.signal.aborted) setReadError('Chưa đọc được các mẩu giấy.');
       }
-      setRows(found);
-      setReadError('');
-    } catch {
-      if (!controller.signal.aborted) setReadError('Chưa đọc được các mẩu giấy.');
+    }
+
+    async function readTopic() {
+      try {
+        const { data, error } = await supabase.from('room_jar_topics').select('topic').eq('user_id', userId)
+          .limit(1).abortSignal(controller.signal);
+        if (controller.signal.aborted) return;
+        if (error) throw error;
+        setTopic(data[0]?.topic ?? '');
+        setTopicError('');
+      } catch {
+        if (!controller.signal.aborted) setTopicError('Chưa đọc được tên hũ.');
+      }
     }
   }, [userId]);
 
@@ -89,7 +108,17 @@ export function useIdeaSlips(userId: string) {
     replaced(id);
   }
 
-  return { rows, readError, refresh, add, edit, remove };
+  async function rename(topic: string) {
+    const { error } = await supabase.from('room_jar_topics').upsert({ user_id: userId, topic }, { onConflict: 'user_id' });
+    if (error) throw error;
+    if (!mounted.current) return;
+    setTopic(topic);
+    setTopicError('');
+    changes.current?.postMessage('changed');
+    void refresh();
+  }
+
+  return { rows, readError, topic, topicError, refresh, add, edit, remove, rename };
 }
 
 export type IdeaSlips = ReturnType<typeof useIdeaSlips>;

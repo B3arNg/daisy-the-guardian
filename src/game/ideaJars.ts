@@ -1,11 +1,18 @@
 export const JAR_IDS = ['jar-go', 'jar-watch', 'jar-do'] as const;
 export type JarId = typeof JAR_IDS[number];
-export const JAR_LABEL = { 'jar-go': 'Đi đâu', 'jar-watch': 'Xem gì', 'jar-do': 'Làm gì' } as const;
+// Keep the original Đi đâu ID so saved slips, draw history and shelf artwork stay together.
+export const CUSTOM_JAR: JarId = 'jar-go';
+export const JAR_LABEL = { 'jar-go': 'Tự chọn', 'jar-watch': 'Xem gì', 'jar-do': 'Làm gì' } as const;
+export const TOPIC_LIMIT = 40;
 export const IDEA_LIMIT = 160;
 export const PAPER_FLIGHT_MS = 1100;
 
 export interface IdeaSlip { id: string; jar: JarId; idea: string }
 export interface JarDraw { jar: JarId; idea: string; started: number }
+
+export function jarLabel(jar: JarId, topic?: string | null) {
+  return jar === CUSTOM_JAR && topic ? topic : JAR_LABEL[jar];
+}
 
 export function isIdeaJar(id: string): id is JarId {
   return id === 'jar-go' || id === 'jar-watch' || id === 'jar-do';

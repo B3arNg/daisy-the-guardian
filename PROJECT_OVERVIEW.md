@@ -66,6 +66,8 @@ Diary reads owner pages in batches. Choices can change before saving. Insert ret
 
 **`room_idea_slips`** stores ideas per owner and jar. Drawing keeps the row. Owners can update the idea text. [Migration](supabase/migrations/20261205160000_room_idea_slips.sql)
 
+The **Hũ** shortcut opens the three jars from anywhere in the room. The customizable jar keeps the original `jar-go` slips. Its optional account name lives in `room_jar_topics`; the fictional trial stores it in the current demo profile. [Topic migration](supabase/migrations/20261207161954_room_jar_topics.sql)
+
 All three tables are active on the hosted Daisy project with ten owner policies. [Hosted catalog and migration history](temp-artifact/room-account-sync/hosted-activation/receipt.md)
 
 ## 5. Auth & Security

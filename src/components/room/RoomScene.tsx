@@ -17,7 +17,7 @@ import { dayPart, isSleepTime } from '../../game/stats';
 import { TREATS } from '../../game/sprites';
 import type { CoreEmotion } from '../../game/emotionMeta';
 import { OBJECT_HINT, OBJECT_LABEL } from '../../game/copy';
-import { isIdeaJar, JAR_IDS, JarShake, PAPER_FLIGHT_MS, type JarDraw, type JarId } from '../../game/ideaJars';
+import { isIdeaJar, jarLabel, JAR_IDS, JarShake, type JarDraw, type JarId } from '../../game/ideaJars';
 import { createJarPainter, JAR_FEET } from '../../game/jarArt';
 
 const MIN_VIEW = 112; // narrowest slice of the room (logical px) shown on small screens
@@ -75,7 +75,7 @@ export default function RoomScene({
   onPet,
   onAte,
   onWidth,
-  counts, drawn, activeJar, onDraw, result,
+  counts, drawn, browsingJars, topic, onDraw,
 }: {
   reduced: boolean;
   hourOverride: number | null;
@@ -84,9 +84,9 @@ export default function RoomScene({
   onOpen: (id: HotspotId | JarId) => void;
   counts: Record<JarId, number>;
   drawn: JarDraw | null;
-  activeJar: JarId | null;
+  browsingJars: boolean;
+  topic: string | null;
   onDraw: (jar: JarId) => void;
-  result: React.ReactNode;
   onPet: (sleeping: boolean) => void;
   onAte: () => void;
   onWidth?: (cssWidth: number) => void;
@@ -126,9 +126,10 @@ export default function RoomScene({
   const tilt = useRef({ angle: 0, release: null as { angle: number; time: number } | null });
   const tapTarget = useRef<EventTarget | null>(null);
   const hoverRef = useRef<{ id: RoomObject | null; source: InputSource }>({ id: null, source: 'pointer' });
-  const live = useRef({ reduced, hourOverride, layout, onAte, lampOn, counts, drawn, activeJar });
+  const live = useRef({ reduced, hourOverride, layout, onAte, lampOn, counts, drawn, browsingJars });
   useLayoutEffect(() => {
-    live.current = { reduced, hourOverride, layout, onAte, lampOn, counts, drawn, activeJar };
+    if (live.current.browsingJars && !browsingJars) cam.current.manualUntil = performance.now() + 5000;
+    live.current = { reduced, hourOverride, layout, onAte, lampOn, counts, drawn, browsingJars };
   });
 
   // ---- size ----
@@ -338,7 +339,7 @@ export default function RoomScene({
         const maxX = ROOM_W - lay.viewW;
         let target = cam.current.x;
         if (maxX <= 0) target = 0;
-        else if (!drag.current && !live.current.activeJar && !(draw && t - draw.started < PAPER_FLIGHT_MS + 1000) && t > cam.current.manualUntil) {
+        else if (!drag.current && !live.current.browsingJars && t > cam.current.manualUntil) {
           const r = hot && shape(hot);
           target = (r ? r.x + r.w / 2 : d.x) - lay.viewW / 2;
         }
@@ -524,7 +525,10 @@ export default function RoomScene({
     if (isPlant(g.kind)) plantArt.current[g.kind]?.release(reduced);
     if (g.moved || g.kind !== 'camera') cam.current.manualUntil = performance.now() + 5000;
     drag.current = null;
-    if (!cancelled && g.shake?.turned && isIdeaJar(g.kind)) onDraw(g.kind);
+    if (!cancelled && g.shake?.turned && isIdeaJar(g.kind)) {
+      if (e.currentTarget instanceof HTMLElement) e.currentTarget.focus({ preventScroll: true });
+      onDraw(g.kind);
+    }
   };
   const cancelDrag = (e: React.PointerEvent) => endDrag(e, true);
   const pointerEvents = { onPointerMove, onPointerUp: endDrag, onPointerCancel: cancelDrag, onLostPointerCapture: cancelDrag };
@@ -642,7 +646,7 @@ export default function RoomScene({
                       if (e.currentTarget.matches(':focus-visible')) { cam.current.manualUntil = 0; setHot(id, 'keyboard'); }
                     }}
                     onBlur={() => setHot(null)}
-                    aria-label={jar ? 'Hũ lúc rảnh · ' + OBJECT_LABEL[id] : physical ? OBJECT_LABEL[id] : `${OBJECT_LABEL[id]}. ${OBJECT_HINT[id]}`}
+                    aria-label={jar ? 'Hũ lúc rảnh · ' + jarLabel(id, topic) : physical ? OBJECT_LABEL[id] : `${OBJECT_LABEL[id]}. ${OBJECT_HINT[id]}`}
                     aria-haspopup={jar || !physical ? 'dialog' : undefined}
                     aria-describedby={physical ? `${hintId}-${jar ? 'jars' : id}` : undefined}
                     aria-pressed={id === 'lamp' ? lampOn : undefined}
@@ -674,11 +678,10 @@ export default function RoomScene({
               <span hidden id={`${hintId}-daisy`}>Vuốt nhẹ tai và má hoặc chạm để trò chuyện</span>
             </div>
             {hover && !isCurtain(hover) && <div ref={hintRef} className="room-hint" aria-hidden>
-              {hover === 'lamp' || hover === 'wheel' || hover === 'bowl' ? OBJECT_HINT[hover] : OBJECT_LABEL[hover]}
+              {isIdeaJar(hover) ? jarLabel(hover, topic) : hover === 'lamp' || hover === 'wheel' || hover === 'bowl' ? OBJECT_HINT[hover] : OBJECT_LABEL[hover]}
             </div>}
           </div>
         )}
-        {result}
       </div>
     </div>
   );

@@ -52,6 +52,19 @@ async function readOrWrite(input, { method, headers, body, signal }) {
   if (owner !== sampleUser.id) return error('Phòng thử không tồn tại.', 403);
   try {
     const storage = window.localStorage;
+    if (pathname === '/sample/room_jar_topics') {
+      const key = prefix + 'jar-topic';
+      if (method === 'GET') {
+        const topic = storage.getItem(key);
+        return json(topic === null ? [] : [{ topic }]);
+      }
+      if (method === 'POST' && typeof data.topic === 'string' && Array.from(data.topic).length <= 40
+        && (data.topic === '' || data.topic.trim())) {
+        storage.setItem(key, data.topic);
+        return empty();
+      }
+      return error('Tên hũ không hợp lệ.', 400);
+    }
     if (pathname === '/sample/room_idea_slips') {
       const id = method === 'POST' ? data.id : params.get('id')?.slice(3);
       const key = prefix + 'idea:' + id;
