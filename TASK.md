@@ -2,6 +2,10 @@
 
 Live work board: current job, open items, decisions, handoff. Architecture is in `PROJECT_OVERVIEW.md`. Keep this at 8 KB or less; when a job finishes, archive it to `docs/archive/TASK-through-<date>.md`.
 
+## Item 27 · Personal fridge menu
+
+Feature branch `B3arNg/room-fridge-menu` starts at local develop `19962a7`. The existing jar rows, Diary's retry-safe drafts, the room return listener and the fictional preview transport supply the patterns. Seed the existing dish names once per owner, use an ID for each explicit confirmation and save the displayed name with the database time. The migration and browser acceptance belong to this branch. Hosted activation and combined acceptance remain with the coordinator.
+
 ## Account access on the tailnet
 
 The signed-in room on private HTTPS port 8443 uses hosted account storage for Diary, calendar, clock and all three jars. The original `/thu?hour=14` trial keeps its browser-local data. The approved migrations and their three matching history rows committed together on `tyqvfgvxoiwkwrckzanu` in transaction `2063`. Item 25 owns worktree retirement. [Owner instructions](temp-artifact/room-account-sync/report.md) · [Hosted receipt](temp-artifact/room-account-sync/hosted-activation/receipt.md)

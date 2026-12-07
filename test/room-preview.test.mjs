@@ -59,3 +59,49 @@ test('the sample room works without HTTP and keeps Diary and calendar changes on
     delete globalThis.window;
   }
 });
+
+test('a fictional fridge seeds once, keeps explicit choice snapshots and isolates profiles', async () => {
+  const saved = new Map();
+  const storage = {
+    get length() { return saved.size; },
+    key: i => [...saved.keys()][i] ?? null,
+    getItem: key => saved.get(key) ?? null,
+    setItem: (key, value) => saved.set(key, value),
+    removeItem: key => saved.delete(key),
+  };
+  async function visit(pathname) {
+    globalThis.window = { location: { origin: 'http://127.0.0.1:3104', pathname }, localStorage: storage };
+    const { supabase: db, sampleUser: { id } } = await import('../scripts/room-preview/store.mjs?fridge=' + pathname);
+    const open = () => db.rpc('open_room_meal_list', { starter_names: ['Canh bầu'] });
+    const meals = () => db.from('room_meals').select('id, name').eq('user_id', id);
+    const choices = () => db.from('room_meal_choices').select('*').eq('user_id', id);
+    return { id, db, open, meals, choices };
+  }
+  try {
+    const a = await visit('/thu-a');
+    assert.equal((await a.open()).error, null);
+    const [meal] = (await a.meals()).data;
+    assert.equal(meal.name, 'Canh bầu');
+    assert.deepEqual((await a.choices()).data, []);
+    const choice = { user_id: a.id, id: 'pick', meal_id: meal.id, meal_name: meal.name };
+    const choose = () => a.db.from('room_meal_choices').insert(choice);
+    assert.equal((await choose()).error, null);
+    assert.equal((await choose()).error.code, '23505');
+    await a.db.from('room_meals').update({ name: 'Món mới' }).eq('user_id', a.id).eq('id', meal.id);
+    assert.equal((await choose()).error.code, '42501');
+    await a.db.from('room_meals').delete().eq('user_id', a.id).eq('id', meal.id);
+    await a.open();
+    assert.deepEqual((await a.meals()).data, []);
+    const receipts = (await a.choices()).data;
+    assert.equal(receipts.length, 1);
+    assert.equal(receipts[0].meal_name, 'Canh bầu');
+    assert.ok(Number.isFinite(Date.parse(receipts[0].chosen_at)));
+    const b = await visit('/thu-b');
+    assert.equal((await b.open()).error, null);
+    assert.equal((await b.meals()).data.length, 1);
+    assert.deepEqual((await b.choices()).data, []);
+    assert.equal((await b.db.from('room_meal_choices').select('*').eq('user_id', a.id)).status, 403);
+  } finally {
+    delete globalThis.window;
+  }
+});

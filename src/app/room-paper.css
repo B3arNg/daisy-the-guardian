@@ -236,7 +236,22 @@ dialog.room-dialog[data-window=clock] { width: min(470px, calc(100vw - 20px)); }
 .slip-pin { position: absolute; inset: -6px auto auto calc(50% - 7px); width: 14px; height: 13px; background: #b5584e; border: 2px solid #75433e; box-shadow: inset 2px 2px #dda181, 2px 2px #c8a47e; }
 .fridge-slip p { margin: 7px 0 2px; color: var(--faded-ink); }
 .window-sheet .fridge-slip h3 { font: 30px/1.32 var(--page-type); }
-.fridge-menu .px-btn { min-width: 134px; }
+.fridge-slip h3, .fridge-history span, .fridge-name { overflow-wrap: anywhere; }
+.fridge-actions, .fridge-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fridge-actions { justify-content: center; }
+.fridge-actions button, .fridge-field button { min-height: 44px; }
+.fridge-editor { display: grid; gap: 12px; }
+.fridge-field input { flex: 1 1 160px; }
+.fridge-list li, .fridge-history li { display: grid; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 2px dotted var(--rule); }
+.fridge-list li { grid-template-columns: minmax(0,1fr) auto auto; }
+.fridge-name { min-height: 44px; text-align: start; color: var(--ink); text-decoration: underline dotted var(--faded-ink); text-underline-offset: 4px; }
+.fridge-name:hover, .fridge-name:focus-visible { text-decoration-style: solid; }
+.fridge-list .paper-choice { min-width: 44px; padding-inline: 7px; font-size: 21px; }
+.fridge-history li { grid-template-columns: minmax(0,1fr) auto; padding-block: 10px; }
+.fridge-history time { color: var(--faded-ink); font-size: 21px; }
+@media (max-width: 460px) {
+  .fridge-history li { grid-template-columns: 1fr; gap: 0; }
+}
 
 dialog.room-dialog[data-window=jar] { width: min(490px, calc(100vw - 20px)); }
 .idea-panel { display: grid; gap: 12px; }

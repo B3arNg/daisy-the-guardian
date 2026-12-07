@@ -4,7 +4,7 @@
 
 ## 1. What This Is
 
-A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge suggests dishes, the calendar marks period dates, the clock keeps reminders and three glass jars hold ideas. Tapping the bowl feeds Daisy. Saved data belongs to the signed-in account.
+A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge draws from a personal menu and keeps dated meal choices. The calendar marks period dates, the clock keeps reminders and three jars hold ideas. Tapping the bowl feeds Daisy.
 
 The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canvas art scaled by whole device pixels. Diary rests on a small table beside its old seat. Both curtains can be dragged quietly or adjusted by keyboard with visible focus and a spoken opening percentage.
 
@@ -59,6 +59,8 @@ test/                 node --test suites
 | `created_at` | timestamptz; sort and filter key |
 
 Diary reads owner pages in batches. Choices can change before saving. Insert retries reuse the draft UUID. Saved pages keep their UUID, values, note and timestamp.
+
+**Fridge** opens a list with 12 starter dishes once. Owners can edit or empty it. Only **Chốt món** adds a dated name to history. Each confirmation has its own retry ID. [Feature migration, awaiting hosted activation](supabase/migrations/20261207212700_room_fridge_menu.sql)
 
 **`period_days`** stores one date per `(user_id, day)`. The calendar reads a month at a time. Owners can mark and unmark their dates. [Migration](supabase/migrations/20261204090000_period_days.sql)
 

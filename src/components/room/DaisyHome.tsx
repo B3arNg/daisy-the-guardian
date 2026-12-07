@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { supabase } from '../../utils/supabase';
 import { dayPart } from '../../game/stats';
 import type { HotspotId } from '../../game/room';
-import { drawDish } from '../../game/dishes';
 import { IDLE_LINES, OBJECT_LABEL, PET_LINES, SLEEP_LINES, greeting, pickLine } from '../../game/copy';
 import RoomScene from './RoomScene';
 import DialogueBox from './DialogueBox';
@@ -69,7 +68,6 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
       Math.max(0, drawn.started + PAPER_FLIGHT_MS - performance.now()));
     return () => window.clearTimeout(timer);
   }, [drawn, reduced]);
-  const [dish, setDish] = useState<string | null>(null);
   const [line, setLine] = useState(() => ({ text: greeting(username, clock(hourOverride)), id: 0 }));
   const [stageWidth, setStageWidth] = useState(0);
   const say = useCallback((text: string) => setLine(prev => ({ text, id: prev.id + 1 })), []);
@@ -98,10 +96,8 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
     return () => window.clearTimeout(id);
   }, [line.id, panel, say]);
 
-  const redraw = () => setDish(previous => drawDish(previous));
   const open = (id: HotspotId | JarId) => {
     setDrawn(null);
-    if (id === 'fridge') redraw();
     if (id === 'clock') void reminders.refresh();
     if (isIdeaJar(id)) void slips.refresh();
     setPanel(id);
@@ -162,7 +158,7 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
         icon={panel ? isIdeaJar(panel) ? 'jar' : PANEL_ICON[panel] : undefined}
         onClose={closePanel} footer={slip}>
         {panel === 'diary' && <DiaryPanel userId={userId} now={now} />}
-        {panel === 'fridge' && dish && <FridgePanel dish={dish} redraw={redraw} />}
+        {panel === 'fridge' && <FridgePanel userId={userId} />}
         {panel === 'calendar' && <CalendarPanel userId={userId} now={now} />}
         {panel === 'clock' && <ClockPanel now={deviceNow} reminders={reminders} />}
         {jar && <IdeaJarPanel key={jar} jar={jar} slips={slips} reduced={reduced} onDraw={() => pull(jar)} />}
