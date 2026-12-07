@@ -4,7 +4,7 @@
 
 ## 1. What This Is
 
-A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge draws from a personal menu and keeps dated meal choices. The calendar marks period dates, the clock keeps reminders and three jars hold ideas. Tapping the bowl feeds Daisy.
+A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge keeps a menu and dated choices. The calendar marks period dates, the clock keeps reminders, three jars hold ideas and the bowl feeds Daisy.
 
 The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canvas art scaled by whole device pixels. Diary rests on a small table beside its old seat. Both curtains can be dragged quietly or adjusted by keyboard with visible focus and a spoken opening percentage.
 
@@ -60,17 +60,17 @@ test/                 node --test suites
 
 Diary reads owner pages in batches. Choices can change before saving. Insert retries reuse the draft UUID. Saved pages keep their UUID, values, note and timestamp.
 
-**Fridge** opens a list with 12 starter dishes once. Owners can edit or empty it. Only **Chốt món** adds a dated name to history. Each confirmation has its own retry ID. [Feature migration, awaiting hosted activation](supabase/migrations/20261207212700_room_fridge_menu.sql)
+**Fridge** starts with 12 dishes. Edits and empty lists persist. **Chốt món** records the displayed name and database time once per confirmation, including retries. [Migration](supabase/migrations/20261207212700_room_fridge_menu.sql)
 
 **`period_days`** stores one date per `(user_id, day)`. The calendar reads a month at a time. Owners can mark and unmark their dates. [Migration](supabase/migrations/20261204090000_period_days.sql)
 
 **`room_reminders`** stores owner text and UTC deadlines. One visible tab presents the first due slip, including on return. Cancel or acknowledge to delete it. [Migration](supabase/migrations/20261205121700_room_reminders.sql)
 
-**`room_idea_slips`** stores ideas per owner and jar. Drawing keeps the row. Owners can update the idea text. [Migration](supabase/migrations/20261205160000_room_idea_slips.sql)
+**`room_idea_slips`** stores editable ideas per owner and jar. Draws keep the row. [Migration](supabase/migrations/20261205160000_room_idea_slips.sql)
 
 The hosted calendar, clock and jars have ten owner policies. [Hosted catalog and migration history](temp-artifact/room-account-sync/hosted-activation/receipt.md)
 
-**Hũ** opens all three jars anywhere in the room. The custom jar keeps the old `jar-go` slips. Its name belongs to the account in `room_jar_topics` or to the local trial profile. Hosted activation is pending. [Migration](supabase/migrations/20261207161954_room_jar_topics.sql)
+**Hũ** opens the three jars from anywhere in the room. The custom jar keeps its `jar-go` slips. Its name lives in `room_jar_topics` or in the trial profile. [Migration](supabase/migrations/20261207161954_room_jar_topics.sql)
 
 ## 5. Auth & Security
 
@@ -82,7 +82,7 @@ The hosted calendar, clock and jars have ten owner policies. [Hosted catalog and
 
 ## 6. Cross-device reads
 
-Opening a panel, returning to the app or reconnecting reads the account again. Diary also refreshes on its reading tabs and subscribes to filtered Postgres changes. The calendar reloads the visible month after pending writes settle. The clock checks every minute while visible. Signing out ends the current device session.
+Panels reread account data on open, return and reconnect. Diary also refreshes its reading tabs and subscribes to filtered Postgres changes. The calendar reloads the visible month after writes. The clock checks every minute while visible. Signing out ends the device session.
 
 ## 7. Run / Verify / Deploy
 
@@ -96,6 +96,8 @@ npm start
 ```
 
 The Windows host serves the signed-in build on private HTTPS port 8443. The original private `/thu` trial uses browser-local fictional profiles. Account and trial data stay separate. [Owner links and host details](temp-artifact/room-account-sync/report.md)
+
+On local develop, `850a66d` serves the combined fridge and jars on isolated loopback ports 35841 (account) and 35842 (offline). Both new migrations await hosted activation. [Verification and preview access](temp-artifact/room-refinements-integration/report.md)
 
 Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` previews room lighting. Use Orca feature worktrees, integrate on `develop` and release from `main` through GitHub and Vercel.
 
