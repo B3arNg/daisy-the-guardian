@@ -1,87 +1,298 @@
 @import "tailwindcss";
+@import "./room.css";
+@import "./room-paper.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* ===== Daisy's Room design tokens =====
+   A wooden toy house at night: plum-brown night around a lit room, wood frames, paper panels,
+   honey for primary actions. Components use these classes; never hard-code hex in components
+   except the emotion colours from src/game/emotionMeta.ts. */
+@theme inline {
+  --font-display: "Tiny5", "VT323", monospace;
+  --font-body: "VT323", monospace;
 
-@theme {
-  --color-primary: #8B5CF6;
-  --color-background-light: #FDFCFE;
-  --color-background-dark: #0F172A;
-  --font-display: "Plus Jakarta Sans", sans-serif;
-  --font-serif: "Instrument Serif", serif;
-  --radius-DEFAULT: 1rem;
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --color-wood-900: var(--wood-900);
+  --color-wood-700: var(--wood-700);
+  --color-wood-500: var(--wood-500);
+  --color-wood-300: var(--wood-300);
+  --color-wood-100: var(--wood-100);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-line: var(--paper-line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-cream: var(--cream);
+  --color-honey: var(--honey);
+  --color-honey-dark: var(--honey-dark);
+  --color-berry: var(--berry);
+  --color-berry-soft: var(--berry-soft);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-focus: var(--focus);
 }
 
-body { margin: 0; padding: 0; cursor: none; overflow-x: hidden; }
-
-.pattern-bg { 
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: -1;
-    background-color: #ffffff;
-    background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuDiC2bYKMTnGrgvGZrdMNEnaykCrvNAEm4F2zhkxg62rr551bdR8rTLI3FV3ohtNhJQo1bFoTipXXxr0OS4UlnvRilL5QZG8l6le4OBxm4OGBjdbeCWNVMr_iPGrtV36hCXN3CVWNkOlZr6eg4oJJlgMlNr4mdmGPqw1WhLmjLsnGVeFIOar4yMUz30MDUIaumJlVPpAIOLX2o0voGQsdpbrIYckIb7BSMhELNMHlPW-_WYhTmrCTrdi-dbJuYSpUhN2MDnXHr3ADu0");
-    background-size: 400px 400px;
-    animation: slide 26.6s linear infinite; 
-    background-repeat: repeat;
+:root {
+  --night: #1d1420;
+  --night-2: #2a1d2c;
+  --wood-900: #3b2418;
+  --wood-700: #6b4026;
+  --wood-500: #9a6038;
+  --wood-300: #c98f5a;
+  --wood-100: #e8c08a;
+  --paper: #fbf1dc;
+  --paper-2: #f3e2bf;
+  --paper-line: #dcc59a;
+  --ink: #2b1a16;
+  --ink-soft: #5c4436;
+  --cream: #fff3dc;
+  --honey: #f2b53a;
+  --honey-dark: #b9811a;
+  --berry: #b8394f;
+  --berry-soft: #f7d3d6;
+  --leaf: #2f7a4f;
+  --leaf-soft: #d3eedd;
+  --focus: #2f5fb3;
+  color-scheme: dark;
 }
 
-.dark .pattern-bg { 
-    background-color: #0F172A;
-    filter: invert(0.9) hue-rotate(180deg) brightness(0.6);
+html,
+body {
+  background-color: var(--night);
+  color: var(--cream);
 }
 
-@keyframes slide { 
-    from { background-position: 0 0; } 
-    to { background-position: 400px 400px; } 
+body {
+  font-family: var(--font-body);
+  font-size: 22px;
+  line-height: 1.15;
+  -webkit-font-smoothing: none;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(255, 220, 170, 0.05) 1px, transparent 0);
+  background-size: 6px 6px;
 }
 
-#cursor-glow { 
-    width: 400px; 
-    height: 400px; 
-    background: radial-gradient(circle, rgba(255, 255, 255, 0) 0%, rgba(249, 249, 249, 1) 70%); 
-    position: fixed; 
-    pointer-events: none; 
-    z-index: 0; 
-    transform: translate(-50%, -50%); 
-    mix-blend-mode: color-dodge;
-    transition: width 0.3s, height 0.3s;
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
 }
 
-.dark #cursor-glow {
-    background: radial-gradient(circle, rgba(139, 92, 246, 0.3) 0%, rgba(15, 23, 42, 0) 70%);
-    mix-blend-mode: screen;
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
-#custom-cursor { 
-    width: 12px; 
-    height: 12px; 
-    background-color: #8B5CF6; 
-    border-radius: 50%; 
-    position: fixed; 
-    pointer-events: none; 
-    z-index: 10000; 
-    transform: translate(-50%, -50%); 
-    transition: transform 0.3s, opacity 0.3s;
+/* ---------- wooden game window ---------- */
+.px-frame {
+  position: relative;
+  background: var(--paper);
+  color: var(--ink);
+  border: 6px solid var(--wood-500);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 0 0 0 2px var(--ink),
+    6px 8px 0 2px rgba(10, 4, 8, 0.45);
+}
+.px-frame::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  box-shadow:
+    inset 2px 2px 0 var(--wood-300),
+    inset -2px -2px 0 var(--wood-700);
 }
 
-.marquee { overflow: hidden; white-space: nowrap; }
-.marquee-content { display: inline-block; animation: marquee 30s linear infinite; }
-@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-
-.main-content { position: relative; z-index: 1; }
-
-.recharts-wrapper, .recharts-surface {
-    outline: none !important;
-    -webkit-tap-highlight-color: transparent;
+/* hanging wooden title sign */
+.px-plaque {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.9rem 0.45rem;
+  background: var(--wood-500);
+  color: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 2px 2px 0 var(--wood-300),
+    inset -2px -2px 0 var(--wood-700),
+    0 3px 0 var(--ink);
+  text-shadow: 0 2px 0 var(--wood-900);
 }
 
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+/* lined paper card */
+.px-card {
+  background: var(--cream);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--paper-line);
+}
 
-@media (pointer: coarse) {
-    #custom-cursor, #cursor-glow {
-        display: none !important;
-    }
+/* ---------- buttons ---------- */
+.px-btn {
+  --btn-bg: var(--honey);
+  --btn-hi: #ffd98a;
+  --btn-lo: var(--honey-dark);
+  --btn-fg: var(--ink);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.35rem 1rem 0.5rem;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 2px 2px 0 var(--btn-hi),
+    inset -2px -3px 0 var(--btn-lo),
+    0 3px 0 var(--ink);
+  transition: transform 80ms steps(2), box-shadow 80ms steps(2), filter 120ms;
+  cursor: pointer;
+  user-select: none;
+}
+.px-btn:hover {
+  filter: brightness(1.06);
+}
+.px-btn:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 2px 2px 0 var(--btn-lo),
+    inset -2px -2px 0 var(--btn-hi),
+    0 0 0 var(--ink);
+}
+.px-btn:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.6) brightness(0.9);
+  transform: none;
+}
+.px-btn--wood {
+  --btn-bg: var(--wood-500);
+  --btn-hi: var(--wood-300);
+  --btn-lo: var(--wood-700);
+  --btn-fg: var(--cream);
+  text-shadow: 0 2px 0 var(--wood-900);
+}
+.px-btn--paper {
+  --btn-bg: var(--cream);
+  --btn-hi: #ffffff;
+  --btn-lo: var(--paper-line);
+  --btn-fg: var(--ink);
+}
+.px-btn--quiet {
+  --btn-bg: var(--paper-2);
+  --btn-hi: var(--paper);
+  --btn-lo: var(--paper-line);
+  --btn-fg: var(--ink);
+}
+.px-btn[aria-pressed="true"],
+.px-btn[aria-current="step"] {
+  --btn-bg: var(--ink);
+  --btn-hi: var(--ink-soft);
+  --btn-lo: #120a08;
+  --btn-fg: var(--cream);
+  text-shadow: none;
+}
+
+/* ---------- inputs ---------- */
+.px-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.3rem 0.75rem;
+  background: #fffaf0;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: inset 3px 3px 0 var(--paper-line);
+  font-family: var(--font-body);
+  font-size: 24px;
+}
+.px-input::placeholder {
+  color: #8a7462;
+}
+
+/* visible focus everywhere: blue on paper, honey on dark */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.on-dark :focus-visible,
+.on-dark:focus-visible {
+  outline-color: #ffd77a;
+}
+/* paper windows inside a dark page go back to the blue ring */
+.px-frame :focus-visible {
+  outline-color: var(--focus);
+}
+
+/* ---------- dialog ---------- */
+dialog.px-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(760px, calc(100vw - 24px));
+  width: 100%;
+  max-height: calc(100dvh - 32px);
+  overflow: visible;
+}
+dialog.px-dialog::backdrop {
+  background: rgba(18, 9, 16, 0.62);
+}
+@media (max-width: 640px) {
+  dialog.px-dialog {
+    margin: auto 0 0;
+    max-width: 100vw;
+    max-height: 92dvh;
+  }
+}
+
+.px-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wood-500) var(--paper-2);
+}
+
+/* speech typewriter caret */
+.caret-blink {
+  animation: caret 0.9s steps(2) infinite;
+}
+@keyframes caret {
+  50% { opacity: 0; }
+}
+
+.pop-in {
+  animation: pop-in 180ms steps(3) both;
+}
+@keyframes pop-in {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.float-bob {
+  animation: bob 1.2s steps(2) infinite;
+}
+@keyframes bob {
+  50% { transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
