@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { runInNewContext } from 'node:vm';
+import { listenForReminders } from '../public/reminder-sw.js';
 import { isPushDestination, pushSigner, sendWake, validWorker } from '../src/lib/reminder-push-server.ts';
 import { clearReminderReturn, opensReminders, rememberOAuthDestination } from '../src/lib/reminder-destination.ts';
 
@@ -54,13 +53,11 @@ test('worker auth, provider destination and VAPID audience/signature are bound t
 
 test('a repeated wake after a lost receipt cannot redisplay a dismissed note; clicks use the fixed room', async () => {
   const handlers = new Map(), saved = new Map(), calls = [], notes = [], opened = [];
-  saved.set('/__daisy_reminder_device', JSON.stringify({ token: 'private-fixture' }));
+  saved.set('binding', { token: 'private-fixture' });
   let confirmed = false, loseReceipt = true;
-  const ctx = { Response, URL, self: { location: { origin: 'https://example.invalid' },
+  const ctx = { location: { origin: 'https://example.invalid' },
     registration: { showNotification: (title, options) => notes.push([title, options]) },
-    addEventListener: (name, handler) => handlers.set(name, handler) },
-    caches: { open: async () => ({ match: async k => saved.has(k) && new Response(saved.get(k)) || undefined,
-      put: async (k, v) => saved.set(k, await v.text()) }) },
+    addEventListener: (name, handler) => handlers.set(name, handler),
     clients: { matchAll: async () => [], openWindow: url => opened.push(url) },
     fetch: async (url, options) => {
       assert.equal(url, '/api/reminders/receipt');
@@ -70,7 +67,7 @@ test('a repeated wake after a lost receipt cannot redisplay a dismissed note; cl
       if (shown) confirmed = true;
       return Response.json(confirmed ? [] : ['fixture-id']);
     } };
-  runInNewContext(await readFile(new URL('../public/reminder-sw.js', import.meta.url), 'utf8'), ctx);
+  listenForReminders(ctx, { get: k => structuredClone(saved.get(k)), put: (k, v) => saved.set(k, v) });
   function event(name, extras) {
     let done;
     handlers.get(name)({ ...extras, waitUntil: promise => { done = promise; } });
@@ -80,7 +77,7 @@ test('a repeated wake after a lost receipt cannot redisplay a dismissed note; cl
   await event('push'); await event('push');
   assert.equal(notes.length, 1); assert.equal(notes[0][1].tag, 'daisy-reminder-fixture-id');
   assert.deepEqual(calls, [null, ['fixture-id'], null, ['fixture-id'], null]);
-  saved.delete('/__daisy_reminder_device');
+  saved.delete('binding');
   await event('push'); assert.equal(calls.length, 5);
   await event('notificationclick', { notification: { close() {}, data: { url: 'https://example.org' } } });
   assert.deepEqual(opened, ['https://example.invalid/?panel=reminders']);
