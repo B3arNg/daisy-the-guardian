@@ -9,6 +9,7 @@ const label = {
   default: 'Chưa cấp quyền trên máy này.',
   granted: 'Đã cấp quyền. Gửi lời nhắc trên máy này đang tắt.',
   enabled: 'Đã bật. Daisy có thể nhắc khi bạn đóng thẻ.',
+  unverified: 'Chưa xác nhận được đăng ký trên máy này.',
 };
 export default function ReminderDeviceControl({ device }: { device: ReminderDevice }) {
   return <section className="reminder-device" aria-label="Thông báo trên máy này">
@@ -17,7 +18,7 @@ export default function ReminderDeviceControl({ device }: { device: ReminderDevi
     {['default', 'granted', 'enabled'].includes(device.state) && 'brave' in navigator &&
       <p className="clock-scope">Trên Brave, chọn quyền 24 giờ hoặc lâu hơn để nhắc khi đóng thẻ.</p>}
     {device.error && <p className="paper-error" role="alert">{device.error}</p>}
-    {device.state === 'enabled' ?
+    {device.state === 'enabled' || device.state === 'unverified' ?
       <button className="paper-choice" type="button" disabled={device.busy} onClick={device.disable}>Tắt thông báo</button> :
       (device.state === 'default' || device.state === 'granted') &&
       <button className="paper-choice" type="button" disabled={device.busy} onClick={device.enable}>

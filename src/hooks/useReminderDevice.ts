@@ -6,10 +6,10 @@ import { onRoomReturn } from '../lib/on-room-return';
 import { reminderStore } from '../../public/reminder-store.mjs';
 
 type Binding = { owner: string; token: string };
-type State = 'loading' | 'offline' | 'unconfigured' | 'unsupported' | 'denied' | 'default' | 'granted' | 'enabled';
+type State = 'loading' | 'offline' | 'unconfigured' | 'unsupported' | 'denied' | 'default' | 'granted' | 'enabled' | 'unverified';
 const readBinding = (): Promise<Binding | undefined> => reminderStore.get('binding');
 async function registration() {
-  const reg = await navigator.serviceWorker.getRegistration('/');
+  const reg = await browserResponse(navigator.serviceWorker.getRegistration('/'), 5000);
   return reg?.active?.scriptURL === new URL('/reminder-sw.js', location.origin).href ? reg : undefined;
 }
 function locked<T>(job: () => Promise<T>) {
@@ -19,10 +19,13 @@ async function forget(reg?: ServiceWorkerRegistration) {
   const old = await readBinding();
   await reminderStore.remove('binding');
   if (old) await reminderStore.remove('seen:' + old.token);
-  if (!reg) return;
-  for (const note of await reg.getNotifications()) if (note.tag.startsWith('daisy-reminder-')) note.close();
-  const subscription = await reg.pushManager.getSubscription();
-  if (subscription) await subscription.unsubscribe();
+  try {
+    reg ??= await registration();
+    if (!reg) return;
+    for (const note of await browserResponse(reg.getNotifications(), 5000)) if (note.tag.startsWith('daisy-reminder-')) note.close();
+    const subscription = await browserResponse(reg.pushManager.getSubscription(), 5000);
+    if (subscription) await browserResponse(subscription.unsubscribe(), 5000);
+  } catch { /* Revoking the local capability also blocks display when the browser service is offline. */ }
 }
 function capability(offline: boolean): State {
   if (offline) return 'offline';
@@ -38,10 +41,10 @@ async function deviceAction(owner: string, action: string, token: string, endpoi
   if (error) throw Error('Device storage unavailable');
   return data === true;
 }
-async function browserResponse<T>(operation: Promise<T>) {
+async function browserResponse<T>(operation: Promise<T>, timeoutMs = 45000) {
   let timer: number | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = window.setTimeout(() => reject(new DOMException('Push service timeout', 'AbortError')), 45000);
+    timer = window.setTimeout(() => reject(new DOMException('Push service timeout', 'AbortError')), timeoutMs);
   });
   try { return await Promise.race([operation, timeout]); } finally { window.clearTimeout(timer); }
 }
@@ -57,15 +60,20 @@ export function useReminderDevice(owner: string, offline: boolean) {
     await locked(async () => {
       if ((await supabase.auth.getSession()).data.session?.user.id !== owner) return;
       const binding = await readBinding();
-      if (!binding) { setState(mode); return; }
-      const reg = await registration();
-      const sub = await reg?.pushManager.getSubscription();
-      if (mode === 'granted' && binding.owner === owner && sub &&
-        await deviceAction(owner, 'status', binding.token, sub.endpoint)) {
-        setState('enabled'); return;
+      if (!binding) { setError(''); setState(mode); return; }
+      try {
+        const reg = await registration();
+        const sub = reg && await browserResponse(reg.pushManager.getSubscription(), 5000);
+        if (mode === 'granted' && binding.owner === owner && sub &&
+          await deviceAction(owner, 'status', binding.token, sub.endpoint)) {
+          setError(''); setState('enabled'); return;
+        }
+        await forget(reg);
+      } catch (cause) {
+        setState(binding.owner === owner && mode === 'granted' ? 'unverified' : mode);
+        throw cause;
       }
-      await forget(reg);
-      setState(mode);
+      setError(''); setState(mode);
     });
   }, [owner, offline]);
 
@@ -87,15 +95,15 @@ export function useReminderDevice(owner: string, offline: boolean) {
       await locked(async () => {
         if ((await supabase.auth.getSession()).data.session?.user.id !== owner) throw Error('Session changed');
         const old = await readBinding();
-        if (old && old.owner !== owner) await forget(await registration());
+        if (old && old.owner !== owner) await forget();
         await browserResponse(navigator.serviceWorker.register('/reminder-sw.js', { type: 'module', scope: '/', updateViaCache: 'none' }));
         const reg = await browserResponse(navigator.serviceWorker.ready);
         const publicKey = Uint8Array.from(atob(process.env.NEXT_PUBLIC_ROOM_PUSH_KEY!.replace(/-/g, '+').replace(/_/g, '/')),
           c => c.charCodeAt(0));
-        let sub = await reg.pushManager.getSubscription();
+        let sub = await browserResponse(reg.pushManager.getSubscription(), 5000);
         const priorKey = sub?.options.applicationServerKey;
         if (sub && (!priorKey || !publicKey.every((v, i) => new Uint8Array(priorKey)[i] === v))) {
-          await sub.unsubscribe(); sub = null;
+          await browserResponse(sub.unsubscribe(), 5000); sub = null;
         }
         sub ??= await browserResponse(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey }));
         const binding = old?.owner === owner ? old : { owner, token: crypto.randomUUID() };
@@ -119,7 +127,7 @@ export function useReminderDevice(owner: string, offline: boolean) {
       const binding = await readBinding();
       if (!binding || binding.owner !== owner) return;
       // Invalidate local display permission immediately, including while the server is unreachable.
-      try { await forget(await registration()); }
+      try { await forget(); }
       finally { await deviceAction(owner, 'disable', binding.token); }
     });
   };
