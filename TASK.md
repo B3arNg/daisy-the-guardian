@@ -4,9 +4,7 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Account access on the tailnet
 
-The signed-in Windows room serves the existing account on private HTTPS port 8443. The original `/thu?hour=14` trial keeps its separate browser data. [Private room links and owner instructions](temp-artifact/room-account-sync/report.md)
-
-Local app `bdef937` passed two-device and two-user acceptance against real isolated Auth, PostgREST and PostgreSQL. The production login page was checked signed out. Hosted activation of the three tables below is pending approval. The older clock, detail and jar worktrees have no unique commits or runtime dependency for this room. Item 25 still owns their ignored evidence and agent checks. [Acceptance and host handoff](temp-artifact/room-account-sync/host.md)
+The signed-in room on private HTTPS port 8443 uses hosted account storage for Diary, calendar, clock and all three jars. The original `/thu?hour=14` trial keeps its browser-local data. The approved migrations and their three matching history rows committed together on `tyqvfgvxoiwkwrckzanu` in transaction `2063`. Item 25 owns worktree retirement. [Owner instructions](temp-artifact/room-account-sync/report.md) · [Hosted receipt](temp-artifact/room-account-sync/hosted-activation/receipt.md)
 
 ## Local integration
 
@@ -29,9 +27,6 @@ Open the red Diary on the small table below the window. Its cloth cover opens to
 [Open the daytime review room](http://127.0.0.1:3104/thu?hour=14) · [Reading table, lettering and matched screenshots](temp-artifact/room-diary-table/review.md) · [Ordinary room](http://localhost:3000/?hour=14) · [Offline preview verification](temp-artifact/room-diary/preview-repair/report.md) · [Original database acceptance](temp-artifact/room-diary/review.md).
 
 Open:
-- [ ] Hosted calendar activation requires separate approval for `20261204090000_period_days.sql`.
-- [ ] Hosted account reminders require separate approval for `20261205121700_room_reminders.sql`.
-- [ ] Activate account idea jars only after approval for `20261205160000_room_idea_slips.sql`.
 - [ ] Push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
 - [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
 - [ ] Unused dependencies `recharts` and `lucide-react` can be removed in a later change.
@@ -53,6 +48,7 @@ Open:
 
 ## Archive
 
+- [Hosted calendar, reminder and jar activation](docs/archive/TASK-through-2026-12-07.md)
 - [Private account room and isolated two-device acceptance](docs/archive/TASK-through-2026-12-06.md)
 - [Wall clock reminders and Hũ lúc rảnh](docs/archive/TASK-through-2026-12-05.md)
 - [Diary, fridge, calendar and legacy mapping](docs/archive/TASK-through-2026-12-04.md)

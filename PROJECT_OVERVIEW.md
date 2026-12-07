@@ -60,11 +60,13 @@ test/                 node --test suites
 
 Diary reads owner pages in batches. Choices can change before saving. Insert retries reuse the draft UUID. Saved pages keep their UUID, values, note and timestamp.
 
-**`period_days`** stores a SQL date per `(user_id, day)`. Owners can read, mark and unmark their dates. The calendar loads one month at a time. The [migration](supabase/migrations/20261204090000_period_days.sql) passed on isolated Postgres. Hosted activation awaits approval.
+**`period_days`** stores one date per `(user_id, day)`. The calendar reads a month at a time. Owners can mark and unmark their dates. [Migration](supabase/migrations/20261204090000_period_days.sql)
 
-**`room_reminders`** stores owner text and UTC deadlines. One visible tab presents the first due slip, including on return. Cancel or acknowledge to delete it. [Hosted activation pending](supabase/migrations/20261205121700_room_reminders.sql).
+**`room_reminders`** stores owner text and UTC deadlines. One visible tab presents the first due slip, including on return. Cancel or acknowledge to delete it. [Migration](supabase/migrations/20261205121700_room_reminders.sql)
 
-**`room_idea_slips`** stores editable ideas per owner and jar. Drawing keeps the row. [Owner policies and pending hosted migration](supabase/migrations/20261205160000_room_idea_slips.sql).
+**`room_idea_slips`** stores ideas per owner and jar. Drawing keeps the row. Owners can update the idea text. [Migration](supabase/migrations/20261205160000_room_idea_slips.sql)
+
+All three tables are active on the hosted Daisy project with ten owner policies. [Hosted catalog and migration history](temp-artifact/room-account-sync/hosted-activation/receipt.md)
 
 ## 5. Auth & Security
 
