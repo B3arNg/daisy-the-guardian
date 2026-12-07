@@ -2,9 +2,11 @@
 
 Live work board: current job, open items, decisions, handoff. Architecture is in `PROJECT_OVERVIEW.md`. Keep this at 8 KB or less; when a job finishes, archive it to `docs/archive/TASK-through-<date>.md`.
 
-## Joint local integration
+## Local develop and real-account activation
 
-The frozen fridge and jar integration at `6005ac3` and device reminder branch at `823fde2` are joined in the canonical Windows checkout. Verify the same Calendar-created reminder through Clock, closed tabs, the native Windows tile and the signed-in room. Check the off-shelf jar and cross-profile meal history on this revision. The three migrations await separate hosted authorization. [Combined evidence](temp-artifact/room-refinements-integration/joint/report.md) · [Activation guide](docs/exec-plans/completed/room-reminder-push.md)
+The accepted combined executable is `7e455e0cb6862c55f7fea6c71835dea29c222852`. A Calendar-created reminder reopened the authenticated Clock through its Windows tile. The signed-in owner trial runs on loopback 35841. This release candidate and the offline phone bundle are available for review. [Evidence, owner entry and start/stop](temp-artifact/room-refinements-integration/joint/report.md) · [Phone manifest](temp-artifact/phone-preview/7e455e0cb686-joint/manifest.json)
+
+Open decision: approve a real-account origin and its scheduler. The options are the private Windows minute tick while the host is awake or the public origin with Supabase Cron. The three new migrations, real VAPID configuration, hosted job and any public release still need approval. The read-only hosted catalog showed Vault installed and pg_cron and pg_net available to enable. [Activation and rollback](docs/exec-plans/completed/room-reminder-push.md)
 
 ## Account access on the tailnet
 

@@ -4,7 +4,7 @@
 
 ## 1. What This Is
 
-A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge keeps a menu and dated choices. The calendar keeps manual period marks and shares reminders with the clock, three jars hold ideas and the bowl feeds Daisy.
+A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge keeps a menu and dated choices. The calendar keeps manual period marks and shares reminders with the clock. Three jars hold ideas, and the bowl feeds Daisy.
 
 The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canvas art scaled by whole device pixels. Diary rests on a small table beside its old seat. Both curtains can be dragged quietly or adjusted by keyboard with visible focus and a spoken opening percentage.
 
@@ -24,39 +24,13 @@ The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canva
 
 **Typography.** The room ships its own Vietnamese pixel face, Daisy Ink. Tiny5 signs the room and Diary. VT323 remains the exterior body face and fallback.
 
-## 3. Repository Layout
+## 3. Repository layout
 
-```
-public/game/          Room, bindings, lettering, Daisy sheet (32×43 frames) and portrait
-public/pixel-assets/  food sprites (one per core emotion) and source hamster art
-scripts/              build-daisy-sprites.py (regenerates public/game from the source art)
-src/app/              layout (lang vi, fonts), page.tsx (session gate), globals.css (tokens), api/auth/sign-in
-src/components/
-  Auth.tsx, OutsideScene.tsx      sign-in over the house scene
-  room/DaisyHome.tsx              signed-in shell: HUD, scene, dialogue, bottom bar, windows
-  room/RoomScene.tsx              canvas loop, camera, hotspots, Daisy button
-  room/Diary{Panel,Entry,History,Summary}.tsx, FridgePanel.tsx, CalendarPanel.tsx, ClockPanel.tsx, GameWindow.tsx
-src/game/             room.ts, outside.ts, sprites.ts, pixel.ts (drawing); daisy.ts (behaviour);
-                      stats.ts (pure log maths); emotionMeta.ts (VN labels, colours); copy.ts (Daisy's lines)
-src/hooks/useEmotionLogs.ts   fetch + realtime refetch + insert for the signed-in user
-src/lib/              username sign-in helpers, rate limit, auth-messages (VN error text)
-src/data/emotions.ts  emotion wheel; stored values stay English
-test/                 node --test suites
-```
+`src/app/` contains the session gate, CSS and API routes. `src/components/room/` holds the canvas shell, camera, five shortcuts and panel components. Drawing and room behavior live in `src/game/`; account reads and writes live in `src/hooks/`. `public/game/` and `public/pixel-assets/` hold the room art. The fictional client and its browser storage adapter are in `scripts/room-preview/`. [Architecture and source map](ARCHITECTURE.md)
 
-## 4. Data Model
+## 4. Data model
 
-**`emotion_logs`** keeps the original journal schema.
-
-| Column | Notes |
-|---|---|
-| `id` | uuid, primary key |
-| `user_id` | uuid → `auth.users`; every query filters on it |
-| `core_emotion` | required |
-| `secondary_emotion` | required |
-| `tertiary_emotion` | required |
-| `notes` | free text — **plural**, easy to mistype as `note` |
-| `created_at` | timestamptz; sort and filter key |
+**`emotion_logs`** stores the account UUID, entry UUID, core, secondary and tertiary emotions, `notes` and `created_at`. Reads are scoped to the signed-in owner.
 
 Diary reads owner pages in batches. Choices can change before saving. Insert retries reuse the draft UUID. Saved pages keep their UUID, values, note and timestamp.
 
@@ -97,7 +71,7 @@ npm start
 
 The Windows host serves the signed-in build on private HTTPS port 8443. The original private `/thu` trial uses browser-local fictional profiles. Account and trial data stay separate. [Owner links and host details](temp-artifact/room-account-sync/report.md)
 
-Local develop integrates the fridge menu, mobile jar picker and device reminders. The three additive migrations require separate hosted approval. The Windows fixture runs on loopback. The offline phone demo uses browser-local data. [Combined acceptance](temp-artifact/room-refinements-integration/joint/report.md)
+Local develop integrates the fridge menu, mobile jar picker and device reminders. The three additive migrations await hosted approval. The Windows test room runs at loopback 35841. Its Node minute timer delivered a Calendar reminder through Windows Notification Center on Brave. The separately served phone demo on 3114 uses browser-local data. [Combined acceptance](temp-artifact/room-refinements-integration/joint/report.md)
 
 Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` previews room lighting. Use Orca feature worktrees, integrate on `develop` and release from `main` through GitHub and Vercel.
 
