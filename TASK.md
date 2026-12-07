@@ -2,9 +2,9 @@
 
 Live work board: current job, open items, decisions, handoff. Architecture is in `PROJECT_OVERVIEW.md`. Keep this at 8 KB or less; when a job finishes, archive it to `docs/archive/TASK-through-<date>.md`.
 
-## Item 28 · Calendar and device reminders
+## Item 28 handoff
 
-The feature branch shares the existing owner reminder UUID and UTC deadline between calendar and clock. Use an empty, VAPID-authenticated Web Push wake and a device capability to recheck eligibility before showing a private notification. A minute scheduler runs separately from room tabs. The local host can call the dispatcher on loopback. Hosted activation uses Supabase Cron only when delivery is due. Vercel Hobby cron cannot meet minute deadlines. Keep the existing period-day table independent. [Design, sources and activation](docs/exec-plans/active/room-reminder-push.md)
+Calendar and clock device reminders passed local Windows acceptance. Integrate this branch with the fridge and jar changes and recheck the combined room. Hosted activation requires the scoped migration, credentials and scheduler. [Acceptance](docs/archive/TASK-through-2026-12-08.md) / [Operator steps](docs/exec-plans/completed/room-reminder-push.md)
 
 ## Account access on the tailnet
 

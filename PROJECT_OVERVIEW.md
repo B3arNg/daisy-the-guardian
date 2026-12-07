@@ -4,7 +4,7 @@
 
 ## 1. What This Is
 
-A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge suggests dishes, the calendar marks period dates, the clock keeps reminders and three glass jars hold ideas. Tapping the bowl feeds Daisy. Saved data belongs to the signed-in account.
+A private Vietnamese pixel room with Diary entries and 7/30-day summaries, fridge suggestions, manual period marks, calendar and clock reminders, and three idea jars. Tap the bowl to feed Daisy. Each account owns its data.
 
 The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canvas art scaled by whole device pixels. Diary rests on a small table beside its old seat. Both curtains can be dragged quietly or adjusted by keyboard with visible focus and a spoken opening percentage.
 
@@ -60,9 +60,9 @@ test/                 node --test suites
 
 Diary reads owner pages in batches. Choices can change before saving. Insert retries reuse the draft UUID. Saved pages keep their UUID, values, note and timestamp.
 
-**`period_days`** stores one date per `(user_id, day)`. The calendar reads a month at a time. Owners can mark and unmark their dates. [Migration](supabase/migrations/20261204090000_period_days.sql)
+**`period_days`** keeps manual marks per `(user_id, day)`. The calendar reads one month. [Migration](supabase/migrations/20261204090000_period_days.sql)
 
-**`room_reminders`** stores owner text and UTC deadlines from the calendar and clock. Cancel or acknowledge in either view. With the push migration, keys and scheduler active, a device may opt in to private system notifications while its Daisy tab is closed. The private `daisy_push` schema binds each capability to an active sign-in session and records display receipts. The trial keeps in-room slips. [Reminders](supabase/migrations/20261205121700_room_reminders.sql) · [Push setup](docs/exec-plans/active/room-reminder-push.md)
+**`room_reminders`** shares owner text, UTC deadlines and actions between calendar and clock. With push active, opted-in devices receive generic system notifications after the tab closes. `daisy_push` binds devices to sessions and records display receipts. The trial uses in-room slips. [Schema](supabase/migrations/20261205121700_room_reminders.sql) · [Activation](docs/exec-plans/completed/room-reminder-push.md)
 
 **`room_idea_slips`** stores ideas per owner and jar. Drawing keeps the row. Owners can update the idea text. [Migration](supabase/migrations/20261205160000_room_idea_slips.sql)
 
@@ -78,7 +78,7 @@ All three tables are active on the hosted Daisy project with ten owner policies.
 
 ## 6. Cross-device reads
 
-Opening a panel, returning to the app or reconnecting reads the account again. Diary also refreshes on its reading tabs and subscribes to filtered Postgres changes. The calendar reloads the visible month after pending writes settle. The clock checks every minute while visible. Signing out ends the current device session.
+Panels refresh on open, return and reconnect. Diary’s reading tabs refresh and subscribe to filtered Postgres changes. The calendar reloads its month after writes. The visible clock checks each minute. Sign-out ends the device session.
 
 ## 7. Run / Verify / Deploy
 
