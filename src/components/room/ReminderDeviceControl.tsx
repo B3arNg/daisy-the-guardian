@@ -14,6 +14,8 @@ export default function ReminderDeviceControl({ device }: { device: ReminderDevi
   return <section className="reminder-device" aria-label="Thông báo trên máy này">
     <h3>Thông báo trên máy này</h3>
     <p className="clock-scope" role="status">{label[device.state]}</p>
+    {['default', 'granted', 'enabled'].includes(device.state) && 'brave' in navigator &&
+      <p className="clock-scope">Trên Brave, chọn quyền 24 giờ hoặc lâu hơn để nhắc khi đóng thẻ.</p>}
     {device.error && <p className="paper-error" role="alert">{device.error}</p>}
     {device.state === 'enabled' ?
       <button className="paper-choice" type="button" disabled={device.busy} onClick={device.disable}>Tắt thông báo</button> :
