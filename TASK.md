@@ -2,11 +2,9 @@
 
 Live work board: current job, open items, decisions, handoff. Architecture is in `PROJECT_OVERVIEW.md`. Keep this at 8 KB or less; when a job finishes, archive it to `docs/archive/TASK-through-<date>.md`.
 
-## Room refinements on local develop
+## Joint local integration
 
-Local executable `850a66d87f90aa639919928585e9b8771c1094c3` integrates the fridge (`9616b0c`, item 27) and mobile jars (`9d2933c`, item 29). Brave verified an off-shelf jar draw, one dated meal after a double tap, and calendar and clock changes across two signed-in profiles. [Evidence and local previews](temp-artifact/room-refinements-integration/report.md) · [Feature acceptance](docs/archive/TASK-through-2026-12-08.md)
-
-The notification worker owns the frozen revision and delivery evidence for the next merge. The two new migrations have run only in the native test backend.
+The frozen fridge and jar integration at `6005ac3` and device reminder branch at `823fde2` are joined in the canonical Windows checkout. Verify the same Calendar-created reminder through Clock, closed tabs, the native Windows tile and the signed-in room. Check the off-shelf jar and cross-profile meal history on this revision. The three migrations await separate hosted authorization. [Combined evidence](temp-artifact/room-refinements-integration/joint/report.md) · [Activation guide](docs/exec-plans/completed/room-reminder-push.md)
 
 ## Account access on the tailnet
 

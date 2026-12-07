@@ -4,7 +4,7 @@
 
 ## 1. What This Is
 
-A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge keeps a menu and dated choices. The calendar marks period dates, the clock keeps reminders, three jars hold ideas and the bowl feeds Daisy.
+A private Vietnamese pixel room. Diary holds entries and 7/30-day summaries. The fridge keeps a menu and dated choices. The calendar keeps manual period marks and shares reminders with the clock, three jars hold ideas and the bowl feeds Daisy.
 
 The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canvas art scaled by whole device pixels. Diary rests on a small table beside its old seat. Both curtains can be dragged quietly or adjusted by keyboard with visible focus and a spoken opening percentage.
 
@@ -17,7 +17,7 @@ The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canva
 | Styling | **Tailwind CSS v4** via `@tailwindcss/postcss` | Shared tokens in `globals.css`, signed-in scene in `room.css`, bound pages and panel controls in `room-paper.css`. |
 | Art | Aseprite scenes and Canvas 2D | `public/game/` holds the painted wheel rim and calendar bands. Canvas draws the spokes and date. Curtains move independently along the rod. Panes and the tilting lamp light the dust. Plant blades turn at painted joints. Daisy’s sheet comes from `scripts/build-daisy-sprites.py`. |
 | Language | **TypeScript 5** | |
-| Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres + Auth + Realtime. One API route (`/api/auth/sign-in`, username sign-in); no server actions |
+| Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres, Auth and Realtime. Next route handlers serve username sign-in, reminder dispatch and device receipts. |
 | Lint | ESLint 9 + `eslint-config-next` 16.2.6 | `npm run lint` runs bare `eslint` |
 | Tests | `node --test` (`npm test`) | Sign-in, room stats, labels, lamp, wheel inertia, rocking, petting and plant sway. Browser acceptance runs separately. |
 | Deploy | Vercel project `daisy-the-guardian` (Hobby team `b3arnqm`) | Live at `https://daisytheguardian.space` and `daisy-the-guardian.vercel.app` |
@@ -64,7 +64,7 @@ Diary reads owner pages in batches. Choices can change before saving. Insert ret
 
 **`period_days`** stores one date per `(user_id, day)`. The calendar reads a month at a time. Owners can mark and unmark their dates. [Migration](supabase/migrations/20261204090000_period_days.sql)
 
-**`room_reminders`** stores owner text and UTC deadlines. One visible tab presents the first due slip, including on return. Cancel or acknowledge to delete it. [Migration](supabase/migrations/20261205121700_room_reminders.sql)
+**`room_reminders`** shares owner text, UTC deadlines and actions between calendar and clock. With push active, opted-in devices receive generic system notifications after the tab closes. `daisy_push` binds devices to sessions and records display receipts. The trial uses in-room slips. [Schema](supabase/migrations/20261205121700_room_reminders.sql) · [Activation](docs/exec-plans/completed/room-reminder-push.md)
 
 **`room_idea_slips`** stores editable ideas per owner and jar. Draws keep the row. [Migration](supabase/migrations/20261205160000_room_idea_slips.sql)
 
@@ -97,7 +97,7 @@ npm start
 
 The Windows host serves the signed-in build on private HTTPS port 8443. The original private `/thu` trial uses browser-local fictional profiles. Account and trial data stay separate. [Owner links and host details](temp-artifact/room-account-sync/report.md)
 
-On local develop, `850a66d` serves the combined fridge and jars on isolated loopback ports 35841 (account) and 35842 (offline). Both new migrations await hosted activation. [Verification and preview access](temp-artifact/room-refinements-integration/report.md)
+Local develop integrates the fridge menu, mobile jar picker and device reminders. The three additive migrations require separate hosted approval. The Windows fixture runs on loopback. The offline phone demo uses browser-local data. [Combined acceptance](temp-artifact/room-refinements-integration/joint/report.md)
 
 Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` previews room lighting. Use Orca feature worktrees, integrate on `develop` and release from `main` through GitHub and Vercel.
 

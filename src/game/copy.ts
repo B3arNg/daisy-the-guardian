@@ -70,7 +70,7 @@ export const OBJECT_LABEL = {
   lamp: 'Đèn đứng', wheel: 'Bánh xe', bowl: 'Bát của Daisy',
   trailingPlant: 'Cây dây leo trên tủ lạnh', uprightPlant: 'Chậu cây cạnh bếp',
   ...JAR_LABEL,
-  diary: 'Diary', fridge: 'Tủ lạnh', calendar: 'Lịch ngày dâu',
+  diary: 'Diary', fridge: 'Tủ lạnh', calendar: 'Lịch',
   clock: 'Đồng hồ',
 } as const;
 
@@ -85,5 +85,5 @@ export const OBJECT_HINT = {
   diary: 'Viết và đọc lại nhật ký',
   clock: 'Xem giờ và đặt lời nhắc',
   fridge: 'Bốc một món để đi ăn',
-  calendar: 'Đánh dấu hoặc bỏ dấu từng ngày',
+  calendar: 'Đánh dấu ngày dâu hoặc hẹn lời nhắc',
 } as const;

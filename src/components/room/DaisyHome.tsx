@@ -13,6 +13,8 @@ import FridgePanel from './FridgePanel';
 import CalendarPanel from './CalendarPanel';
 import ClockPanel, { DueSlip } from './ClockPanel';
 import { useRoomReminders } from '../../hooks/useRoomReminders';
+import { useReminderDevice } from '../../hooks/useReminderDevice';
+import { clearReminderReturn, opensReminders } from '../../lib/reminder-destination';
 import { useIdeaSlips } from '../../hooks/useIdeaSlips';
 import { drawIdea, isIdeaJar, PAPER_FLIGHT_MS, type IdeaSlip, type JarDraw, type JarId } from '../../game/ideaJars';
 import IdeaJarPanel, { JarPicker } from './IdeaJarPanel';
@@ -44,15 +46,19 @@ function clock(hourOverride: number | null, at = new Date()) {
 type RoomPanel = HotspotId | JarId | 'jars';
 const PANEL_ICON: Record<HotspotId | 'jars', IconName> = { diary: 'book', fridge: 'fridge', calendar: 'calendar', clock: 'clock', jars: 'jar' };
 
-export default function DaisyHome({ userId, username }: { userId: string; username: string }) {
+export default function DaisyHome({ userId, username, offline = false }: { userId: string; username: string; offline?: boolean }) {
   const reduced = usePrefersReducedMotion();
   const hourOverride = useHourOverride();
   const [deviceNow, setDeviceNow] = useState(() => new Date());
   const now = useMemo(() => clock(hourOverride, deviceNow), [hourOverride, deviceNow]);
   const reminders = useRoomReminders(userId);
+  const device = useReminderDevice(userId, offline);
+  const [leaving, setLeaving] = useState(false);
+  const [exitError, setExitError] = useState(false);
   const slip = reminders.due && <DueSlip key={reminders.due.id} row={reminders.due} reminders={reminders} />;
-  const [panel, setPanel] = useState<RoomPanel | null>(null);
+  const [panel, setPanel] = useState<RoomPanel | null>(() => !offline && opensReminders() ? 'clock' : null);
   const [backToJar, setBackToJar] = useState<JarId | null>(null);
+  useEffect(() => { if (!offline) clearReminderReturn(); }, [offline]);
   const slips = useIdeaSlips(userId);
   const counts = useMemo(() => {
     const result = { 'jar-go': 0, 'jar-watch': 0, 'jar-do': 0 };
@@ -103,7 +109,7 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
   const open = (id: RoomPanel, returnTo: JarId | null = null) => {
     setDrawn(null);
     setBackToJar(returnTo);
-    if (id === 'clock') void reminders.refresh();
+    if (id === 'clock' || id === 'calendar') void reminders.refresh();
     if (id === 'jars' || isIdeaJar(id)) void slips.refresh();
     setPanel(id);
   };
@@ -128,6 +134,16 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
     setDrawn(null);
   }, []);
   const onPet = (sleeping: boolean) => say(pickLine(sleeping ? SLEEP_LINES : PET_LINES));
+  async function leave() {
+    setLeaving(true); setExitError(false);
+    try {
+      // Even if storage is unreachable, local unsubscribe and session revocation are independent.
+      await device.disconnect().catch(() => {});
+      const result = await supabase.auth.signOut({ scope: 'local' });
+      if (result?.error) throw result.error;
+    } catch { setExitError(true); }
+    finally { setLeaving(false); }
+  }
 
   return (
     <div className="home-room on-dark">
@@ -136,7 +152,8 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
           <h1 className="font-display">Nhà của Daisy</h1>
           <span className="home-guest">{username}</span>
         </div>
-        <button type="button" onClick={() => void supabase.auth.signOut({ scope: 'local' })} className="home-exit" aria-label="Ra ngoài (đăng xuất)" title="Đăng xuất trên thiết bị này">
+        {exitError && <span role="alert">Chưa đăng xuất được. Bạn thử lại nhé.</span>}
+        <button type="button" disabled={leaving} onClick={() => void leave()} className="home-exit" aria-label="Ra ngoài (đăng xuất)" title="Đăng xuất trên thiết bị này">
           <PixelIcon name="door" size={2} /><span aria-hidden>Ra ngoài</span>
         </button>
       </header>
@@ -163,8 +180,8 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
         onClose={closePanel} footer={slip}>
         {panel === 'diary' && <DiaryPanel userId={userId} now={now} />}
         {panel === 'fridge' && <FridgePanel userId={userId} />}
-        {panel === 'calendar' && <CalendarPanel userId={userId} now={now} />}
-        {panel === 'clock' && <ClockPanel now={deviceNow} reminders={reminders} />}
+        {panel === 'calendar' && <CalendarPanel userId={userId} now={deviceNow} reminders={reminders} device={device} />}
+        {panel === 'clock' && <ClockPanel now={deviceNow} reminders={reminders} device={device} />}
         {panel === 'jars' && <JarPicker slips={slips} counts={counts} onChoose={open} returnTo={backToJar} />}
         {jar && <IdeaJarPanel key={jar} jar={jar} slips={slips} reduced={reduced}
           draw={drawn} landed={!!visibleDraw} onDraw={() => pull(jar)}

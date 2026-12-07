@@ -19,3 +19,18 @@ The Hũ shortcut opens the shelf from either side of the room. The original `jar
 Antigravity verified `49934ed2c425565488bba06cddfd16919694cd63` on Brave 158.1.100.62 at 320 × 680, 390 × 844 and 1280 × 800. Both mobile views drew without moving the camera. All five shortcuts, keyboard focus, reduced motion, shelf shake and draft preservation passed. Two independent sessions read each other's edits on native GoTrue, PostgREST and PostgreSQL. The second account remained isolated. Retrying a lost topic-save response retained one owner name. The 50 tests, TypeScript and production build passed. ESLint reported two existing warnings. Cleanup left zero synthetic accounts, names or slips.
 
 The feature awaits combined integration on `develop`. The additive `20261207161954_room_jar_topics.sql` needs separate approval for hosted activation. Physical phones, Safari and spoken screen-reader output remain untested. [Branch report](../../temp-artifact/item29/report.md) · [Mobile demo](../../temp-artifact/item29/browser/cand-320-mobile-jar-flow.mp4)
+
+## Item 28 · Calendar and device reminders
+
+The feature branch shares the existing owner reminder UUID and UTC deadline between calendar and clock. Use an empty, VAPID-authenticated Web Push wake and a device capability to recheck eligibility before showing a private notification. A minute scheduler runs separately from room tabs. The local host can call the dispatcher on loopback. Hosted activation uses Supabase Cron only when delivery is due. Vercel Hobby cron cannot meet minute deadlines. Keep the existing period-day table independent. [Design, sources and activation][item28-setup]
+
+Brave 158.1.100.62 on Windows 11 received an ordinary FCM reminder with the app tab closed. Opening its native tile returned to the signed-in reminder slip. The 01:09 reminder reached Windows 0.53 seconds after its UTC deadline. Build `m_7ZlxnMUMw2XgoUu0fqb` served app revision `88b2e7bc5285d79fa7ce1ca244e675567d9bf348`. [Isolated evidence][item28-evidence]
+
+[item28-setup]: ../exec-plans/completed/room-reminder-push.md
+[item28-evidence]: ../../temp-artifact/reminder-push/report.md
+
+## Room refinements on local develop
+
+Local executable `850a66d87f90aa639919928585e9b8771c1094c3` integrates the fridge (`9616b0c`, item 27) and mobile jars (`9d2933c`, item 29). Brave verified an off-shelf jar draw, one dated meal after a double tap, and calendar and clock changes across two signed-in profiles. [Evidence and local previews](temp-artifact/room-refinements-integration/report.md) · [Feature acceptance](docs/archive/TASK-through-2026-12-08.md)
+
+The notification worker owns the frozen revision and delivery evidence for the next merge. The two new migrations have run only in the native test backend.
