@@ -68,7 +68,7 @@ Diary reads owner pages in batches. Choices can change before saving. Insert ret
 
 **`room_idea_slips`** stores ideas per owner and jar. Drawing keeps the row. Owners can update the idea text. [Migration](supabase/migrations/20261205160000_room_idea_slips.sql)
 
-All three tables are active on the hosted Daisy project with ten owner policies. [Hosted catalog and migration history](temp-artifact/room-account-sync/hosted-activation/receipt.md)
+The hosted calendar, clock and jars have ten owner policies. [Hosted catalog and migration history](temp-artifact/room-account-sync/hosted-activation/receipt.md)
 
 ## 5. Auth & Security
 

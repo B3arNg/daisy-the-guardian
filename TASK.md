@@ -4,7 +4,7 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Item 27 · Personal fridge menu
 
-Feature branch `B3arNg/room-fridge-menu` starts at local develop `19962a7`. The existing jar rows, Diary's retry-safe drafts, the room return listener and the fictional preview transport supply the patterns. Seed the existing dish names once per owner, use an ID for each explicit confirmation and save the displayed name with the database time. The migration and browser acceptance belong to this branch. Hosted activation and combined acceptance remain with the coordinator.
+Feature acceptance passed on `B3arNg/room-fridge-menu` at `8344218`. The coordinator owns the three-feature integration and its combined checks. Hosted activation of the fridge migration requires a separate decision. [Verification and handoff](docs/archive/TASK-through-2026-12-08.md)
 
 ## Account access on the tailnet
 
