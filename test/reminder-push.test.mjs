@@ -4,6 +4,19 @@ import { generateKeyPairSync, verify } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { isPushDestination, pushSigner, sendWake, validWorker } from '../src/lib/reminder-push-server.ts';
+import { clearReminderReturn, opensReminders, rememberOAuthDestination } from '../src/lib/reminder-destination.ts';
+
+test('a sign-in return to the root retains only a fixed reminder destination for this tab', () => {
+  const items = new Map();
+  globalThis.window = { location: { search: '?panel=reminders' } };
+  globalThis.sessionStorage = { getItem: key => items.get(key), setItem: (key, value) => items.set(key, value),
+    removeItem: key => items.delete(key) };
+  try {
+    rememberOAuthDestination(); window.location.search = ''; assert.equal(opensReminders(), true);
+    clearReminderReturn(); assert.equal(opensReminders(), false);
+    window.location.search = '?panel=https://example.org'; rememberOAuthDestination(); assert.equal(opensReminders(), false);
+  } finally { delete globalThis.window; delete globalThis.sessionStorage; }
+});
 
 const fixtureUrl = 'https://fcm.googleapis.com/fcm/send/fictional-token';
 const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });

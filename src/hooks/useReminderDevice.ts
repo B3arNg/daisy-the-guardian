@@ -116,7 +116,8 @@ export function useReminderDevice(owner: string, offline: boolean) {
       const binding = await readBinding(cache);
       if (!binding || binding.owner !== owner) return;
       // Invalidate local display permission immediately, including while the server is unreachable.
-      await Promise.all([forget(cache, await registration()), deviceAction(owner, 'disable', binding.token)]);
+      try { await forget(cache, await registration()); }
+      finally { await deviceAction(owner, 'disable', binding.token); }
     });
   };
   async function disable() {
