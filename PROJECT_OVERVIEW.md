@@ -15,7 +15,7 @@ The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canva
 | Framework | **Next.js 16.2.6** (App Router) | `next dev` uses Turbopack. `next.config.ts` is empty |
 | UI | **React 19.2.4** | Client components; scenes are `<canvas>` with HTML buttons over the objects |
 | Styling | **Tailwind CSS v4** via `@tailwindcss/postcss` | Shared tokens in `globals.css`, signed-in scene in `room.css`, bound pages and panel controls in `room-paper.css`. |
-| Art | Aseprite scenes and Canvas 2D | `public/game/` holds the painted wheel rim and calendar bands. Canvas draws the spokes and date. Curtains move independently along the rod. Panes and the tilting lamp light the dust. Plant blades turn at painted joints. Daisy’s sheet comes from `scripts/build-daisy-sprites.py`. |
+| Art | Aseprite scenes and Canvas 2D | `public/game/` holds the painted wheel rim and calendar bands. Canvas draws the spokes and date. Curtains move independently along the rod. Daisy’s sheet comes from `scripts/build-daisy-sprites.py`. |
 | Language | **TypeScript 5** | |
 | Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres, Auth and Realtime. Next route handlers serve username sign-in, reminder dispatch and device receipts. |
 | Lint | ESLint 9 + `eslint-config-next` 16.2.6 | `npm run lint` runs bare `eslint` |
@@ -71,7 +71,7 @@ npm start
 
 The Windows host serves the signed-in build on private HTTPS port 8443. The original private `/thu` trial uses browser-local fictional profiles. Account and trial data stay separate. [Owner links and host details](temp-artifact/room-account-sync/report.md)
 
-Local develop integrates the fridge menu, mobile jar picker and device reminders. The three additive migrations await hosted approval. The Windows test room runs at loopback 35841. Its Node minute timer delivered a Calendar reminder through Windows Notification Center on Brave. The separately served phone demo on 3114 uses browser-local data. [Combined acceptance](temp-artifact/room-refinements-integration/joint/report.md)
+Local develop integrates the fridge menu, mobile jar picker and device reminders. The three additive migrations await hosted approval. The Windows test room runs at loopback 35841. Its Node minute timer delivered a Calendar reminder through Windows Notification Center on Brave. The phone demo on 3114 serves the accepted offline bundle from `850a66d`. [Phone manifest](temp-artifact/phone-preview/850a66d87f90-20261208-0048/manifest.json) [Combined acceptance](temp-artifact/room-refinements-integration/joint/report.md)
 
 Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` previews room lighting. Use Orca feature worktrees, integrate on `develop` and release from `main` through GitHub and Vercel.
 

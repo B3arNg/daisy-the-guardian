@@ -10,12 +10,12 @@ Open decision: approve a real-account origin and its scheduler. The options are 
 
 ## Account access on the tailnet
 
-The signed-in room on private HTTPS port 8443 uses hosted account storage for Diary, calendar, clock and all three jars. The original `/thu?hour=14` trial keeps its browser-local data. The approved migrations and their three matching history rows committed together on `tyqvfgvxoiwkwrckzanu` in transaction `2063`. Item 25 owns worktree retirement. [Owner instructions](temp-artifact/room-account-sync/report.md) · [Hosted receipt](temp-artifact/room-account-sync/hosted-activation/receipt.md)
+The signed-in room on private HTTPS port 8443 uses hosted account storage for Diary, calendar, clock and all three jars. The original `/thu?hour=14` trial keeps its browser-local data. The approved migrations and their three matching history rows committed together on `tyqvfgvxoiwkwrckzanu` in transaction `2063`. [Owner instructions](temp-artifact/room-account-sync/report.md) · [Hosted receipt](temp-artifact/room-account-sync/hosted-activation/receipt.md)
 
 ## Local integration
 
 - The canonical Windows checkout is `D:/Code/daisy-the-guardian` on `develop`. The room redesign, open wheel and draggable standing lampshade are integrated local changes.
-- Orca worktree `D:/Code/orca/worktrees/daisy-the-guardian/daisy-room` (branch `feature/daisy-room`) kept for follow-up work.
+- The registered Orca feature worktrees are `room-fridge-menu`, `room-mobile-jars` and `room-reminder-push`. The earlier clock, detail-fix and jar worktrees have a [Windows recovery receipt](temp-artifact/retired-worktrees/2026-12-07-clock-details-jars/khoi-phuc.md).
 - Supabase `tyqvfgvxoiwkwrckzanu` is the only hosted project and holds production data.
 
 ## Local room for owner review
