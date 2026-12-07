@@ -197,6 +197,10 @@ dialog.px-dialog.room-dialog::backdrop { background: rgb(39 24 30 / 63%); }
 /* A menu scrap pinned to the framed kitchen sheet. */
 dialog.room-dialog[data-window=clock] { width: min(470px, calc(100vw - 20px)); }
 .clock-panel { display: grid; gap: 10px; }
+.period-calendar > .range-tabs { margin-bottom: 8px; }
+.period-calendar > .clock-panel { margin-top: 14px; }
+.reminder-device { border-top: 2px solid var(--rule); padding-top: 8px; }
+.reminder-device .paper-choice { margin: 6px 6px 0 0; min-height: 44px; }
 .clock-dateline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; border-bottom: 2px solid var(--rule); }
 .clock-dateline time, .clock-agenda time { color: #744c3e; }
 .clock-scope { color: var(--faded-ink); font-size: 21px; line-height: 1.3; }

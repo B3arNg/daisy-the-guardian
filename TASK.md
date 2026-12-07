@@ -2,6 +2,10 @@
 
 Live work board: current job, open items, decisions, handoff. Architecture is in `PROJECT_OVERVIEW.md`. Keep this at 8 KB or less; when a job finishes, archive it to `docs/archive/TASK-through-<date>.md`.
 
+## Item 28 · Calendar and device reminders
+
+The feature branch shares the existing owner reminder UUID and UTC deadline between calendar and clock. Use an empty, VAPID-authenticated Web Push wake and a device capability to recheck eligibility before showing a private notification. A minute scheduler runs separately from room tabs. The local host can call the dispatcher on loopback. Hosted activation uses Supabase Cron only when delivery is due. Vercel Hobby cron cannot meet minute deadlines. Keep the existing period-day table independent. [Design, sources and activation](docs/exec-plans/active/room-reminder-push.md)
+
 ## Account access on the tailnet
 
 The signed-in room on private HTTPS port 8443 uses hosted account storage for Diary, calendar, clock and all three jars. The original `/thu?hour=14` trial keeps its browser-local data. The approved migrations and their three matching history rows committed together on `tyqvfgvxoiwkwrckzanu` in transaction `2063`. Item 25 owns worktree retirement. [Owner instructions](temp-artifact/room-account-sync/report.md) · [Hosted receipt](temp-artifact/room-account-sync/hosted-activation/receipt.md)

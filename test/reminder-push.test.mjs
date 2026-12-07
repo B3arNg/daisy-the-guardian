@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, verify } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+import { isPushDestination, pushSigner, sendWake, validWorker } from '../src/lib/reminder-push-server.ts';
+
+const fixtureUrl = 'https://fcm.googleapis.com/fcm/send/fictional-token';
+const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+const jwk = pair.privateKey.export({ format: 'jwk' });
+const pub = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]).toString('base64url');
+
+test('worker auth, provider destination and VAPID audience/signature are bound to the request', async () => {
+  assert.equal(validWorker('Bearer test', 'test'), false);
+  const secret = 'fixture-'.repeat(6);
+  assert.equal(validWorker('Bearer ' + secret, secret), true);
+  assert.equal(validWorker(null, secret), false);
+  const signer = pushSigner(JSON.stringify(jwk), pub, 'mailto:fixture@example.invalid');
+  const [header, claims, signature] = signer(fixtureUrl).split(',')[0].slice(8).split('.');
+  const payload = JSON.parse(Buffer.from(claims, 'base64url'));
+  assert.equal(payload.aud, new URL(fixtureUrl).origin);
+  assert.equal(payload.sub, 'mailto:fixture@example.invalid');
+  assert.ok(payload.exp * 1000 > Date.now() && payload.exp * 1000 <= Date.now() + 3600000);
+  assert.ok(verify('sha256', Buffer.from(header + '.' + claims), { key: pair.publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url')));
+  assert.throws(() => pushSigner(JSON.stringify(jwk), '', 'mailto:fixture@example.invalid'));
+  for (const url of ['http://127.0.0.1/push', 'https://example.org/push', 'https://fcm.googleapis.com:8443/fcm/send/test',
+    'https://fcm.googleapis.com@example.org/fcm/send/test', 'https://fcm.googleapis.com/other']) {
+    assert.equal(isPushDestination(url), false);
+    assert.deepEqual(await sendWake(url, signer, () => { throw Error('Unexpected transport'); }), { code: 410, retry: 0 });
+  }
+  let sent;
+  const result = await sendWake(fixtureUrl, signer, (_url, config) => {
+    sent = config; return new Response(null, { status: 429, headers: { 'retry-after': '61' } });
+  });
+  assert.equal(sent.body, undefined);
+  assert.equal(sent.redirect, 'manual');
+  assert.equal(sent.headers.TTL, '120');
+  assert.deepEqual(result, { code: 429, retry: 61 });
+  assert.equal((await sendWake(fixtureUrl, signer, () => new Response(null, { status: 410 }))).code, 410);
+});
+
+test('a repeated wake after a lost receipt cannot redisplay a dismissed note; clicks use the fixed room', async () => {
+  const handlers = new Map(), saved = new Map(), calls = [], notes = [], opened = [];
+  saved.set('/__daisy_reminder_device', JSON.stringify({ token: 'private-fixture' }));
+  let confirmed = false, loseReceipt = true;
+  const ctx = { Response, URL, self: { location: { origin: 'https://example.invalid' },
+    registration: { showNotification: (title, options) => notes.push([title, options]) },
+    addEventListener: (name, handler) => handlers.set(name, handler) },
+    caches: { open: async () => ({ match: async k => saved.has(k) && new Response(saved.get(k)) || undefined,
+      put: async (k, v) => saved.set(k, await v.text()) }) },
+    clients: { matchAll: async () => [], openWindow: url => opened.push(url) },
+    fetch: async (url, options) => {
+      assert.equal(url, '/api/reminders/receipt');
+      const { token, shown } = JSON.parse(options.body); assert.equal(token, 'private-fixture');
+      calls.push(shown);
+      if (shown && loseReceipt) { loseReceipt = false; return new Response(null, { status: 503 }); }
+      if (shown) confirmed = true;
+      return Response.json(confirmed ? [] : ['fixture-id']);
+    } };
+  runInNewContext(await readFile(new URL('../public/reminder-sw.js', import.meta.url), 'utf8'), ctx);
+  function event(name, extras) {
+    let done;
+    handlers.get(name)({ ...extras, waitUntil: promise => { done = promise; } });
+    return done;
+  }
+  await assert.rejects(event('push'));
+  await event('push'); await event('push');
+  assert.equal(notes.length, 1); assert.equal(notes[0][1].tag, 'daisy-reminder-fixture-id');
+  assert.deepEqual(calls, [null, ['fixture-id'], null, ['fixture-id'], null]);
+  saved.delete('/__daisy_reminder_device');
+  await event('push'); assert.equal(calls.length, 5);
+  await event('notificationclick', { notification: { close() {}, data: { url: 'https://example.org' } } });
+  assert.deepEqual(opened, ['https://example.invalid/?panel=reminders']);
+});

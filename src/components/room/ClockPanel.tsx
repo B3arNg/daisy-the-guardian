@@ -3,6 +3,8 @@ import { REMINDER_TEXT_LIMIT, reminderDraft, type RoomReminder } from '../../gam
 import { clockTime } from '../../game/stats';
 import type { RoomReminders } from '../../hooks/useRoomReminders';
 import PixelIcon from './PixelIcon';
+import ReminderDeviceControl from './ReminderDeviceControl';
+import type { ReminderDevice } from '../../hooks/useReminderDevice';
 
 const day = (date: Date) => date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 function appointment(instant: string) {
@@ -26,7 +28,9 @@ export function DueSlip({ row, reminders }: { row: RoomReminder; reminders: Room
   </section>;
 }
 
-export default function ClockPanel({ now, reminders }: { now: Date; reminders: RoomReminders }) {
+export default function ClockPanel({ now, reminders, device, selectedDay }: {
+  now: Date; reminders: RoomReminders; device: ReminderDevice; selectedDay?: string;
+}) {
   const [text, setText] = useState('');
   const [time, setTime] = useState('');
   const [saving, setSaving] = useState(false);
@@ -41,7 +45,7 @@ export default function ClockPanel({ now, reminders }: { now: Date; reminders: R
     e.preventDefault();
     if (submitting.current) return;
     setSaved('');
-    const entry = reminderDraft(text, time, Date.now());
+    const entry = reminderDraft(text, selectedDay && time ? selectedDay + 'T' + time : time, Date.now());
     if ('error' in entry) {
       setError(entry);
       (entry.field === 'message' ? noteInput : dateInput).current?.focus();
@@ -68,16 +72,15 @@ export default function ClockPanel({ now, reminders }: { now: Date; reminders: R
   }
 
   return <div className="clock-panel">
-    <div className="clock-dateline"><span>Giờ trên máy</span><time dateTime={now.toISOString()}>{appointment(now.toISOString())}</time></div>
-    <p className="clock-scope">Daisy chỉ nhắc trong phòng. Nếu lỡ giờ, bạn sẽ thấy lời nhắc khi quay lại.</p>
+    {!selectedDay && <div className="clock-dateline"><span>Giờ trên máy</span><time dateTime={now.toISOString()}>{appointment(now.toISOString())}</time></div>}
     <form noValidate onSubmit={save} className="clock-form">
       <label htmlFor="clock-message">Bạn muốn nhớ gì?</label>
       <input ref={noteInput} id="clock-message" type="text" maxLength={REMINDER_TEXT_LIMIT} required
         value={text} disabled={saving} autoComplete="off" aria-invalid={error?.field === 'message' || undefined}
         aria-describedby={error?.field === 'message' ? 'clock-error' : undefined}
         onChange={e => { setText(e.target.value); setError(null); setSaved(''); }} />
-      <label htmlFor="clock-time">Ngày và giờ nhắc</label>
-      <input ref={dateInput} id="clock-time" type="datetime-local" required value={time} disabled={saving}
+      <label htmlFor="clock-time">{selectedDay ? 'Giờ nhắc ngày ' + selectedDay.split('-').reverse().join('/') : 'Ngày và giờ nhắc'}</label>
+      <input ref={dateInput} id="clock-time" type={selectedDay ? 'time' : 'datetime-local'} required value={time} disabled={saving}
         aria-invalid={error?.field === 'time' || undefined} aria-describedby={error?.field === 'time' ? 'clock-error' : undefined}
         onChange={e => { setTime(e.target.value); setError(null); setSaved(''); }} />
       {error && <p id="clock-error" role="alert" className="paper-error">{error.error}</p>}
@@ -99,5 +102,6 @@ export default function ClockPanel({ now, reminders }: { now: Date; reminders: R
         {reminders.removeError === row.id && <p className="paper-error" role="alert">Chưa hủy được. Bạn thử lại nhé.</p>}
       </li>)}</ul>
     </section>
+    <ReminderDeviceControl device={device} />
   </div>;
 }
