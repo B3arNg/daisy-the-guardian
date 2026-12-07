@@ -79,7 +79,7 @@ add('/demo.css', 'text/css; charset=utf-8', fontCss + `
 `);
 
 const head = '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Phòng thử của Daisy</title><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/room.css"><link rel="stylesheet" href="/demo.css">';
-const roomHtml = head + '<body id="demo"><p class="sample-note"><strong>Phòng thử.</strong> Diary, ngày dâu, lời nhắc và Hũ lúc rảnh chỉ lưu trong trình duyệt này.</p><div id="room"></div><script defer src="/room.js"></script></body></html>';
+const roomHtml = head + '<body id="demo"><p class="sample-note"><strong>Phòng thử.</strong> Dữ liệu chỉ lưu trong trình duyệt này.</p><div id="room"></div><script defer src="/room.js"></script></body></html>';
 const rooms = new Set(['/thu', '/thu-a', '/thu-b']);
 function serve(req, res) {
   const reply = (status, type, body) => {
