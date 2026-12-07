@@ -2,9 +2,9 @@
 
 Live work board: current job, open items, decisions, handoff. Architecture is in `PROJECT_OVERVIEW.md`. Keep this at 8 KB or less; when a job finishes, archive it to `docs/archive/TASK-through-<date>.md`.
 
-## Item 29 — Mobile jar access and custom topic
+## Pending local integration
 
-The Hũ shortcut and shelf use one picker, editor and draw result. The original `jar-go` key keeps every Đi đâu slip, and the name belongs to a separate owner row. The fictional room keeps one name per demo profile. The new migration is isolated to `room_jar_topics`. Branch acceptance runs against a loopback build and fictional accounts. [Evidence](temp-artifact/item29/)
+Item 29 is ready on `B3arNg/room-mobile-jars`. The new jar-topic migration awaits approval for hosted activation. [Branch acceptance](docs/archive/TASK-through-2026-12-08.md)
 
 ## Account access on the tailnet
 
