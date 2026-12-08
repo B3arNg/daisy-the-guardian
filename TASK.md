@@ -12,11 +12,11 @@ Open decision: approve a real-account origin and its scheduler. The options are 
 
 pg_net's queue grants `ALL` to `PUBLIC` and cannot be revoked on hosted Daisy, so the one minute job queues a credential-free wake to `/api/reminders/wake` only when a device has due work, using the claim's own due predicate. Idle minutes make no application request. The app authenticates to the database with its own secret; the database chooses leased, due, opted-in devices and their destinations. `/dispatch`, the Vault-reading tick and the history purge are gone. [Plan, cost, rollout and rollback](docs/exec-plans/active/room-reminder-safe-wake.md) · [Evidence](temp-artifact/safe-sender/report.md)
 
-Public RC `23c56b6` (tree `c53def1`) sits on public main `6efa6db` (auth fix) as draft [PR #5](https://github.com/B3arNg/daisy-the-guardian/pull/5). Its Git-linked Preview `dpl_2vT8ZD7QybuVLaQvsMUMSXrRjTda` passed 21/21 against an isolated ES256 backend with branch-only keys. A real Windows notification arrived 0.9 s after due and its tile opened the due slip. 121 fixture checks passed. pg_cron/pg_net were stand-ins.
+Public RC `8482bcd` (tree `67b101c`) sits on public main `6efa6db` (auth fix) as draft [PR #5](https://github.com/B3arNg/daisy-the-guardian/pull/5). Its Git-linked Preview `dpl_J3YgtHi9DkuWEuqhoAjz2GvkZRJL` passed 21/21 against an isolated ES256 backend with branch-only keys. A real Windows notification arrived 0.9 s after due and its tile opened the due slip. 121 fixture checks passed. pg_cron/pg_net were stand-ins.
 
 Open:
 - [ ] Coordinator review of PR #5; production sender stays paused until then.
-- [ ] After release: one owner rotates the worker secret, deploys, then schedules the single job; check hosted empty minutes and an idle probe.
+- [ ] After release: rotate the Vercel worker secret, merge (wake answers 503), then set its hash and the single job together; check hosted empty minutes and an idle probe.
 - [ ] Merge this branch into canonical develop once its uncommitted coordination edits are settled (fast-forward ready).
 - [ ] Pre-sender rollback: `dpl_CgGXom8m7R9Zj7akz2cSrv8p91B4`; pause with `cron.unschedule('daisy-room-reminders')`.
 
