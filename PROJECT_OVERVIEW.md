@@ -17,7 +17,7 @@ The [room design](docs/DESIGN.md) uses painted wood, cloth and paper, with canva
 | Styling | **Tailwind CSS v4** via `@tailwindcss/postcss` | Shared tokens in `globals.css`, signed-in scene in `room.css`, bound pages and panel controls in `room-paper.css`. |
 | Art | Aseprite scenes and Canvas 2D | `public/game/` holds the painted wheel rim and calendar bands. Canvas draws the spokes and date. Curtains move independently along the rod. Daisy’s sheet comes from `scripts/build-daisy-sprites.py`. |
 | Language | **TypeScript 5** | |
-| Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres, Auth and Realtime. Next route handlers serve username sign-in, reminder dispatch and device receipts. |
+| Backend | **Supabase** (`@supabase/supabase-js` 2.105.4) | Postgres, Auth and Realtime. Next route handlers serve username sign-in, the credential-free reminder wake and device receipts. |
 | Lint | ESLint 9 + `eslint-config-next` 16.2.6 | `npm run lint` runs bare `eslint` |
 | Tests | `node --test` (`npm test`) | Sign-in, room stats, labels, lamp, wheel inertia, rocking, petting and plant sway. Browser acceptance runs separately. |
 | Deploy | Vercel project `daisy-the-guardian` (Hobby team `b3arnqm`) | Live at `https://daisytheguardian.space` and `daisy-the-guardian.vercel.app` |
