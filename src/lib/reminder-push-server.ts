@@ -1,14 +1,8 @@
-import { createHash, createPrivateKey, createPublicKey, sign, timingSafeEqual } from 'node:crypto';
+import { createPrivateKey, createPublicKey, sign } from 'node:crypto';
 
 const destinations = /^https:\/\/(?:fcm\.googleapis\.com\/(?:fcm\/send|wp)\/|updates\.push\.services\.mozilla\.com\/wpush\/v[12]\/|(?:[a-z0-9-]+\.)?push\.apple\.com\/|[a-z0-9-]+\.notify\.windows\.com\/)[A-Za-z0-9_~.:%/?=&-]+$/;
 export const isPushDestination = (value: string) => value.length <= 2048 && destinations.test(value)
   && !/[\s\\#@]/.test(value);
-
-export function validWorker(authorization: string | null, secret: string | undefined) {
-  if (!secret || secret.length < 32 || !authorization) return false;
-  const hash = (s: string) => createHash('sha256').update(s).digest();
-  return timingSafeEqual(hash(authorization), hash('Bearer ' + secret));
-}
 
 export async function pushRpc(name: string, args: object) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -56,4 +50,32 @@ export async function sendWake(endpoint: string, authorize: (s: string) => strin
     // The provider may have accepted a request even when its response was lost.
     return { code: 0, retry: 0 };
   }
+}
+
+type Rpc = (name: string, args: object) => Promise<unknown>;
+type Leased = { device_id: string; lease_id: string; endpoint: string };
+
+// A wake carries no credential and nothing from it is read. The server authenticates to the
+// database itself; the database picks due devices, leases each for two minutes (at most 24 per
+// claim) and supplies their enrolled endpoints. Repeated or forged wakes therefore add no sends.
+export async function deliverDue(secret: string | undefined, authorize: (endpoint: string) => string,
+  rpc: Rpc = pushRpc, transport = fetch) {
+  if (!secret || secret.length < 32) throw Error('Reminder sender is not configured');
+  const devices = (await rpc('room_push_claim', { p_secret: secret }) ?? []) as Leased[];
+  await Promise.all(devices.slice(0, 24).map(async device => {
+    const result = await sendWake(device.endpoint, authorize, transport);
+    await rpc('room_push_finish', { p_secret: secret, p_device: device.device_id, p_lease: device.lease_id,
+      p_code: result.code, p_retry: result.retry });
+  }));
+}
+
+// Concurrent wakes on one server instance share a single database claim, and wakes within ten seconds
+// after a claim settles do no further work. The scheduler wakes at most once a minute, so this only
+// bounds unsolicited traffic: any wake that does run delivers everything due at that moment.
+let running: Promise<void> | undefined;
+let settled = -Infinity;
+export function coalesce(run: () => Promise<void>, now = Date.now) {
+  if (!running && now() - settled < 10_000) return Promise.resolve();
+  running ??= run().finally(() => { running = undefined; settled = now(); });
+  return running;
 }

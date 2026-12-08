@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { listenForReminders } from '../public/reminder-sw.js';
-import { isPushDestination, pushSigner, sendWake, validWorker } from '../src/lib/reminder-push-server.ts';
+import { coalesce, deliverDue, isPushDestination, pushSigner, sendWake } from '../src/lib/reminder-push-server.ts';
 import { clearReminderReturn, opensReminders, rememberOAuthDestination } from '../src/lib/reminder-destination.ts';
 
 test('a sign-in return to the root retains only a fixed reminder destination for this tab', () => {
@@ -22,11 +22,7 @@ const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const jwk = pair.privateKey.export({ format: 'jwk' });
 const pub = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]).toString('base64url');
 
-test('worker auth, provider destination and VAPID audience/signature are bound to the request', async () => {
-  assert.equal(validWorker('Bearer test', 'test'), false);
-  const secret = 'fixture-'.repeat(6);
-  assert.equal(validWorker('Bearer ' + secret, secret), true);
-  assert.equal(validWorker(null, secret), false);
+test('provider destination and VAPID audience/signature are bound to the request', async () => {
   const signer = pushSigner(JSON.stringify(jwk), pub, 'mailto:fixture@example.invalid');
   const [header, claims, signature] = signer(fixtureUrl).split(',')[0].slice(8).split('.');
   const payload = JSON.parse(Buffer.from(claims, 'base64url'));
@@ -81,4 +77,47 @@ test('a repeated wake after a lost receipt cannot redisplay a dismissed note; cl
   await event('push'); assert.equal(calls.length, 5);
   await event('notificationclick', { notification: { close() {}, data: { url: 'https://example.org' } } });
   assert.deepEqual(opened, ['https://example.invalid/?panel=reminders']);
+});
+
+test('a wake sends only to database-leased endpoints, finishes every lease and refuses unconfigured senders', async () => {
+  const secret = 'dummy-worker-'.repeat(4), calls = [], sent = [];
+  const signer = pushSigner(JSON.stringify(jwk), pub, 'mailto:fixture@example.invalid');
+  const leased = [{ device_id: 'd1', lease_id: 'l1', endpoint: fixtureUrl },
+    { device_id: 'd2', lease_id: 'l2', endpoint: 'https://attacker.example/collect' }];
+  const rpc = async (name, args) => { calls.push([name, args]); return name === 'room_push_claim' ? leased : null; };
+  await deliverDue(secret, signer, rpc, async (url, config) => { sent.push([url, config]); return new Response(null, { status: 201 }); });
+  assert.deepEqual(sent.map(s => s[0]), [fixtureUrl]);
+  assert.equal(sent[0][1].body, undefined);
+  assert.ok(!JSON.stringify(sent[0][1].headers).includes(secret));
+  assert.deepEqual(calls[0], ['room_push_claim', { p_secret: secret }]);
+  assert.deepEqual(calls.slice(1).map(c => [c[1].p_device, c[1].p_lease, c[1].p_code]).sort(), [['d1', 'l1', 201], ['d2', 'l2', 410]]);
+  for (const bad of [undefined, '', 'short']) {
+    await assert.rejects(deliverDue(bad, signer, async () => { throw Error('Unexpected claim'); }), /not configured/);
+  }
+  // A misbehaving claim cannot widen one wake past the database's 24-device limit.
+  const many = Array.from({ length: 30 }, (_, i) => ({ device_id: 'd' + i, lease_id: 'l' + i, endpoint: fixtureUrl }));
+  let count = 0;
+  await deliverDue(secret, signer, async name => name === 'room_push_claim' ? many : null, async () => { count++; return new Response(null, { status: 201 }); });
+  assert.equal(count, 24);
+});
+
+test('wakes on one instance share one claim and a burst after it does no work for ten seconds', async () => {
+  let runs = 0, release, clock = 1e12;
+  const now = () => clock;
+  const gate = new Promise(resolve => { release = resolve; });
+  const run = () => { runs++; return gate; };
+  const waits = Array.from({ length: 10 }, () => coalesce(run, now));
+  release(); await Promise.all(waits);
+  assert.equal(runs, 1);
+  clock += 9_999;
+  await Promise.all(Array.from({ length: 50 }, () => coalesce(async () => { runs++; }, now)));
+  assert.equal(runs, 1);
+  // The next scheduled minute runs; a failure cools down the same way and does not block later wakes.
+  clock += 50_001;
+  await assert.rejects(coalesce(async () => { runs++; throw Error('storage down'); }, now));
+  await coalesce(async () => { runs++; }, now);
+  assert.equal(runs, 2);
+  clock += 10_000;
+  await coalesce(async () => { runs++; }, now);
+  assert.equal(runs, 3);
 });
