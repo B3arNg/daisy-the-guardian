@@ -18,5 +18,12 @@ select cron.schedule('daisy-room-reminders', '* * * * *', $job$
                 and exists (select 1 from daisy_push.due(d)))
 $job$);
 
--- Pause or roll back (this job only; other jobs and run history stay):
+-- Pause scheduling (this job only; other jobs and run history stay). The public wake can still claim:
 --   select cron.unschedule('daisy-room-reminders');
+-- Full stop: also revoke the sender's authorization so every wake answers 503 and no claim succeeds.
+-- Note encode(worker_hash, 'hex') privately first to restore without rotating; keep the settings row.
+--   begin;
+--   update daisy_push.settings
+--      set worker_hash = sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8'));
+--   select cron.unschedule(jobid) from cron.job where jobname = 'daisy-room-reminders';
+--   commit;

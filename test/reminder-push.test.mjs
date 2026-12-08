@@ -114,10 +114,25 @@ test('wakes on one instance share one claim and a burst after it does no work fo
   assert.equal(runs, 1);
   // The next scheduled minute runs; a failure cools down the same way and does not block later wakes.
   clock += 50_001;
-  await assert.rejects(coalesce(async () => { runs++; throw Error('storage down'); }, now));
-  await coalesce(async () => { runs++; }, now);
+  let fail;
+  const failGate = new Promise((_, reject) => { fail = reject; });
+  const failing = Array.from({ length: 10 }, () => coalesce(() => { runs++; return failGate; }, now));
+  fail(Error('worker secret refused'));
+  for (const wait of failing) await assert.rejects(wait, /worker secret refused/);
   assert.equal(runs, 2);
-  clock += 10_000;
+  // Inside the cooldown a refused claim keeps answering as a failure, with no extra claim.
+  clock += 9_999;
+  await assert.rejects(coalesce(async () => { runs++; }, now), /worker secret refused/);
+  assert.equal(runs, 2);
+  // After it, a working claim runs once and succeeds, and that success is what the next cooldown reuses.
+  clock += 1;
   await coalesce(async () => { runs++; }, now);
   assert.equal(runs, 3);
+  await coalesce(async () => { runs++; throw Error('unexpected'); }, now);
+  assert.equal(runs, 3);
+  // A run that throws before returning a promise (such as a bad signing key) also cools down as a failure.
+  clock += 10_000;
+  await assert.rejects(coalesce(() => { runs++; throw Error('bad key'); }, now), /bad key/);
+  await assert.rejects(coalesce(async () => { runs++; }, now), /bad key/);
+  assert.equal(runs, 4);
 });
