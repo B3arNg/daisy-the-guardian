@@ -1,6 +1,6 @@
 # Credential-free hosted reminder wake
 
-Status: public RC `1f73cfa` (on `6efa6db`) passed its Preview; the native Windows delivery was verified on the same wake path. Hosted scheduling and live sending need coordinator release. Production sending stays paused.
+Status: released 2026-12-08 as public main `27aa28b` (`dpl_EoCLZAR488q57Hre1xg8aeqaKhJC`) after its Preview; the native Windows delivery was verified on the same wake path. The worker secret is rotated and the single job is scheduled. Real idle ticks queue nothing and a hosted probe answered `204`. No device is enrolled yet, so the first hosted due delivery is still to be observed.
 
 ## Problem
 
@@ -52,19 +52,19 @@ The sender stays paused until step 5. A deployed `/wake` can only claim when the
 2. Before merging, generate a new random worker secret of at least 32 characters and set it only as Vercel's production, sensitive, server-only `ROOM_PUSH_WORKER_SECRET`. Keep the existing VAPID pair, because a new pair invalidates enrolled subscriptions.
 3. Merge and let production deploy. Check both aliases, username sign-in and that `/api/reminders/dispatch` returns 404. `POST /api/reminders/wake` must answer `503`: the hash does not match yet, so nothing is leased or sent.
 4. In a trusted SQL session, check that `cron.job` has no other Daisy reminder job and that `daisy_push.tick` is absent. If `room_push_dispatch_url` or `room_push_worker_secret` exist in `vault.secrets`, look them up by name only and delete them. A dry run of the guard query must return no row in an empty minute.
-5. Unpause in one change window: store the new secret's SHA-256 in `daisy_push.settings`, then apply the operations SQL with the scheduler role. Confirm `cron.job` has one Daisy job, owned by that role, with no credential in its command. Leave every other job and all run history untouched.
-6. Confirm idle minutes in `cron.job_run_details` succeed with no new `net._http_response` row. Send the idle transport probe only right after a guard check returns no row. Then one opted-in test device: Calendar, closed tab, native notification, click.
+5. Unpause in one change window: store the new secret's SHA-256 in `daisy_push.settings`, then apply the operations SQL, both as the same trusted scheduler role. Confirm `cron.job` has one Daisy job, owned by that role, with no credential in its command. Leave every other job and all run history untouched.
+6. Confirm idle minutes in `cron.job_run_details` succeed with no new `net._http_response` row. Prefer passive evidence: the first due minute's run, its single `net._http_response` row and the device's delivery. Send one manual idle transport probe, right after a guard check returns no row, only if no real device can be notified during cutover.
 7. Optionally add the Vercel rate-limit rule.
 
 ## Pause and rollback
 
 - **Pause scheduling:** `select cron.unschedule('daisy-room-reminders');`. This removes only this job; other jobs and run history stay. The public `/wake` route still claims with the server's secret, so anyone can still trigger delivery of due reminders.
-- **Full stop:** also revoke the sender's database authorization, in one transaction, so `/wake` answers `503` and no claim succeeds. First note the current `encode(worker_hash, 'hex')` privately; the hash is not a credential, and keeping it allows a restore without rotation.
+- **Full stop:** also revoke the sender's database authorization, in one transaction, so `/wake` answers `503` and no claim succeeds. Run it as the scheduler role that applied the job: pg_cron unschedules by name only for the job's owner and otherwise raises, which also rolls back the update. If scheduling is already paused, run only the update. First note the current `encode(worker_hash, 'hex')` privately; the hash is not a credential, and keeping it allows a restore without rotation.
   ```sql
   begin;
   update daisy_push.settings
      set worker_hash = sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8'));
-  select cron.unschedule(jobid) from cron.job where jobname = 'daisy-room-reminders';
+  select cron.unschedule('daisy-room-reminders');
   commit;
   ```
   The settings row stays, so opt-in keeps working. Reminders, devices, receipts, VAPID keys, other jobs and run history are untouched. Do not delete the settings row: that would also block new opt-ins.
@@ -78,6 +78,6 @@ The isolated fixture passed 121 checks. It used PostgreSQL 17.11, GoTrue 2.199 w
 
 The Git-linked Preview of RC `8482bcd` passed 21 checks against an isolated Sandbox backend (ES256 GoTrue, PostgREST with JWKS, branch-only publishable and secret keys): synthetic username sign-in, legacy-key refusal, idle and due guard states, cancellation and sign-out suppression, and six concurrent wakes making one real FCM claim. On Windows Brave, one guarded wake per due minute reached real FCM, the OS notification arrived 0.9 s after due with no tab open, and its tile opened the due slip. A fixture secret mismatch answered 503 with no lease or send.
 
-After review, `1f73cfa` makes the cooldown return the last settled claim's outcome. Before, a wake within ten seconds of a refused claim answered `204`. One `next start` instance of that exact commit passed 15 HTTP checks against the loopback fixture: with a dummy wrong secret, six concurrent wakes answered `503` with one claim, a wake inside the cooldown answered `503` with no claim, and a wake after it claimed and was refused again. The documented full-stop SQL kept the settings row, reminders, devices, history and another job; wakes then answered `503`. After the noted hash was restored, the cooldown first kept the refusal, then six wakes answered `204` with one claim. Its Git-linked Preview passed 23 checks, including full stop and restore.
+After review, `1f73cfa` makes the cooldown return the last settled claim's outcome. Before, a wake within ten seconds of a refused claim answered `204`. One `next start` instance of that exact commit passed 15 HTTP checks against the loopback fixture: with a dummy wrong secret, six concurrent wakes answered `503` with one claim, a wake inside the cooldown answered `503` with no claim, and a wake after it claimed and was refused again. The documented full-stop SQL kept the settings row, reminders, devices, history and another job; wakes then answered `503`. After the noted hash was restored, the cooldown first kept the refusal, then six wakes answered `204` with one claim. Its Git-linked Preview passed 23 checks, including full stop and restore. `27aa28b` changes only the runbook: the full stop unschedules by name as the job owner, since pg_cron shows a non-superuser only its own jobs. Its instance passed 17 checks, including a non-owner stop that raised and rolled back the hash change, and its Preview passed 23.
 
 Not yet tested: real pg_net and hosted Cron, phones.
