@@ -1,6 +1,6 @@
 # Credential-free hosted reminder wake
 
-Status: public RC `8482bcd` on `6efa6db` passed its Preview and a native Windows delivery. Hosted scheduling and live sending need coordinator release. Production sending stays paused.
+Status: public RC `1f73cfa` (on `6efa6db`) passed its Preview; the native Windows delivery was verified on the same wake path. Hosted scheduling and live sending need coordinator release. Production sending stays paused.
 
 ## Problem
 
@@ -13,7 +13,7 @@ The earlier hosted design had Supabase Cron read a dispatcher bearer from Vault 
 3. `POST /api/reminders/wake` reads nothing from the request. It replaces `/api/reminders/dispatch`, which is removed. [Route](../../../src/app/api/reminders/wake/route.ts)
 4. The server authenticates to the database with its own `ROOM_PUSH_WORKER_SECRET`, using the existing `room_push_claim` and `room_push_finish` RPCs. The database checks that secret against `daisy_push.settings.worker_hash`.
 5. The database leases each due device for two minutes with `FOR UPDATE SKIP LOCKED`, takes at most 24 per claim, and applies backoff and `Retry-After` in `finish`. Destinations come only from enrolled device rows. They pass the database allowlist and `isPushDestination` on the server.
-6. Concurrent wakes on one server instance share one claim. A wake within ten seconds after a claim settles does no work. The VAPID key is validated before the claim, so a bad key burns no lease.
+6. Concurrent wakes on one server instance share one claim. A wake within ten seconds after a claim settles does no work and returns that claim's outcome, so a refused or failed claim keeps answering `503` until the cooldown ends. The VAPID key is validated before the claim, so a bad key burns no lease.
 7. The response is an empty `204`, or `503` when the sender is unconfigured or the database refuses it. `net._http_response` therefore stores nothing useful.
 8. The service-worker receipt flow is unchanged. Opt-in, cancellation, sign-out and repeat suppression stay in the database.
 
@@ -58,9 +58,18 @@ The sender stays paused until step 5. A deployed `/wake` can only claim when the
 
 ## Pause and rollback
 
-- **Pause:** `select cron.unschedule('daisy-room-reminders');`. This removes only this job; other jobs and run history stay. Clearing `daisy_push.settings` also stops every sender.
-- **Restore:** re-run the operations SQL. `cron.schedule` replaces the job by name.
-- **Roll back the app:** only to a verified deployment built with the current, rotated credentials, currently the auth-fixed `dpl_CgGXom8m7R9Zj7akz2cSrv8p91B4` (`6efa6db`). Never move an alias to a pre-rotation build; those embed retired keys. After the worker secret is rotated, an older build's `/dispatch` route cannot claim. Unschedule the job before an app rollback.
+- **Pause scheduling:** `select cron.unschedule('daisy-room-reminders');`. This removes only this job; other jobs and run history stay. The public `/wake` route still claims with the server's secret, so anyone can still trigger delivery of due reminders.
+- **Full stop:** also revoke the sender's database authorization, in one transaction, so `/wake` answers `503` and no claim succeeds. First note the current `encode(worker_hash, 'hex')` privately; the hash is not a credential, and keeping it allows a restore without rotation.
+  ```sql
+  begin;
+  update daisy_push.settings
+     set worker_hash = sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8'));
+  select cron.unschedule(jobid) from cron.job where jobname = 'daisy-room-reminders';
+  commit;
+  ```
+  The settings row stays, so opt-in keeps working. Reminders, devices, receipts, VAPID keys, other jobs and run history are untouched. Do not delete the settings row: that would also block new opt-ins.
+- **Restore:** write back the noted hash, or rotate the worker secret through rollout steps 2–5. Then re-run the operations SQL; `cron.schedule` replaces the job by name. Rotate if the stop was for a suspected secret exposure.
+- **Roll back the app:** only to a verified deployment built with the current, rotated credentials, currently the auth-fixed `dpl_CgGXom8m7R9Zj7akz2cSrv8p91B4` (`6efa6db`). Never move an alias to a pre-rotation build; those embed retired keys. After the worker secret is rotated, an older build's `/dispatch` route cannot claim. Do a full stop before an app rollback.
 - **Preserve:** the additive tables, VAPID backup, subscriptions and user rows.
 
 ## Evidence
@@ -68,5 +77,7 @@ The sender stays paused until step 5. A deployed `/wake` can only claim when the
 The isolated fixture passed 121 checks. It used PostgreSQL 17.11, GoTrue 2.199 with an ES256 signing key and no HS256 acceptance, PostgREST 16.7, publishable and secret API keys, and `next start`. The job ran as a non-superuser `BYPASSRLS` owner, matching the hosted scheduler role. Covered cases: current-key binding and secret scan of the client bundle; idle, opted-out, not-yet-due, cancelled, late, leased, backed-off, expired-session and unconfigured minutes queuing nothing; one wake and one send for a due minute; overlapping, repeated and retried ticks; invalid configuration failing closed; queue tampering; cooldown; and scoped rollback. pg_cron, pg_net and the API gateway were stand-ins that copy pg_net's PUBLIC grants and run each job as its owner. [Report](../../../temp-artifact/safe-sender/report.md)
 
 The Git-linked Preview of RC `8482bcd` passed 21 checks against an isolated Sandbox backend (ES256 GoTrue, PostgREST with JWKS, branch-only publishable and secret keys): synthetic username sign-in, legacy-key refusal, idle and due guard states, cancellation and sign-out suppression, and six concurrent wakes making one real FCM claim. On Windows Brave, one guarded wake per due minute reached real FCM, the OS notification arrived 0.9 s after due with no tab open, and its tile opened the due slip. A fixture secret mismatch answered 503 with no lease or send.
+
+After review, `1f73cfa` makes the cooldown return the last settled claim's outcome. Before, a wake within ten seconds of a refused claim answered `204`. One `next start` instance of that exact commit passed 15 HTTP checks against the loopback fixture: with a dummy wrong secret, six concurrent wakes answered `503` with one claim, a wake inside the cooldown answered `503` with no claim, and a wake after it claimed and was refused again. The documented full-stop SQL kept the settings row, reminders, devices, history and another job; wakes then answered `503`. After the noted hash was restored, the cooldown first kept the refusal, then six wakes answered `204` with one claim. Its Git-linked Preview passed 23 checks, including full stop and restore.
 
 Not yet tested: real pg_net and hosted Cron, phones.

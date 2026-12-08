@@ -70,12 +70,17 @@ export async function deliverDue(secret: string | undefined, authorize: (endpoin
 }
 
 // Concurrent wakes on one server instance share a single database claim, and wakes within ten seconds
-// after a claim settles do no further work. The scheduler wakes at most once a minute, so this only
-// bounds unsolicited traffic: any wake that does run delivers everything due at that moment.
-let running: Promise<void> | undefined;
-let settled = -Infinity;
+// after a claim settles reuse its outcome without further work: a refused or failed claim keeps
+// answering as a failure until the cooldown ends. The scheduler wakes at most once a minute, so this
+// only bounds unsolicited traffic: any wake that does run delivers everything due at that moment.
+let last: Promise<void> | undefined;
+let until = -Infinity;
 export function coalesce(run: () => Promise<void>, now = Date.now) {
-  if (!running && now() - settled < 10_000) return Promise.resolve();
-  running ??= run().finally(() => { running = undefined; settled = now(); });
-  return running;
+  if (last && now() < until) return last;
+  let started: Promise<void>;
+  try { started = run(); } catch (error) { started = Promise.reject(error); }
+  until = Infinity;
+  last = started.finally(() => { until = now() + 10_000; });
+  last.catch(() => {});
+  return last;
 }
