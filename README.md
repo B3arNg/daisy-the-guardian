@@ -1,6 +1,8 @@
 # Daisy the Guardian
 
-Daisy’s pixel room has a Vietnamese interface. Write and revisit feelings in Diary, draw a dish for eating out from the yellow fridge, and mark individual period dates on the wall calendar. Tap the bowl to feed Daisy.
+Daisy’s pixel room has a Vietnamese interface. Write and revisit feelings in Diary, edit your fridge menu and keep a history of the dishes you choose. Open **Hũ** to draw an idea from **Làm gì**, **Xem gì** or a third jar you can name. Tap the bowl to feed Daisy.
+
+The calendar keeps period marks and lets you set one-time reminders. The clock shows upcoming and overdue reminders. Choose **Bật thông báo** on a supported device to receive a generic system notification when the room tabs are closed. Opening it returns you to the reminder after sign-in. The offline trial keeps reminders inside the room.
 
 Stack: Next.js 16 (App Router), React 19, Tailwind CSS v4, Supabase (Postgres, Auth, Realtime). Scenes are drawn on `<canvas>` (`src/game/`). Fonts are Google Fonts `<link>` tags in `src/app/layout.tsx` (Tiny5, VT323). Add `?hour=22` to the URL to preview another time of day.
 

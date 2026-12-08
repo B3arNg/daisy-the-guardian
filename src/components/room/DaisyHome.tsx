@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { supabase } from '../../utils/supabase';
 import { dayPart } from '../../game/stats';
 import type { HotspotId } from '../../game/room';
-import { drawDish } from '../../game/dishes';
 import { IDLE_LINES, OBJECT_LABEL, PET_LINES, SLEEP_LINES, greeting, pickLine } from '../../game/copy';
 import RoomScene from './RoomScene';
 import DialogueBox from './DialogueBox';
@@ -14,9 +13,11 @@ import FridgePanel from './FridgePanel';
 import CalendarPanel from './CalendarPanel';
 import ClockPanel, { DueSlip } from './ClockPanel';
 import { useRoomReminders } from '../../hooks/useRoomReminders';
+import { useReminderDevice } from '../../hooks/useReminderDevice';
+import { clearReminderReturn, opensReminders } from '../../lib/reminder-destination';
 import { useIdeaSlips } from '../../hooks/useIdeaSlips';
-import { drawIdea, isIdeaJar, JAR_LABEL, PAPER_FLIGHT_MS, type IdeaSlip, type JarDraw, type JarId } from '../../game/ideaJars';
-import IdeaJarPanel, { DrawnIdea } from './IdeaJarPanel';
+import { drawIdea, isIdeaJar, PAPER_FLIGHT_MS, type IdeaSlip, type JarDraw, type JarId } from '../../game/ideaJars';
+import IdeaJarPanel, { JarPicker } from './IdeaJarPanel';
 import PixelIcon, { type IconName } from './PixelIcon';
 
 function subscribeReduced(cb: () => void) {
@@ -42,17 +43,22 @@ function clock(hourOverride: number | null, at = new Date()) {
 }
 
 
-const PANEL_ICON: Record<HotspotId, IconName> = { diary: 'book', fridge: 'fridge', calendar: 'calendar', clock: 'clock' };
+type RoomPanel = HotspotId | JarId | 'jars';
+const PANEL_ICON: Record<HotspotId | 'jars', IconName> = { diary: 'book', fridge: 'fridge', calendar: 'calendar', clock: 'clock', jars: 'jar' };
 
-export default function DaisyHome({ userId, username }: { userId: string; username: string }) {
+export default function DaisyHome({ userId, username, offline = false }: { userId: string; username: string; offline?: boolean }) {
   const reduced = usePrefersReducedMotion();
   const hourOverride = useHourOverride();
   const [deviceNow, setDeviceNow] = useState(() => new Date());
   const now = useMemo(() => clock(hourOverride, deviceNow), [hourOverride, deviceNow]);
   const reminders = useRoomReminders(userId);
+  const device = useReminderDevice(userId, offline);
+  const [leaving, setLeaving] = useState(false);
+  const [exitError, setExitError] = useState(false);
   const slip = reminders.due && <DueSlip key={reminders.due.id} row={reminders.due} reminders={reminders} />;
-  const [panel, setPanel] = useState<HotspotId | JarId | null>(null);
-  const jar = panel && isIdeaJar(panel) ? panel : null;
+  const [panel, setPanel] = useState<RoomPanel | null>(() => !offline && opensReminders() ? 'clock' : null);
+  const [backToJar, setBackToJar] = useState<JarId | null>(null);
+  useEffect(() => { if (!offline) clearReminderReturn(); }, [offline]);
   const slips = useIdeaSlips(userId);
   const counts = useMemo(() => {
     const result = { 'jar-go': 0, 'jar-watch': 0, 'jar-do': 0 };
@@ -63,13 +69,15 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
   const [drawn, setDrawn] = useState<JarDraw | null>(null);
   const [landed, setLanded] = useState<number | null>(null);
   const visibleDraw = drawn && (reduced || drawn.started === landed) ? drawn : null;
+  // A shelf shake plays against the painted room before opening the same slip as a tap.
+  const windowPanel = panel ?? visibleDraw?.jar ?? null;
+  const jar = windowPanel && isIdeaJar(windowPanel) ? windowPanel : null;
   useEffect(() => {
     if (!drawn || reduced) return;
     const timer = window.setTimeout(() => setLanded(drawn.started),
       Math.max(0, drawn.started + PAPER_FLIGHT_MS - performance.now()));
     return () => window.clearTimeout(timer);
   }, [drawn, reduced]);
-  const [dish, setDish] = useState<string | null>(null);
   const [line, setLine] = useState(() => ({ text: greeting(username, clock(hourOverride)), id: 0 }));
   const [stageWidth, setStageWidth] = useState(0);
   const say = useCallback((text: string) => setLine(prev => ({ text, id: prev.id + 1 })), []);
@@ -98,15 +106,15 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
     return () => window.clearTimeout(id);
   }, [line.id, panel, say]);
 
-  const redraw = () => setDish(previous => drawDish(previous));
-  const open = (id: HotspotId | JarId) => {
+  const open = (id: RoomPanel, returnTo: JarId | null = null) => {
     setDrawn(null);
-    if (id === 'fridge') redraw();
-    if (id === 'clock') void reminders.refresh();
-    if (isIdeaJar(id)) void slips.refresh();
+    setBackToJar(returnTo);
+    if (id === 'clock' || id === 'calendar') void reminders.refresh();
+    if (id === 'jars' || isIdeaJar(id)) void slips.refresh();
     setPanel(id);
   };
   function pull(jar: JarId) {
+    if (drawn) return;
     if (!slips.rows || slips.readError || !counts[jar]) { open(jar); return; }
     const key = 'daisy:last-idea:' + userId + ':' + jar;
     let last = previousSlips.current[jar];
@@ -119,15 +127,23 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
     if (!chosen) return;
     previousSlips.current[jar] = chosen;
     try { window.localStorage.setItem(key, chosen.id); } catch { /* Keep the last draw for this visit. */ }
-    setPanel(null);
     setDrawn({ jar, idea: chosen.idea, started: performance.now() });
   }
-  function putAway() {
-    if (drawn) document.querySelector<HTMLButtonElement>(`[data-room-object="${drawn.jar}"]`)?.focus({ preventScroll: true });
+  const closePanel = useCallback(() => {
+    setPanel(null);
     setDrawn(null);
-  }
-  const closePanel = useCallback(() => setPanel(null), []);
+  }, []);
   const onPet = (sleeping: boolean) => say(pickLine(sleeping ? SLEEP_LINES : PET_LINES));
+  async function leave() {
+    setLeaving(true); setExitError(false);
+    try {
+      // Even if storage is unreachable, local unsubscribe and session revocation are independent.
+      await device.disconnect().catch(() => {});
+      const result = await supabase.auth.signOut({ scope: 'local' });
+      if (result?.error) throw result.error;
+    } catch { setExitError(true); }
+    finally { setLeaving(false); }
+  }
 
   return (
     <div className="home-room on-dark">
@@ -136,36 +152,41 @@ export default function DaisyHome({ userId, username }: { userId: string; userna
           <h1 className="font-display">Nhà của Daisy</h1>
           <span className="home-guest">{username}</span>
         </div>
-        <button type="button" onClick={() => void supabase.auth.signOut({ scope: 'local' })} className="home-exit" aria-label="Ra ngoài (đăng xuất)" title="Đăng xuất trên thiết bị này">
+        {exitError && <span role="alert">Chưa đăng xuất được. Bạn thử lại nhé.</span>}
+        <button type="button" disabled={leaving} onClick={() => void leave()} className="home-exit" aria-label="Ra ngoài (đăng xuất)" title="Đăng xuất trên thiết bị này">
           <PixelIcon name="door" size={2} /><span aria-hidden>Ra ngoài</span>
         </button>
       </header>
       <main className="home-main">
         <RoomScene autoLampOn={['dusk', 'night'].includes(dayPart(now))} reduced={reduced} hourOverride={hourOverride}
-          counts={counts} drawn={drawn} activeJar={jar} onDraw={pull}
-          result={visibleDraw && <DrawnIdea key={visibleDraw.started} draw={visibleDraw} onClose={putAway} />}
+          counts={counts} drawn={drawn} browsingJars={!!drawn || !!jar || panel === 'jars'} topic={slips.topic} onDraw={pull}
           onOpen={open} onPet={onPet} onFeed={() => say('Nghe tiếng đĩa rồi! Mình tới đây.')}
           onAte={() => say('Miếng phô mai cuối cùng cũng vừa hai má mình!')} onWidth={setStageWidth} />
-        <p className="sr-only" role="status" aria-atomic="true">{visibleDraw && JAR_LABEL[visibleDraw.jar] + '. ' + visibleDraw.idea}</p>
         <div className="home-dock" style={{ maxWidth: stageWidth || undefined }}>
           {(!panel && slip) || <DialogueBox line={line.text} lineId={line.id} reduced={reduced} />}
           <nav aria-label="Đồ vật trong phòng" className="home-shortcuts">
-            {(['diary', 'fridge', 'calendar', 'clock'] as const).map(id => (
-              <button key={id} type="button" onClick={() => open(id)} className="home-shortcut" aria-haspopup="dialog">
-                <PixelIcon name={PANEL_ICON[id]} size={3} /><span>{OBJECT_LABEL[id]}</span>
+            {(['diary', 'fridge', 'calendar', 'clock', 'jars'] as const).map(id => (
+              <button key={id} type="button" onClick={() => open(id)} className="home-shortcut" aria-haspopup="dialog"
+                aria-label={id === 'jars' ? 'Hũ lúc rảnh' : OBJECT_LABEL[id]}>
+                <PixelIcon name={PANEL_ICON[id]} size={3} />
+                <span>{id === 'jars' ? 'Hũ' : id === 'calendar' ? <>Lịch<span className="nav-calendar-detail"> ngày dâu</span></> : OBJECT_LABEL[id]}</span>
               </button>
             ))}
           </nav>
         </div>
       </main>
-      <GameWindow open={panel !== null} title={jar ? 'Hũ lúc rảnh' : panel ? OBJECT_LABEL[panel] : ''}
-        icon={panel ? isIdeaJar(panel) ? 'jar' : PANEL_ICON[panel] : undefined}
+      <GameWindow open={windowPanel !== null} title={windowPanel === 'jars' || jar ? 'Hũ lúc rảnh' : windowPanel ? OBJECT_LABEL[windowPanel] : ''}
+        icon={windowPanel ? isIdeaJar(windowPanel) ? 'jar' : PANEL_ICON[windowPanel] : undefined}
         onClose={closePanel} footer={slip}>
         {panel === 'diary' && <DiaryPanel userId={userId} now={now} />}
-        {panel === 'fridge' && dish && <FridgePanel dish={dish} redraw={redraw} />}
-        {panel === 'calendar' && <CalendarPanel userId={userId} now={now} />}
-        {panel === 'clock' && <ClockPanel now={deviceNow} reminders={reminders} />}
-        {jar && <IdeaJarPanel key={jar} jar={jar} slips={slips} reduced={reduced} onDraw={() => pull(jar)} />}
+        {panel === 'fridge' && <FridgePanel userId={userId} />}
+        {panel === 'calendar' && <CalendarPanel userId={userId} now={deviceNow} reminders={reminders} device={device} />}
+        {panel === 'clock' && <ClockPanel now={deviceNow} reminders={reminders} device={device} />}
+        {panel === 'jars' && <JarPicker slips={slips} counts={counts} onChoose={open} returnTo={backToJar} />}
+        {jar && <IdeaJarPanel key={jar} jar={jar} slips={slips} reduced={reduced}
+          draw={drawn} landed={!!visibleDraw} onDraw={() => pull(jar)}
+          onPutAway={() => { setPanel(jar); setDrawn(null); }}
+          onChoose={() => open('jars', jar)} />}
       </GameWindow>
     </div>
   );

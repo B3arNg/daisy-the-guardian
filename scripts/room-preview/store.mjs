@@ -49,9 +49,73 @@ async function readOrWrite(input, { method, headers, body, signal }) {
   const { pathname, searchParams: params } = new URL(input);
   const data = body ? JSON.parse(body) : null;
   const owner = method === 'POST' ? data?.user_id : params.get('user_id')?.slice(3);
-  if (owner !== sampleUser.id) return error('Phòng thử không tồn tại.', 403);
   try {
     const storage = window.localStorage;
+    if (method === 'POST' && pathname === '/sample/rpc/open_room_meal_list') {
+      if (storage.getItem(prefix + 'menu') === null) {
+        const meals = data.starter_names.map((name, index) => ({
+          id: '00000000-0000-4000-8000-' + String(index + 1).padStart(12, '0'), name,
+        }));
+        storage.setItem(prefix + 'menu', JSON.stringify(meals));
+      }
+      return empty();
+    }
+    if (owner !== sampleUser.id) return error('Phòng thử không tồn tại.', 403);
+    if (pathname === '/sample/room_meals' || pathname === '/sample/room_meal_choices') {
+      const meals = JSON.parse(storage.getItem(prefix + 'menu') ?? '[]');
+      const id = data?.id ?? params.get('id')?.slice(3);
+      const from = Number(params.get('offset') ?? 0);
+      const limit = Number(params.get('limit') ?? 100);
+      if (pathname === '/sample/room_meal_choices') {
+        if (method === 'GET') {
+          const choices = rows(storage, 'meal-choice').filter(row => !id || row.id === id)
+            .sort((a, b) => b.chosen_at.localeCompare(a.chosen_at) || b.id.localeCompare(a.id));
+          return json(choices.slice(from, from + limit));
+        }
+        if (method === 'POST') {
+          const key = prefix + 'meal-choice:' + id;
+          if (!meals.some(meal => meal.id === data.meal_id && meal.name === data.meal_name)) {
+            return error('Món này đã thay đổi.', 403, '42501');
+          }
+          if (storage.getItem(key)) return error('Đã chốt món.', 409, '23505');
+          storage.setItem(key, JSON.stringify({ ...data, chosen_at: new Date().toISOString() }));
+          return empty();
+        }
+      } else {
+        const index = meals.findIndex(meal => meal.id === id);
+        if (method === 'GET') return json(meals.sort((a, b) => a.id.localeCompare(b.id)).slice(from, from + limit));
+        if (method === 'POST' && index >= 0) return empty();
+        if (method === 'POST' || method === 'PATCH') {
+          if (!data.name?.trim() || Array.from(data.name).length > 80) return error('Tên món không hợp lệ.', 400);
+          if (meals.some(meal => meal.id !== id && meal.name.toLowerCase() === data.name.toLowerCase())) {
+            return error('Món này đã có trong thực đơn.', 409, '23505');
+          }
+          if (method === 'PATCH' && index < 0) return error('Món này đã được xóa.', 406, 'PGRST116');
+          const meal = { id, name: data.name };
+          if (index < 0) meals.push(meal);
+          else meals[index] = meal;
+          storage.setItem(prefix + 'menu', JSON.stringify(meals));
+          return method === 'PATCH' ? json(meal) : empty();
+        }
+        if (method === 'DELETE') {
+          storage.setItem(prefix + 'menu', JSON.stringify(meals.filter(meal => meal.id !== id)));
+          return empty();
+        }
+      }
+    }
+    if (pathname === '/sample/room_jar_topics') {
+      const key = prefix + 'jar-topic';
+      if (method === 'GET') {
+        const topic = storage.getItem(key);
+        return json(topic === null ? [] : [{ topic }]);
+      }
+      if (method === 'POST' && typeof data.topic === 'string' && Array.from(data.topic).length <= 40
+        && (data.topic === '' || data.topic.trim())) {
+        storage.setItem(key, data.topic);
+        return empty();
+      }
+      return error('Tên hũ không hợp lệ.', 400);
+    }
     if (pathname === '/sample/room_idea_slips') {
       const id = method === 'POST' ? data.id : params.get('id')?.slice(3);
       const key = prefix + 'idea:' + id;
@@ -155,6 +219,7 @@ const db = new PostgrestClient(window.location.origin + '/sample', { fetch: read
 
 export const supabase = {
   from: table => db.from(table),
+  rpc: (name, args) => db.rpc(name, args),
   channel() {
     let listener;
     return {

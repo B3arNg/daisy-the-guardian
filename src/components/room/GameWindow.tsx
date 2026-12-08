@@ -45,7 +45,7 @@ export default function GameWindow({
     if (!d) return;
     const handleClose = () => {
       onClose();
-      if (opener.current instanceof HTMLElement) opener.current.focus();
+      if (opener.current instanceof HTMLElement) opener.current.focus({ preventScroll: true });
     };
     d.addEventListener('close', handleClose);
     return () => d.removeEventListener('close', handleClose);

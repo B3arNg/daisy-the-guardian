@@ -1,5 +1,5 @@
-# Signed-in room release
+# Room menus, jars and reminders
 
-The release includes cross-device room refresh, device-local sign-out, Diary, the fridge, the calendar, reminders and idea jars. Database migrations for the room are versioned under [supabase/migrations](supabase/migrations).
+The release includes owner-editable menus and confirmed dish history, mobile access to three idea jars, and Calendar reminders with opt-in device notifications. The custom jar preserves its existing slips. [Database migrations](supabase/migrations) · [Hosted reminder schedule](supabase/operations/room-reminder-cron.sql)
 
 The project uses `npm test`, `npm run lint`, TypeScript and `npm run build` for release checks. Hosted acceptance covers the exterior login, its authentication boundary and the shipped room assets. Authenticated write scenarios use an isolated backend.
