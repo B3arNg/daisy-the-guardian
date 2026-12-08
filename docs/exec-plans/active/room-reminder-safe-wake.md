@@ -52,19 +52,19 @@ The sender stays paused until step 5. A deployed `/wake` can only claim when the
 2. Before merging, generate a new random worker secret of at least 32 characters and set it only as Vercel's production, sensitive, server-only `ROOM_PUSH_WORKER_SECRET`. Keep the existing VAPID pair, because a new pair invalidates enrolled subscriptions.
 3. Merge and let production deploy. Check both aliases, username sign-in and that `/api/reminders/dispatch` returns 404. `POST /api/reminders/wake` must answer `503`: the hash does not match yet, so nothing is leased or sent.
 4. In a trusted SQL session, check that `cron.job` has no other Daisy reminder job and that `daisy_push.tick` is absent. If `room_push_dispatch_url` or `room_push_worker_secret` exist in `vault.secrets`, look them up by name only and delete them. A dry run of the guard query must return no row in an empty minute.
-5. Unpause in one change window: store the new secret's SHA-256 in `daisy_push.settings`, then apply the operations SQL with the scheduler role. Confirm `cron.job` has one Daisy job, owned by that role, with no credential in its command. Leave every other job and all run history untouched.
-6. Confirm idle minutes in `cron.job_run_details` succeed with no new `net._http_response` row. Send the idle transport probe only right after a guard check returns no row. Then one opted-in test device: Calendar, closed tab, native notification, click.
+5. Unpause in one change window: store the new secret's SHA-256 in `daisy_push.settings`, then apply the operations SQL, both as the same trusted scheduler role. Confirm `cron.job` has one Daisy job, owned by that role, with no credential in its command. Leave every other job and all run history untouched.
+6. Confirm idle minutes in `cron.job_run_details` succeed with no new `net._http_response` row. Prefer passive evidence: the first due minute's run, its single `net._http_response` row and the device's delivery. Send one manual idle transport probe, right after a guard check returns no row, only if no real device can be notified during cutover.
 7. Optionally add the Vercel rate-limit rule.
 
 ## Pause and rollback
 
 - **Pause scheduling:** `select cron.unschedule('daisy-room-reminders');`. This removes only this job; other jobs and run history stay. The public `/wake` route still claims with the server's secret, so anyone can still trigger delivery of due reminders.
-- **Full stop:** also revoke the sender's database authorization, in one transaction, so `/wake` answers `503` and no claim succeeds. First note the current `encode(worker_hash, 'hex')` privately; the hash is not a credential, and keeping it allows a restore without rotation.
+- **Full stop:** also revoke the sender's database authorization, in one transaction, so `/wake` answers `503` and no claim succeeds. Run it as the scheduler role that applied the job: pg_cron unschedules by name only for the job's owner and otherwise raises, which also rolls back the update. If scheduling is already paused, run only the update. First note the current `encode(worker_hash, 'hex')` privately; the hash is not a credential, and keeping it allows a restore without rotation.
   ```sql
   begin;
   update daisy_push.settings
      set worker_hash = sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8'));
-  select cron.unschedule(jobid) from cron.job where jobname = 'daisy-room-reminders';
+  select cron.unschedule('daisy-room-reminders');
   commit;
   ```
   The settings row stays, so opt-in keeps working. Reminders, devices, receipts, VAPID keys, other jobs and run history are untouched. Do not delete the settings row: that would also block new opt-ins.
