@@ -40,3 +40,19 @@ The notification worker owns the frozen revision and delivery evidence for the n
 The frozen fridge and jar integration at `6005ac3` and device reminder branch at `823fde2` are joined in the canonical Windows checkout. Verify the same Calendar-created reminder through Clock, closed tabs, the native Windows tile and the signed-in room. Check the off-shelf jar and cross-profile meal history on this revision. The three migrations await separate hosted authorization. [Combined evidence](temp-artifact/room-refinements-integration/joint/report.md) · [Activation guide](docs/exec-plans/completed/room-reminder-push.md)
 
 The integrated executable `7e455e0cb6862c55f7fea6c71835dea29c222852` shares both accepted branches. On Brave 158.1.100.62 the Windows tile arrived 0.563 seconds after the Calendar deadline. Its click reopened the original signed-in Clock reminder. Two later minute boundaries produced no duplicate. Two signed-in profiles also verified the mobile jar, legacy paper, preserved camera and single dated meal choice. All 55 tests, TypeScript and the production build passed. ESLint reported two existing warnings. Real phone and hosted scheduler behavior require separate acceptance. [Joint Windows report and branch receipts](../../temp-artifact/room-refinements-integration/joint/report.md)
+
+## Room review and combined executable (moved 2026-12-08)
+
+Moved verbatim from `TASK.md` during item 32; only link prefixes changed for this folder.
+
+The accepted combined executable is `7e455e0cb6862c55f7fea6c71835dea29c222852`. A Calendar-created reminder reopened the authenticated Clock through its Windows tile. The signed-in owner trial runs on loopback 35841. This release candidate and the offline phone bundle are available for review. [Evidence, owner entry and start/stop](../../temp-artifact/room-refinements-integration/joint/report.md) · [Phone manifest](../../temp-artifact/phone-preview/7e455e0cb686-joint/manifest.json)
+
+The owner accepted the room artwork, furniture, Diary and panel design. The fridge slip has a visible top edge and a plate of rice rolls for “Bánh cuốn nóng”. The fridge marker fits its exposed front above the wheel. Both curtains show their focus marks when used with the keyboard. [Matched photos and browser checks](../../temp-artifact/room-details/review.md)
+
+The cabinet trim ends at the wheel’s rim. The wall calendar centers its month and day on separate painted bands above the weekday ticks. [Matched room views, dates and source-layer checks](../../temp-artifact/rim-calendar/review.md)
+
+Open the wall clock to set a one-time reminder in device-local time. Daisy keeps an overdue slip for the next visit. The offline room saves reminders per fictional profile. [Clock panel, due slip and verification](../../temp-artifact/room-clock/accepted/report.md)
+
+Tap one of the three glass jars on the shelf to write, edit or remove an idea. Shake that jar back and forth or choose “Rút một mẩu” to draw from it. The paper stays available for the next visit. [Clip, storage boundaries and combined verification](../../temp-artifact/room-idea-jars/accepted/report.md)
+
+Open the red Diary on the small table below the window. Its cloth cover opens to three paper tabs. Daisy Ink supplies Vietnamese lettering for this book, the fridge menu, calendar and room shortcuts. The bowl still feeds Daisy. The review room starts with two fictional pages and keeps sample pages and calendar dates in this browser profile. Run `npm run preview:room` to serve it on loopback with Docker off. The ordinary signed-in room at port 3000 uses its configured backend.

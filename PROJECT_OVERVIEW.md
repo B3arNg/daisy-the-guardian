@@ -1,6 +1,6 @@
 # Daisy the Guardian — Project Overview
 
-> Current commands and architecture for the canonical Windows checkout at `D:/Code/daisy-the-guardian` on `develop`.
+> On Windows, `D:/Code/daisy-the-guardian` is on `develop`. The current feature worktrees are listed in [the work board](TASK.md).
 
 ## 1. What This Is
 
@@ -48,10 +48,10 @@ The hosted calendar, clock and jars have ten owner policies. [Hosted catalog and
 
 ## 5. Auth & Security
 
-- Supabase Auth: sign-in by username or email + password, sign-up with username + email, and Google OAuth. A username (`public.profiles`, created by the `on_auth_user_created` trigger from signup metadata) is resolved to its account by `/api/auth/sign-in` with the server-only service-role key; the browser receives session tokens only and calls `setSession`. Email sign-in stays in the browser. Accounts without a profile (Google, older) sign in by email. Migration: `supabase/migrations/20261117161232_profiles_username.sql`.
+- Supabase Auth: sign-in by username or email + password, sign-up with username + email, and Google OAuth. A username (`public.profiles`, created by the `on_auth_user_created` trigger from signup metadata) is resolved to its account by `/api/auth/sign-in` with the server-only secret key; the browser receives session tokens only and calls `setSession`. Email sign-in stays in the browser. Accounts without a profile (Google, older) sign in by email. Migration: `supabase/migrations/20261117161232_profiles_username.sql`.
 - `src/app/page.tsx` is the gate: `getSession()` on mount plus an `onAuthStateChange`
   subscription; unauthenticated renders `<Auth />`.
-- Tenancy is enforced by RLS (own-row SELECT/INSERT/UPDATE/DELETE on `emotion_logs`; the open "for all users" policies were dropped on 2026-11-18). The browser uses only the anon key. The server-only `SUPABASE_SERVICE_ROLE_KEY` is used solely by `/api/auth/sign-in`; never use it to work around a policy.
+- Tenancy is enforced by RLS (own-row SELECT/INSERT/UPDATE/DELETE on `emotion_logs`; the open "for all users" policies were dropped on 2026-11-18). The browser uses only the anon key. The server-only secret key (selected by `src/lib/server-supabase-key.ts`) is used solely by `/api/auth/sign-in`; never use it to work around a policy.
 - `utils/supabase.ts` requires a valid app URL and anon key to initialize.
 
 ## 6. Cross-device reads
@@ -69,9 +69,9 @@ npm run build   # next build
 npm start
 ```
 
-The Windows host serves the signed-in build on private HTTPS port 8443. The original private `/thu` trial uses browser-local fictional profiles. Account and trial data stay separate. [Owner links and host details](temp-artifact/room-account-sync/report.md)
+Private HTTPS port 8443 serves the account room. The offline trial uses browser-local profiles. Loopback port 3104 responds. The Tailscale trial target on 3114 was restored after release. [Host details](temp-artifact/room-account-sync/report.md)
 
-Local develop integrates the fridge menu, mobile jar picker and device reminders. Hosted reminder push runs from public main `27aa28b` with the guarded minute job. The Windows test room runs at loopback 35841. Its Node minute timer delivered a Calendar reminder through Windows Notification Center on Brave. The phone demo on 3114 serves the accepted offline bundle from `850a66d`. [Phone manifest](temp-artifact/phone-preview/850a66d87f90-20261208-0048/manifest.json) [Combined acceptance](temp-artifact/room-refinements-integration/joint/report.md)
+The owner approved public activation of the fridge, jars and reminders with Supabase Cron. [PR #3](https://github.com/B3arNg/daisy-the-guardian/pull/3) is merged and released. Its branch-preview sandbox expired (HTTP 410). Hosted reminder push runs from public main `27aa28b` ([PR #5](https://github.com/B3arNg/daisy-the-guardian/pull/5)) with the guarded minute job; `develop` carries the same executable code. The Windows fixture on 35841 demonstrated native delivery on Brave. The offline phone demo uses 3114. [Combined acceptance](temp-artifact/room-refinements-integration/joint/report.md) · [Release evidence](temp-artifact/room-refinements-public/) · [Sender plan](docs/exec-plans/active/room-reminder-safe-wake.md)
 
 Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` previews room lighting. Use Orca feature worktrees, integrate on `develop` and release from `main` through GitHub and Vercel.
 
@@ -84,7 +84,8 @@ Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` prev
 - Supabase `tyqvfgvxoiwkwrckzanu` holds production data. Use an isolated backend for test accounts. Hosted fixtures require separate approval.
 - Application keys live in the private, Git-ignored `.env.local`; a project-scoped control token lives in `.env.control.local` (expires 2027-01-07; Windows holds a matching copy). Never copy values into docs.
 - Control commands: use the repo-local token in a child process, clear any inherited `SUPABASE_ACCESS_TOKEN`, and pass the explicit project ref. No global login fallback.
-- Vercel: CLI account `b3arng` can make preview deployments; `vercel deploy --prod` is refused ("Not authorized"), so production deploys go through `main` on GitHub. Current work and open items: `TASK.md`.
+- Keys and production rollback (item 31 and the released sender, 2026-12-08): the legacy JWT secret is revoked; apps use the publishable key and per-host `sb_secret_` keys; on Vercel sign-in reads only `DAISY_SUPABASE_SECRET_KEY`. Production serves `27aa28b` as `dpl_EoCLZAR488q57Hre1xg8aeqaKhJC`; after a sender full stop, roll back only to `dpl_CgGXom8m7R9Zj7akz2cSrv8p91B4` or a later verified build. [Keys, bindings and rollback](docs/SECURITY.md#supabase-keys-vercel-bindings-and-production-rollback)
+- Vercel CLI cannot deploy production (`vercel deploy --prod` is refused), so production deploys go through `main` on GitHub. Current work and open items: `TASK.md`.
 
 ## Documentation map
 

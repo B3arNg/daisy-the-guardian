@@ -4,9 +4,7 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 ## Local develop and real-account activation
 
-The accepted combined executable is `7e455e0cb6862c55f7fea6c71835dea29c222852`. A Calendar-created reminder reopened the authenticated Clock through its Windows tile. The signed-in owner trial runs on loopback 35841. This release candidate and the offline phone bundle are available for review. [Evidence, owner entry and start/stop](temp-artifact/room-refinements-integration/joint/report.md) · [Phone manifest](temp-artifact/phone-preview/7e455e0cb686-joint/manifest.json)
-
-Open decision: approve a real-account origin and its scheduler. The options are the private Windows minute tick while the host is awake or the public origin with Supabase Cron. The three new migrations, real VAPID configuration, hosted job and any public release still need approval. The read-only hosted catalog showed Vault installed and pg_cron and pg_net available to enable. [Activation and rollback](docs/exec-plans/completed/room-reminder-push.md)
+The owner selected **Bật trên web chính** for item 30. This covers the public room, three additive migrations, production Web Push and one Supabase minute job. [PR #3](https://github.com/B3arNg/daisy-the-guardian/pull/3) packages the accepted code as `f9fd3ee` on the prior public commit. The three migrations are live (ledger 9 rows). Item 31 (2026-12-08): the leaked legacy HS256 secret is revoked and legacy API keys are disabled. Production, the owner-app and `:3000` (rebuilt at `714b42a` via `temp-artifact/ordinary-room-3000/app.mjs`) use the publishable key and new per-host secret keys. On Vercel, username sign-in reads only the app-owned, Production-only `DAISY_SUPABASE_SECRET_KEY`, so the integration-managed `SUPABASE_SERVICE_ROLE_KEY` can no longer break it ([PR #4](https://github.com/B3arNg/daisy-the-guardian/pull/4), `6efa6db`). [Auth hotfix (VI)](temp-artifact/room-refinements-public/auth-hotfix/report.md) Generic Preview username sign-in fails closed; a Preview needs its own branch-scoped key. Linux is hypothetical. [Rotation report (VI)](temp-artifact/room-refinements-public/rotation-item31/report.md) The Supabase Preview check fails on known migration timestamp drift. [Status (VI)](temp-artifact/room-refinements-public/takeover/report.md) · [Release evidence](temp-artifact/room-refinements-public/) · [Activation and rollback](docs/exec-plans/completed/room-reminder-push.md)
 
 ## Item 30: guarded credential-free hosted reminder wake
 
@@ -15,7 +13,7 @@ pg_net's queue grants `ALL` to `PUBLIC` and cannot be revoked on hosted Daisy, s
 Live since 2026-12-08 10:19 UTC: public main `27aa28b` (tree `eebf86f`; PR #5 merged by fast-forward) serves both aliases as `dpl_EoCLZAR488q57Hre1xg8aeqaKhJC`. The production worker secret was rotated, its hash stored and the one `postgres`-owned job `daisy-room-reminders` scheduled; old sender Vault entries were deleted. Real idle ticks succeed with 0 rows and no request; one hosted pg_net probe got 204. Production has 0 enrolled devices. Before release: one instance 17/17, Preview `dpl_GBJFRZDvTV8Lg1MHX4eDxS6Qavuk` 23/23, native Windows notification and 121 fixture checks (pg_cron/pg_net stand-ins).
 
 Open:
-- [ ] Merge this branch into canonical develop once its uncommitted coordination edits are settled (fast-forward ready).
+- [x] Canonical `develop` fast-forwarded to the private branch `f079adb` (item 32, 2026-12-08). Its code, assets and operations SQL equal public `27aa28b`; only one migration comment and one test literal keep the owner's real example username, which `main` replaced with a fictional one.
 - [ ] First real due delivery is unobserved (no devices yet); check `cron.job_run_details` and one `net._http_response` then.
 - Rollback: full stop (plan) as `postgres`, then only `dpl_CgGXom8m7R9Zj7akz2cSrv8p91B4` or newer; the noted hash is in the private safe-sender folder.
 
@@ -26,31 +24,23 @@ The signed-in room on private HTTPS port 8443 uses hosted account storage for Di
 ## Local integration
 
 - The canonical Windows checkout is `D:/Code/daisy-the-guardian` on `develop`. The room redesign, open wheel and draggable standing lampshade are integrated local changes.
-- The registered Orca feature worktrees are `room-fridge-menu`, `room-mobile-jars` and `room-reminder-push`. The earlier clock, detail-fix and jar worktrees have a [Windows recovery receipt](temp-artifact/retired-worktrees/2026-12-07-clock-details-jars/khoi-phuc.md).
+- The registered Orca feature worktrees are `room-fridge-menu`, `room-mobile-jars`, `room-reminder-push`, `room-refinements-production` and `room-reminder-safe-sender` (its `temp-artifact/safe-sender/rc` holds the public release branch `B3arNg/room-reminder-safe-sender-rc`). The earlier clock, detail-fix and jar worktrees have a [Windows recovery receipt](temp-artifact/retired-worktrees/2026-12-07-clock-details-jars/khoi-phuc.md).
 - Supabase `tyqvfgvxoiwkwrckzanu` is the only hosted project and holds production data.
 
 ## Local room for owner review
 
-The owner accepted the room artwork, furniture, Diary and panel design. The fridge slip has a visible top edge and a plate of rice rolls for “Bánh cuốn nóng”. The fridge marker fits its exposed front above the wheel. Both curtains show their focus marks when used with the keyboard. [Matched photos and browser checks](temp-artifact/room-details/review.md)
-
-The cabinet trim ends at the wheel’s rim. The wall calendar centers its month and day on separate painted bands above the weekday ticks. [Matched room views, dates and source-layer checks](temp-artifact/rim-calendar/review.md)
-
-Open the wall clock to set a one-time reminder in device-local time. Daisy keeps an overdue slip for the next visit. The offline room saves reminders per fictional profile. [Clock panel, due slip and verification](temp-artifact/room-clock/accepted/report.md)
-
-Tap one of the three glass jars on the shelf to write, edit or remove an idea. Shake that jar back and forth or choose “Rút một mẩu” to draw from it. The paper stays available for the next visit. [Clip, storage boundaries and combined verification](temp-artifact/room-idea-jars/accepted/report.md)
-
-Open the red Diary on the small table below the window. Its cloth cover opens to three paper tabs. Daisy Ink supplies Vietnamese lettering for this book, the fridge menu, calendar and room shortcuts. The bowl still feeds Daisy. The review room starts with two fictional pages and keeps sample pages and calendar dates in this browser profile. Run `npm run preview:room` to serve it on loopback with Docker off. The ordinary signed-in room at port 3000 uses its configured backend.
+Accepted room features moved to [the 2026-12-08 archive](docs/archive/TASK-through-2026-12-08.md#room-review-and-combined-executable-moved-2026-12-08).
 
 [Open the daytime review room](http://127.0.0.1:3104/thu?hour=14) · [Reading table, lettering and matched screenshots](temp-artifact/room-diary-table/review.md) · [Ordinary room](http://localhost:3000/?hour=14) · [Offline preview verification](temp-artifact/room-diary/preview-repair/report.md) · [Original database acceptance](temp-artifact/room-diary/review.md).
 
 Open:
-- [ ] Push `develop` and deploy (preview, then `main`) only with the owner's go-ahead.
 - [ ] Not covered: real phones (iOS Safari, dpr 3), Google OAuth, sign-up submission.
 - [ ] Unused dependencies `recharts` and `lucide-react` can be removed in a later change.
 
 ## Open items carried over
 
-- [ ] Production `SUPABASE_SERVICE_ROLE_KEY` on Vercel is unverified (CLI cannot deploy production); check username sign-in on the first production deploy from `main`.
+- [ ] A real-account hosted sign-in is unverified (owner's private-tab check). Production passes the nonexistent-user probe (401).
+- [x] The release-time 502 on the phone trial was resolved. Port 3114 serves the verified offline bundle; 8443 serves the account room. [Phone recovery](temp-artifact/phone-preview/850a66d87f90-20261208-0048/report.md)
 - [ ] Not tested: Google OAuth round trip, email sign-up with a real confirmation mail, accounts without a profile (they sign in by email).
 - [ ] The two Google accounts were given a weak password at the owner's request; change it.
 - [ ] Local migration `20261118120000_profiles_username_allow_dot.sql` is recorded remotely as `20261118083721`; rename before any `supabase db push`.
@@ -58,7 +48,7 @@ Open:
 ## Decisions
 
 - `CLAUDE.md` stays a one-line `@AGENTS.md` pointer; write rules into `AGENTS.md`.
-- Security is RLS. The browser uses only the anon key; the service-role key is server-only and used solely by `/api/auth/sign-in`.
+- Security is RLS. The browser uses only the anon key; the server secret key (`DAISY_SUPABASE_SECRET_KEY` on Vercel) is used solely by `/api/auth/sign-in`.
 - Next.js is 16.2.6: read `node_modules/next/dist/docs/` before writing framework code.
 - Credentials: private `.env.local` and `.env.control.local`, Git-ignored; use per project in a child process with an explicit project ref. Never copy values into docs.
 - Hosts keep their own `TASK.md` / `PROJECT_OVERVIEW.md`; compare before copying.
