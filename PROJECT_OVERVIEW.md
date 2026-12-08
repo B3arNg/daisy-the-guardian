@@ -71,7 +71,7 @@ npm start
 
 The Windows host serves the signed-in build on private HTTPS port 8443. The original private `/thu` trial uses browser-local fictional profiles. Account and trial data stay separate. [Owner links and host details](temp-artifact/room-account-sync/report.md)
 
-Local develop integrates the fridge menu, mobile jar picker and device reminders. The three additive migrations await hosted approval. The Windows test room runs at loopback 35841. Its Node minute timer delivered a Calendar reminder through Windows Notification Center on Brave. The phone demo on 3114 serves the accepted offline bundle from `850a66d`. [Phone manifest](temp-artifact/phone-preview/850a66d87f90-20261208-0048/manifest.json) [Combined acceptance](temp-artifact/room-refinements-integration/joint/report.md)
+Local develop integrates the fridge menu, mobile jar picker and device reminders. Hosted reminder push runs from public main `27aa28b` with the guarded minute job. The Windows test room runs at loopback 35841. Its Node minute timer delivered a Calendar reminder through Windows Notification Center on Brave. The phone demo on 3114 serves the accepted offline bundle from `850a66d`. [Phone manifest](temp-artifact/phone-preview/850a66d87f90-20261208-0048/manifest.json) [Combined acceptance](temp-artifact/room-refinements-integration/joint/report.md)
 
 Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` previews room lighting. Use Orca feature worktrees, integrate on `develop` and release from `main` through GitHub and Vercel.
 
