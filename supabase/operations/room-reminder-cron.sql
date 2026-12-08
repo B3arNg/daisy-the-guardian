@@ -2,25 +2,21 @@
 -- and the app at the literal URL below serves /api/reminders/wake.
 --
 -- pg_net grants ALL on net.http_request_queue and net._http_response to PUBLIC, so every SQL role can
--- read, change or add queued requests and read responses. This job therefore sends no credential,
--- no Vault value and no reminder data, and runs every minute regardless of eligibility so the queue
--- does not reveal when reminders fall due. The app authenticates to the database with its own server
--- secret; the database decides due devices, leases and destinations.
-do $$ begin
-  perform cron.unschedule(jobid) from cron.job where jobname in ('daisy-room-reminders', 'daisy-room-reminder-history');
-end $$;
--- The earlier design read a dispatcher bearer from Vault inside this function.
-drop function if exists daisy_push.tick();
-
+-- read, change or add queued requests and read responses. The job therefore queues no credential,
+-- Vault value, reminder, user or endpoint: only the fixed URL, '{}' headers and a '{}' body. The app
+-- authenticates to the database with its own server secret; the database chooses due devices, leases
+-- and destinations.
+--
+-- The guard is the `ready` predicate of daisy_push.claim plus a configured worker hash. Idle, not-yet-due,
+-- leased, backed-off and unconfigured minutes queue nothing. A minute with work queues one wake.
+-- cron.schedule replaces an existing job of the same name and leaves every other job untouched.
 select cron.schedule('daisy-room-reminders', '* * * * *', $job$
   select net.http_post(url := 'https://daisytheguardian.space/api/reminders/wake',
     headers := '{}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 30000)
-$job$);
--- Each run adds a cron.job_run_details row (about 1,440 a day); keep three days.
-select cron.schedule('daisy-room-reminder-history', '17 3 * * *', $job$
-  delete from cron.job_run_details where end_time < now() - interval '3 days'
-    and jobid in (select jobid from cron.job where jobname = 'daisy-room-reminders')
+  where exists (select 1 from daisy_push.settings)
+    and exists (select 1 from daisy_push.devices d where d.next_attempt <= now()
+                and exists (select 1 from daisy_push.due(d)))
 $job$);
 
--- Pause or roll back:
---   select cron.unschedule(jobid) from cron.job where jobname in ('daisy-room-reminders', 'daisy-room-reminder-history');
+-- Pause or roll back (this job only; other jobs and run history stay):
+--   select cron.unschedule('daisy-room-reminders');

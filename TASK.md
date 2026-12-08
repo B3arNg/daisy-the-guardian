@@ -8,15 +8,15 @@ The accepted combined executable is `7e455e0cb6862c55f7fea6c71835dea29c222852`. 
 
 Open decision: approve a real-account origin and its scheduler. The options are the private Windows minute tick while the host is awake or the public origin with Supabase Cron. The three new migrations, real VAPID configuration, hosted job and any public release still need approval. The read-only hosted catalog showed Vault installed and pg_cron and pg_net available to enable. [Activation and rollback](docs/exec-plans/completed/room-reminder-push.md)
 
-## Item 30: credential-free hosted reminder wake
+## Item 30: guarded credential-free hosted reminder wake
 
-pg_net's queue grants `ALL` to `PUBLIC` and cannot be revoked on hosted Daisy, so the minute job now posts a credential-free wake to `/api/reminders/wake`. The app authenticates to the database with its own secret, and the database chooses leased, due, opted-in devices and their destinations. `/dispatch` and the Vault-reading tick are gone. Approach, references, rejected alternatives and the ordered rollout are in [the plan](docs/exec-plans/active/room-reminder-safe-wake.md). The isolated fixture passed 66 checks: [evidence](temp-artifact/safe-sender/report.md).
+pg_net's queue grants `ALL` to `PUBLIC` and cannot be revoked on hosted Daisy, so the one minute job queues a credential-free wake to `/api/reminders/wake` only when a device has due work, using the claim's own due predicate. Idle minutes make no application request. The app authenticates to the database with its own secret; the database chooses leased, due, opted-in devices and their destinations. `/dispatch`, the Vault-reading tick and the history purge are gone. [Plan, cost, rollout and rollback](docs/exec-plans/active/room-reminder-safe-wake.md) · [Fixture evidence, 121 checks](temp-artifact/safe-sender/report.md)
 
 Open:
-- [ ] Coordinator review.
-- [ ] After the item 31 rotation, one release owner deletes the old Vault entries, rotates the worker secret, then schedules the job.
-- [ ] Hosted pg_net/Cron, real FCM through `/wake` and phones remain untested.
-- [ ] Rollback goes only to `dpl_2WmvbHX3QK2bvzsoRzg8dASsZFwL` or a verified post-rotation build.
+- [ ] Item 31's server-only auth binding fix ships first; then re-freeze this candidate on its public baseline and revalidate Preview.
+- [ ] Coordinator release, then one owner rotates the worker secret and schedules the single job.
+- [ ] Hosted pg_net/Cron and phones remain untested.
+- [ ] Roll back only to a verified post-rotation build; pause with `cron.unschedule('daisy-room-reminders')`.
 
 ## Account access on the tailnet
 

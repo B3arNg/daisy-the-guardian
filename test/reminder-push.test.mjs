@@ -101,14 +101,23 @@ test('a wake sends only to database-leased endpoints, finishes every lease and r
   assert.equal(count, 24);
 });
 
-test('concurrent wakes on one instance share one claim; a failed run does not block the next', async () => {
-  let runs = 0, release;
+test('wakes on one instance share one claim and a burst after it does no work for ten seconds', async () => {
+  let runs = 0, release, clock = 1e12;
+  const now = () => clock;
   const gate = new Promise(resolve => { release = resolve; });
   const run = () => { runs++; return gate; };
-  const waits = Array.from({ length: 10 }, () => coalesce(run));
+  const waits = Array.from({ length: 10 }, () => coalesce(run, now));
   release(); await Promise.all(waits);
   assert.equal(runs, 1);
-  await assert.rejects(coalesce(async () => { runs++; throw Error('storage down'); }));
-  await coalesce(async () => { runs++; });
+  clock += 9_999;
+  await Promise.all(Array.from({ length: 50 }, () => coalesce(async () => { runs++; }, now)));
+  assert.equal(runs, 1);
+  // The next scheduled minute runs; a failure cools down the same way and does not block later wakes.
+  clock += 50_001;
+  await assert.rejects(coalesce(async () => { runs++; throw Error('storage down'); }, now));
+  await coalesce(async () => { runs++; }, now);
+  assert.equal(runs, 2);
+  clock += 10_000;
+  await coalesce(async () => { runs++; }, now);
   assert.equal(runs, 3);
 });

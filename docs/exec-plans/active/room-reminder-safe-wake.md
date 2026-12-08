@@ -1,6 +1,6 @@
 # Credential-free hosted reminder wake
 
-Status: implemented and accepted in an isolated local fixture. Hosted scheduling, live sending and the secret rotation it depends on still need owner approval. Production sending stays paused.
+Status: implemented and accepted in an isolated local fixture. Hosted scheduling and live sending need coordinator release. Production sending stays paused.
 
 ## Problem
 
@@ -8,56 +8,61 @@ The earlier hosted design had Supabase Cron read a dispatcher bearer from Vault 
 
 ## Design
 
-1. Supabase Cron runs `daisy-room-reminders` every minute, whether or not anything is due. The job posts `{}` with no headers to the literal `https://daisytheguardian.space/api/reminders/wake`. It reads no Vault value and holds no credential. A daily job keeps three days of `cron.job_run_details`. [Operations SQL](../../../supabase/operations/room-reminder-cron.sql)
-2. `POST /api/reminders/wake` reads nothing from the request. It replaces `/api/reminders/dispatch`, which is removed. [Route](../../../src/app/api/reminders/wake/route.ts)
-3. The server authenticates to the database with its own `ROOM_PUSH_WORKER_SECRET`, using the existing `room_push_claim` and `room_push_finish` RPCs. The database checks that secret against `daisy_push.settings.worker_hash`.
-4. The database selects due, opted-in devices with `daisy_push.due()`. It leases each one for two minutes with `FOR UPDATE SKIP LOCKED`, takes at most 24 per claim, and applies backoff and `Retry-After` in `finish`.
-5. Destinations come only from enrolled device rows. They pass the database allowlist and `isPushDestination` on the server.
-6. The response is an empty `204`, or `503` when the sender is unconfigured or the database refuses it. `net._http_response` therefore stores nothing useful.
-7. The service-worker receipt flow is unchanged. Opt-in, cancellation, sign-out and repeat suppression stay in the database.
+1. One Supabase Cron job, `daisy-room-reminders`, runs every minute inside the database. It queues a request only when there is work: a configured worker hash and at least one device whose `next_attempt` has passed and for which `daisy_push.due()` returns a row. That is the same predicate `room_push_claim` uses, so it covers the valid session, opt-in, the one-hour lateness window, cancellation, leases and backoff. Idle, not-yet-due, leased, backed-off and unconfigured minutes queue nothing and cause no application request. [Operations SQL](../../../supabase/operations/room-reminder-cron.sql)
+2. A minute with work queues exactly one `{}` POST with no headers to the literal `https://daisytheguardian.space/api/reminders/wake`. It reads no Vault value and holds no user data, credential or destination.
+3. `POST /api/reminders/wake` reads nothing from the request. It replaces `/api/reminders/dispatch`, which is removed. [Route](../../../src/app/api/reminders/wake/route.ts)
+4. The server authenticates to the database with its own `ROOM_PUSH_WORKER_SECRET`, using the existing `room_push_claim` and `room_push_finish` RPCs. The database checks that secret against `daisy_push.settings.worker_hash`.
+5. The database leases each due device for two minutes with `FOR UPDATE SKIP LOCKED`, takes at most 24 per claim, and applies backoff and `Retry-After` in `finish`. Destinations come only from enrolled device rows. They pass the database allowlist and `isPushDestination` on the server.
+6. Concurrent wakes on one server instance share one claim. A wake within ten seconds after a claim settles does no work. The VAPID key is validated before the claim, so a bad key burns no lease.
+7. The response is an empty `204`, or `503` when the sender is unconfigured or the database refuses it. `net._http_response` therefore stores nothing useful.
+8. The service-worker receipt flow is unchanged. Opt-in, cancellation, sign-out and repeat suppression stay in the database.
 
-No migration, grant, RLS or new dependency is involved.
+No migration, grant, RLS, history purge or new dependency is involved.
 
 ### Threat outcomes
 
 | Abuse | Outcome |
 |---|---|
-| Read the queue or responses | Only the public wake URL, `{}` and empty bodies are exposed. |
-| Rewrite the queued URL | The attacker receives `{}`. That minute's wake is lost, which affects availability only. |
-| Forge or replay a wake, through the queue or the internet | No credential is needed and nothing from the request is read. The database lease sends each due device at most once. Repeats add no sends. |
-| Supply an endpoint, device or secret in a forged request | These values are ignored. Destinations come only from enrolled rows. |
-| Call the claim RPC directly | It is anon-executable but refused without the secret (`42501`), unchanged from before. |
+| Read the queue or responses | Only the public wake URL, `{}` and empty bodies are exposed. Whether a wake was queued reveals that something was due that minute. |
+| Rewrite the queued URL | The attacker receives `{}`. That minute's wake is lost; the guard queues again next minute while work stays due. |
+| Forge or replay a wake | No credential is needed and nothing from the request is read. Leases send each due device at most once. |
+| Flood `/wake` from the internet | Each instance does at most one claim per ten seconds. A forged wake in the cooldown can delay a real delivery by up to one minute. |
+| Supply an endpoint, device or secret | Ignored. Destinations come only from enrolled rows. |
+| Call the claim RPC directly | It is anon-executable but refused without the secret (`42501`), unchanged. |
 
-Each wake costs at most one claim RPC and 24 provider requests. Provider requests across all wakes are bounded by leases and `next_attempt`. The scheduled job adds about 43,200 Vercel function invocations a month, roughly 4.3% of Hobby's included million.
+### Cost and normal use
 
-Residual risk: a SQL role that can write the queue can delay or suppress wakes. That is denial of service, not a disclosure or an unauthorized send.
+Normal Vercel use is one invocation per minute that has a due device, plus retries. The guard re-queues only after `next_attempt`: 120 s after success while unconfirmed, then backoff from 60 s up to 15 minutes. A household with three reminders a day and two devices makes about 6 wakes a day, roughly 200 a month. An unconditional job would make 43,200 a month. If the sender is misconfigured while work is due, the guard queues at most one wake a minute for that reminder's one-hour window, then stops.
+
+Unsolicited requests to the public route each cost one function invocation, plus one claim RPC at most every ten seconds per instance. They cannot cause provider sends. Vercel Hobby includes free custom Firewall rules and one rate-limit rule. Hobby pauses the project at its included limits instead of billing overage. A per-IP rate-limit rule on `POST /api/reminders/wake` would block floods without affecting the scheduler's one request a minute. It is an optional owner platform step, not a release requirement. [Vercel Firewall](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) · [Hobby limits](https://vercel.com/docs/limits)
 
 ## Alternatives considered
 
 - **Supabase's documented Cron → Edge Function recipe.** It places a Vault-held key in pg_net headers, and those headers are readable by `PUBLIC`. Rejected. [Scheduling Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions)
 - **Building and signing Web Push requests in SQL through pg_net.** The VAPID JWT and the endpoint would sit in the queue, enabling about an hour of unauthorized sends. pgcrypto also lacks ECDSA. Rejected.
-- **Vercel Cron.** Hobby schedules at most once a day, so a per-minute schedule needs a paid Pro plan. [Vercel cron limits](https://vercel.com/docs/cron-jobs/usage-and-pricing)
-- **A third-party signed scheduler, such as QStash.** It breaks the requirement that Supabase does the scheduling and adds a vendor and cost decision. It remains an alternative if a signed wake is ever required.
-- **Optional hardening.** A free Vercel Firewall rate-limit rule on `/api/reminders/wake` is an owner platform step. The design does not depend on it.
+- **An unconditional every-minute wake.** Simpler, but it makes about 43,200 application requests a month while idle. Rejected in review.
+- **Vercel Cron.** Hobby schedules at most once a day. [Vercel cron limits](https://vercel.com/docs/cron-jobs/usage-and-pricing)
+- **A third-party signed scheduler, such as QStash.** It adds a vendor and a cost decision. It remains an alternative if a signed wake is ever required.
 
-## Rollout (one release owner, after the item 31 rotation)
+## Rollout (one release owner, after coordinator release)
 
-1. Review and release the tested candidate through the normal process: Preview with its own database and keys first, then production. Keep `dpl_2WmvbHX3QK2bvzsoRzg8dASsZFwL` (f9fd3ee, built with current credentials) as the safe production baseline.
-2. In a trusted SQL session, unschedule any old Daisy reminder job. Look up `room_push_dispatch_url` and `room_push_worker_secret` by name in `vault.secrets`, without selecting decrypted values, and delete both if present. Confirm `daisy_push.tick` is absent.
-3. Generate a new random worker secret of at least 32 characters, for example `node -e "console.log(require('crypto').randomBytes(40).toString('hex'))"`. Keep the existing VAPID pair, because a new pair would invalidate enrolled subscriptions. Set the secret only as Vercel's server-only `ROOM_PUSH_WORKER_SECRET`. Store its SHA-256 in `daisy_push.settings` in the same change window, then redeploy.
-4. Verify the old secret is refused: `room_push_claim` returns `42501`, and `/api/reminders/dispatch` returns 404 on the new deployment.
-5. Apply the operations SQL with the trusted scheduler role. Confirm `cron.job` shows only the two Daisy jobs and that their commands carry no credential.
-6. Exercise one opted-in test device: Calendar → Clock → closed tab → native notification → click. Check that `net._http_response` shows empty `204` rows.
-7. Optionally add the Vercel Firewall rate-limit rule.
+1. Release the reviewed candidate through Preview with its own isolated database and keys, then production, on top of the current verified public baseline.
+2. In a trusted SQL session, check that `cron.job` has no other Daisy reminder job and that `daisy_push.tick` is absent. If `room_push_dispatch_url` or `room_push_worker_secret` exist in `vault.secrets`, look them up by name only and delete them.
+3. Generate a new random worker secret of at least 32 characters. Keep the existing VAPID pair, because a new pair invalidates enrolled subscriptions. Set the secret only as Vercel's server-only `ROOM_PUSH_WORKER_SECRET`, store its SHA-256 in `daisy_push.settings` in the same change window, then redeploy.
+4. Check that `/api/reminders/dispatch` returns 404 and that an empty-minute dry run of the guard query returns no row.
+5. Apply the operations SQL with the scheduler role. Confirm `cron.job` has one Daisy job, owned by that role, with no credential in its command. Leave every other job and all run history untouched.
+6. Confirm idle minutes in `cron.job_run_details` succeed with no new `net._http_response` row. Then one opted-in test device: Calendar, closed tab, native notification, click.
+7. Optionally add the Vercel rate-limit rule.
 
 ## Pause and rollback
 
-- **Pause:** `select cron.unschedule(jobid) from cron.job where jobname in ('daisy-room-reminders', 'daisy-room-reminder-history');`. Clearing `daisy_push.settings` also stops every sender.
-- **Roll back the app:** move only to `dpl_2WmvbHX3QK2bvzsoRzg8dASsZFwL`, or to a verified post-rotation build of reviewed source with current bindings. Never move to a pre-rotation deployment or restore pre-rotation credentials. Once the worker secret has been rotated, the baseline's `/dispatch` route only holds a refused secret, so rolling back cannot re-enable the unsafe path. Keep the job unscheduled after a rollback.
-- **Preserve:** the additive tables, VAPID backup and user rows.
+- **Pause:** `select cron.unschedule('daisy-room-reminders');`. This removes only this job; other jobs and run history stay. Clearing `daisy_push.settings` also stops every sender.
+- **Restore:** re-run the operations SQL. `cron.schedule` replaces the job by name.
+- **Roll back the app:** only to a verified deployment built with the current, rotated credentials, currently `dpl_2WmvbHX3QK2bvzsoRzg8dASsZFwL` (`f9fd3ee`) or the newer verified item 31 baseline. Never move an alias to a pre-rotation build; those embed retired keys. After the worker secret is rotated, an older build's `/dispatch` route cannot claim. Unschedule the job before an app rollback.
+- **Preserve:** the additive tables, VAPID backup, subscriptions and user rows.
 
 ## Evidence
 
-The local fixture covered surface, opt-in, cancel, cross-account, duplicate, queue-tamper, secret-scan, retry, sign-out, rotation and natural minute-cron scenarios: 66 checks. It used PostgreSQL 17, GoTrue 2.199, PostgREST 16.7 and `next start`. pg_net and pg_cron were stand-ins that copy pg_net's PUBLIC grants. [Report](../../../temp-artifact/safe-sender/report.md)
+The isolated fixture passed 121 checks. It used PostgreSQL 17.11, GoTrue 2.199 with an ES256 signing key and no HS256 acceptance, PostgREST 16.7, publishable and secret API keys, and `next start`. The job ran as a non-superuser `BYPASSRLS` owner, matching the hosted scheduler role. Covered cases: current-key binding and secret scan of the client bundle; idle, opted-out, not-yet-due, cancelled, late, leased, backed-off, expired-session and unconfigured minutes queuing nothing; one wake and one send for a due minute; overlapping, repeated and retried ticks; invalid configuration failing closed; queue tampering; cooldown; and scoped rollback. pg_cron, pg_net and the API gateway were stand-ins that copy pg_net's PUBLIC grants and run each job as its owner. [Report](../../../temp-artifact/safe-sender/report.md)
 
-Not yet tested: real pg_net and hosted Cron, real FCM through `/wake`, and phones.
+Not yet tested: real pg_net and hosted Cron, phones.
