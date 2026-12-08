@@ -46,12 +46,14 @@ Unsolicited requests to the public route each cost one function invocation, plus
 
 ## Rollout (one release owner, after coordinator release)
 
-1. Release the reviewed candidate through Preview with its own isolated database and keys, then production, on top of the current verified public baseline.
-2. In a trusted SQL session, check that `cron.job` has no other Daisy reminder job and that `daisy_push.tick` is absent. If `room_push_dispatch_url` or `room_push_worker_secret` exist in `vault.secrets`, look them up by name only and delete them.
-3. Generate a new random worker secret of at least 32 characters. Keep the existing VAPID pair, because a new pair invalidates enrolled subscriptions. Set the secret only as Vercel's server-only `ROOM_PUSH_WORKER_SECRET`, store its SHA-256 in `daisy_push.settings` in the same change window, then redeploy.
-4. Check that `/api/reminders/dispatch` returns 404 and that an empty-minute dry run of the guard query returns no row.
-5. Apply the operations SQL with the scheduler role. Confirm `cron.job` has one Daisy job, owned by that role, with no credential in its command. Leave every other job and all run history untouched.
-6. Confirm idle minutes in `cron.job_run_details` succeed with no new `net._http_response` row. Then one opted-in test device: Calendar, closed tab, native notification, click.
+The sender stays paused until step 5. A deployed `/wake` can only claim when the server's secret matches `daisy_push.settings.worker_hash`, so the new secret goes to Vercel before the merge and its hash goes to the database last.
+
+1. Release the reviewed candidate through Preview with its own isolated database and keys, on top of the current verified public baseline.
+2. Before merging, generate a new random worker secret of at least 32 characters and set it only as Vercel's production, sensitive, server-only `ROOM_PUSH_WORKER_SECRET`. Keep the existing VAPID pair, because a new pair invalidates enrolled subscriptions.
+3. Merge and let production deploy. Check both aliases, username sign-in and that `/api/reminders/dispatch` returns 404. `POST /api/reminders/wake` must answer `503`: the hash does not match yet, so nothing is leased or sent.
+4. In a trusted SQL session, check that `cron.job` has no other Daisy reminder job and that `daisy_push.tick` is absent. If `room_push_dispatch_url` or `room_push_worker_secret` exist in `vault.secrets`, look them up by name only and delete them. A dry run of the guard query must return no row in an empty minute.
+5. Unpause in one change window: store the new secret's SHA-256 in `daisy_push.settings`, then apply the operations SQL with the scheduler role. Confirm `cron.job` has one Daisy job, owned by that role, with no credential in its command. Leave every other job and all run history untouched.
+6. Confirm idle minutes in `cron.job_run_details` succeed with no new `net._http_response` row. Send the idle transport probe only right after a guard check returns no row. Then one opted-in test device: Calendar, closed tab, native notification, click.
 7. Optionally add the Vercel rate-limit rule.
 
 ## Pause and rollback
