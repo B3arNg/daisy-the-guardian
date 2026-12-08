@@ -1,6 +1,6 @@
 # Credential-free hosted reminder wake
 
-Status: implemented and accepted in an isolated local fixture. Hosted scheduling and live sending need coordinator release. Production sending stays paused.
+Status: public RC `23c56b6` on `6efa6db` passed its Preview and a native Windows delivery. Hosted scheduling and live sending need coordinator release. Production sending stays paused.
 
 ## Problem
 
@@ -58,11 +58,13 @@ Unsolicited requests to the public route each cost one function invocation, plus
 
 - **Pause:** `select cron.unschedule('daisy-room-reminders');`. This removes only this job; other jobs and run history stay. Clearing `daisy_push.settings` also stops every sender.
 - **Restore:** re-run the operations SQL. `cron.schedule` replaces the job by name.
-- **Roll back the app:** only to a verified deployment built with the current, rotated credentials, currently `dpl_2WmvbHX3QK2bvzsoRzg8dASsZFwL` (`f9fd3ee`) or the newer verified item 31 baseline. Never move an alias to a pre-rotation build; those embed retired keys. After the worker secret is rotated, an older build's `/dispatch` route cannot claim. Unschedule the job before an app rollback.
+- **Roll back the app:** only to a verified deployment built with the current, rotated credentials, currently the auth-fixed `dpl_CgGXom8m7R9Zj7akz2cSrv8p91B4` (`6efa6db`). Never move an alias to a pre-rotation build; those embed retired keys. After the worker secret is rotated, an older build's `/dispatch` route cannot claim. Unschedule the job before an app rollback.
 - **Preserve:** the additive tables, VAPID backup, subscriptions and user rows.
 
 ## Evidence
 
 The isolated fixture passed 121 checks. It used PostgreSQL 17.11, GoTrue 2.199 with an ES256 signing key and no HS256 acceptance, PostgREST 16.7, publishable and secret API keys, and `next start`. The job ran as a non-superuser `BYPASSRLS` owner, matching the hosted scheduler role. Covered cases: current-key binding and secret scan of the client bundle; idle, opted-out, not-yet-due, cancelled, late, leased, backed-off, expired-session and unconfigured minutes queuing nothing; one wake and one send for a due minute; overlapping, repeated and retried ticks; invalid configuration failing closed; queue tampering; cooldown; and scoped rollback. pg_cron, pg_net and the API gateway were stand-ins that copy pg_net's PUBLIC grants and run each job as its owner. [Report](../../../temp-artifact/safe-sender/report.md)
+
+The Git-linked Preview of RC `23c56b6` passed 21 checks against an isolated Sandbox backend (ES256 GoTrue, PostgREST with JWKS, branch-only publishable and secret keys): synthetic username sign-in, legacy-key refusal, idle and due guard states, cancellation and sign-out suppression, and six concurrent wakes making one real FCM claim. On Windows Brave, one guarded wake per due minute reached real FCM, the OS notification arrived 0.9 s after due with no tab open, and its tile opened the due slip. A fixture secret mismatch answered 503 with no lease or send.
 
 Not yet tested: real pg_net and hosted Cron, phones.

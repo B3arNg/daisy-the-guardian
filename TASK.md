@@ -10,13 +10,15 @@ Open decision: approve a real-account origin and its scheduler. The options are 
 
 ## Item 30: guarded credential-free hosted reminder wake
 
-pg_net's queue grants `ALL` to `PUBLIC` and cannot be revoked on hosted Daisy, so the one minute job queues a credential-free wake to `/api/reminders/wake` only when a device has due work, using the claim's own due predicate. Idle minutes make no application request. The app authenticates to the database with its own secret; the database chooses leased, due, opted-in devices and their destinations. `/dispatch`, the Vault-reading tick and the history purge are gone. [Plan, cost, rollout and rollback](docs/exec-plans/active/room-reminder-safe-wake.md) · [Fixture evidence, 121 checks](temp-artifact/safe-sender/report.md)
+pg_net's queue grants `ALL` to `PUBLIC` and cannot be revoked on hosted Daisy, so the one minute job queues a credential-free wake to `/api/reminders/wake` only when a device has due work, using the claim's own due predicate. Idle minutes make no application request. The app authenticates to the database with its own secret; the database chooses leased, due, opted-in devices and their destinations. `/dispatch`, the Vault-reading tick and the history purge are gone. [Plan, cost, rollout and rollback](docs/exec-plans/active/room-reminder-safe-wake.md) · [Evidence](temp-artifact/safe-sender/report.md)
+
+Public RC `23c56b6` (tree `c53def1`) sits on public main `6efa6db` (auth fix) as draft [PR #5](https://github.com/B3arNg/daisy-the-guardian/pull/5). Its Git-linked Preview `dpl_2vT8ZD7QybuVLaQvsMUMSXrRjTda` passed 21/21 against an isolated ES256 backend with branch-only keys. A real Windows notification arrived 0.9 s after due and its tile opened the due slip. 121 fixture checks passed. pg_cron/pg_net were stand-ins.
 
 Open:
-- [ ] Item 31's server-only auth binding fix ships first; then re-freeze this candidate on its public baseline and revalidate Preview.
-- [ ] Coordinator release, then one owner rotates the worker secret and schedules the single job.
-- [ ] Hosted pg_net/Cron and phones remain untested.
-- [ ] Roll back only to a verified post-rotation build; pause with `cron.unschedule('daisy-room-reminders')`.
+- [ ] Coordinator review of PR #5; production sender stays paused until then.
+- [ ] After release: one owner rotates the worker secret, deploys, then schedules the single job; check hosted empty minutes and an idle probe.
+- [ ] Merge this branch into canonical develop once its uncommitted coordination edits are settled (fast-forward ready).
+- [ ] Pre-sender rollback: `dpl_CgGXom8m7R9Zj7akz2cSrv8p91B4`; pause with `cron.unschedule('daisy-room-reminders')`.
 
 ## Account access on the tailnet
 
