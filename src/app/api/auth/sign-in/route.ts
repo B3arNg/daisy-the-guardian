@@ -2,20 +2,31 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { isRateLimited } from '../../../../lib/rate-limit';
 import { RATE_LIMITED_MESSAGE, SIGN_IN_FAILED_MESSAGE, signInOnServer } from '../../../../lib/server-sign-in';
+import { selectServerSupabaseKey } from '../../../../lib/server-supabase-key';
 
 // Username sign-in. The email behind a username stays on the server; the browser gets session
 // tokens only for the right password and hands them to supabase.auth.setSession.
-// Needs SUPABASE_SERVICE_ROLE_KEY (server-only, never NEXT_PUBLIC_) to read public.profiles.
+// Reads public.profiles with a server-only Supabase secret key chosen by
+// selectServerSupabaseKey (DAISY_SUPABASE_SECRET_KEY on Vercel; never NEXT_PUBLIC_).
 // Email sign-in stays in the browser.
 
 const clientOptions = { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } };
 
-function env() {
+type Config = { url: string; anonKey: string; serverKey: string };
+
+function env(): Config | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !anonKey || !serviceRoleKey) return null;
-  return { url, anonKey, serviceRoleKey };
+  if (!url || !anonKey) {
+    console.error('[sign-in] Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY.');
+    return null;
+  }
+  const selected = selectServerSupabaseKey(process.env);
+  if (!selected.ok) {
+    console.error(`[sign-in] ${selected.reason}`);
+    return null;
+  }
+  return { url, anonKey, serverKey: selected.key };
 }
 
 function json(body: unknown, status: number) {
@@ -24,10 +35,7 @@ function json(body: unknown, status: number) {
 
 export async function POST(request: NextRequest) {
   const config = env();
-  if (!config) {
-    console.error('[sign-in] Missing NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY or SUPABASE_SERVICE_ROLE_KEY.');
-    return json({ error: SIGN_IN_FAILED_MESSAGE }, 500);
-  }
+  if (!config) return json({ error: SIGN_IN_FAILED_MESSAGE }, 500);
 
   const input = await request.json().catch(() => null);
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
@@ -36,7 +44,7 @@ export async function POST(request: NextRequest) {
     return json({ error: RATE_LIMITED_MESSAGE }, 429);
   }
 
-  const admin = createClient(config.url, config.serviceRoleKey, clientOptions);
+  const admin = createClient(config.url, config.serverKey, clientOptions);
 
   const result = await signInOnServer(input, {
     findEmailByUsername: async name => {

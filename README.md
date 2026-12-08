@@ -15,7 +15,7 @@ npm run build
 npm run art     # re-export art/*.aseprite to public/game (needs Aseprite; set ASEPRITE)
 ```
 
-Create `.env.local` (Git-ignored) with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY` (used only by `/api/auth/sign-in` for username sign-in). Never commit or expose these values.
+Create `.env.local` (Git-ignored) with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and a server-only Supabase secret key (`sb_secret_…`) in `DAISY_SUPABASE_SECRET_KEY`, used only by `/api/auth/sign-in` for username sign-in. Locally, `SUPABASE_SERVICE_ROLE_KEY` is still accepted as a fallback. On Vercel, the route reads only `DAISY_SUPABASE_SECRET_KEY`; the Supabase integration manages `SUPABASE_SERVICE_ROLE_KEY` there. Set it per environment and keep production keys out of Preview. Never commit or expose these values.
 
 ## Docs
 
