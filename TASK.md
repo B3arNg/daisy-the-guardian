@@ -21,12 +21,6 @@ Open:
 
 The signed-in room on private HTTPS port 8443 uses hosted account storage for Diary, calendar, clock and all three jars. The original `/thu?hour=14` trial keeps its browser-local data. The approved migrations and their three matching history rows committed together on `tyqvfgvxoiwkwrckzanu` in transaction `2063`. [Owner instructions](temp-artifact/room-account-sync/report.md) · [Hosted receipt](temp-artifact/room-account-sync/hosted-activation/receipt.md)
 
-## Account features (change name, change password, forgot password)
-
-Built on `B3arNg/feature-account-enhancements`; 98 tests, tsc, lint and build pass. [Plan, decisions and release needs](docs/exec-plans/active/account-enhancements.md)
-- [x] Migration `20261209100000` applied to production 2026-12-09 (owner approved, additive, rollback in `temp-artifact/account/`); tested with throwaway accounts, now deleted.
-- [ ] Code not released. Needs the `/reset-password` Auth redirect allow-list entry and custom SMTP.
-
 ## Local integration
 
 - The canonical Windows checkout is `D:/Code/daisy-the-guardian` on `develop`. The room redesign, open wheel and draggable standing lampshade are integrated local changes.
@@ -54,7 +48,7 @@ Open:
 ## Decisions
 
 - `CLAUDE.md` stays a one-line `@AGENTS.md` pointer; write rules into `AGENTS.md`.
-- Security is RLS. The browser uses only the anon key; the server secret key (`DAISY_SUPABASE_SECRET_KEY` on Vercel) is used only by username lookups (sign-in, forgot-password).
+- Security is RLS. The browser uses only the anon key; the server secret key (`DAISY_SUPABASE_SECRET_KEY` on Vercel) is used solely by `/api/auth/sign-in`.
 - Next.js is 16.2.6: read `node_modules/next/dist/docs/` before writing framework code.
 - Credentials: private `.env.local` and `.env.control.local`, Git-ignored; use per project in a child process with an explicit project ref. Never copy values into docs.
 - Hosts keep their own `TASK.md` / `PROJECT_OVERVIEW.md`; compare before copying.
