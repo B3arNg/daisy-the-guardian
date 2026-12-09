@@ -146,6 +146,15 @@
   .home-shortcut { flex-direction: column; }
 }
 
+/* Guest sign-in button: keeps its label at phone width, it is the way into an account. */
+.home-signin {
+  display: flex; align-items: center; gap: 7px; min-width: 44px; min-height: 44px; padding: 0 10px; cursor: pointer;
+  border: 1px solid var(--wood-100); border-radius: 3px; color: var(--cream); font-size: 20px; white-space: nowrap;
+}
+.home-signin:hover, .home-signin:active { background: var(--wood-900); }
+.home-signin svg { flex: none; }
+.guest-move .paper-choice { margin-top: 6px; }
+
 /* Name tag that opens the account card (name and password). */
 .home-account {
   display: flex; align-items: center; gap: 7px; min-width: 44px; min-height: 44px; padding: 0 10px; cursor: pointer;

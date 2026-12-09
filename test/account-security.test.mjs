@@ -169,6 +169,19 @@ test('forgot password: an unknown username sends nothing and a failing send is s
   assert.doesNotMatch(logged.join('\n'), /daisy|smtp down/);
 });
 
+test('forgot password: a username-only account answers the same and nothing is mailed to its placeholder', async () => {
+  const deps = resetDeps({
+    findEmailByUsername: async name => (name === 'nomail' ? 'u1@noemail.daisy.invalid' : 'daisy@example.com'),
+    canMail: email => !email.endsWith('.invalid'),
+  });
+  const placeholder = planPasswordReset({ identifier: 'nomail' }, deps);
+  const normal = planPasswordReset({ identifier: 'daisy' }, deps);
+  assert.deepEqual(placeholder.response, normal.response);
+  await placeholder.task();
+  await normal.task();
+  assert.deepEqual(deps.sent, ['daisy@example.com']);
+});
+
 test('forgot password: malformed requests are 400 and send no task', () => {
   for (const input of [null, {}, { identifier: '' }, { identifier: '   ' }, { identifier: 5 }, { identifier: 'x'.repeat(300) }]) {
     const plan = planPasswordReset(input, resetDeps());

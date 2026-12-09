@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react';
 import { supabase } from '../../utils/supabase';
 import { parseUsername } from '../../lib/username';
 import { PASSWORD_MIN_LENGTH, passwordIssue } from '../../lib/account-security';
+import GuestMoveCard from './GuestMoveCard';
 import {
   PASSWORD_HINT_VI, USERNAME_HINT_VI, accountCodeVi, passwordIssueVi, readUsernameChange, usernameChangeMessageVi,
 } from '../../lib/auth-messages';
@@ -17,17 +18,86 @@ function Notice({ id, note }: { id: string; note: Note }) {
     : <p id={id} role="status" className="diary-saved">{note.text}</p>;
 }
 
-/** Account settings on the guest card: sign-in name and password. Offline trial rooms never mount it. */
-export default function AccountPanel({ loginName, onUsernameChanged }: {
+/** Account settings on the guest card: sign-in name, password, email and guest data. Guest and offline rooms never mount it. */
+export default function AccountPanel({ userId, loginName, email, onUsernameChanged, onMoved }: {
+  userId: string;
   /** The saved sign-in name, or null for an account that has none yet (for example Google). */
   loginName: string | null;
+  /** The real and pending email; `current` is null for a username-only account. Undefined hides the email section. */
+  email?: { current: string | null; pending: string | null };
   onUsernameChanged: (name: string) => void;
+  /** Guest data from this device was copied into the account. */
+  onMoved: () => void;
 }) {
   const ids = useId();
   return <div className="clock-panel account-panel">
+    <GuestMoveCard userId={userId} onMoved={onMoved} />
     <NameForm ids={ids} loginName={loginName} onUsernameChanged={onUsernameChanged} />
     <PasswordForm ids={ids} />
+    {email && <EmailForm ids={ids} current={email.current} pending={email.pending} />}
   </div>;
+}
+
+function EmailForm({ ids, current, pending }: { ids: string; current: string | null; pending: string | null }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<Note>(null);
+  const [sentTo, setSentTo] = useState<string | null>(pending);
+  const submitting = useRef(false);
+
+  if (current) {
+    return <section className="clock-form account-section" aria-labelledby={ids + 'em-title'}>
+      <h3 id={ids + 'em-title'} className="account-title">Email</h3>
+      <p className="clock-scope">Email của thẻ: <strong>{current}</strong>. Quên mật khẩu thì Daisy gửi thư đặt lại vào đó.</p>
+    </section>;
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (submitting.current) return;
+    if (!email.trim() || !password) { setNote({ kind: 'error', text: accountCodeVi('missing') }); return; }
+    submitting.current = true;
+    setBusy(true);
+    setNote(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { setNote({ kind: 'error', text: accountCodeVi('unauthorized') }); return; }
+      const response = await fetch('/api/account/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ email, currentPassword: password }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.ok) {
+        setNote({ kind: 'error', text: accountCodeVi(result?.code, result?.reason) });
+        return;
+      }
+      setSentTo(email.trim().toLowerCase());
+      setEmail(''); setPassword('');
+    } catch {
+      setNote({ kind: 'error', text: 'Không kết nối được. Kiểm tra mạng rồi thử lại nhé.' });
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  const bad = note?.kind === 'error' || undefined;
+  return <form noValidate onSubmit={submit} className="clock-form account-section" aria-labelledby={ids + 'em-title'}>
+    <h3 id={ids + 'em-title'} className="account-title">Thêm email</h3>
+    <p className="clock-scope"><strong>Thẻ này chưa có email nên chưa lấy lại được mật khẩu nếu bạn quên.</strong> Thêm email để Daisy gửi thư đặt lại mật khẩu khi cần. Daisy chỉ dùng địa chỉ sau khi bạn mở thư và bấm xác nhận.</p>
+    {sentTo && <p className="diary-saved" role="status">Daisy đã gửi thư xác nhận tới {sentTo}. Mở thư và bấm liên kết để xong. Tới lúc đó email này chưa được dùng.</p>}
+    <label htmlFor={ids + 'em'}>Email</label>
+    <input id={ids + 'em'} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+      value={email} disabled={busy} aria-invalid={bad} aria-describedby={ids + 'em-note'}
+      onChange={e => { setEmail(e.target.value); setNote(null); }} />
+    <label htmlFor={ids + 'em-pw'}>Mật khẩu hiện tại</label>
+    <input id={ids + 'em-pw'} type="password" autoComplete="current-password" value={password} disabled={busy} aria-invalid={bad}
+      onChange={e => { setPassword(e.target.value); setNote(null); }} />
+    <Notice id={ids + 'em-note'} note={note} />
+    <button type="submit" className="px-btn" disabled={busy}>{busy ? 'Đang gửi…' : sentTo ? 'Gửi lại tới email khác' : 'Gửi thư xác nhận'}</button>
+  </form>;
 }
 
 function NameForm({ ids, loginName, onUsernameChanged }: { ids: string; loginName: string | null; onUsernameChanged: (name: string) => void }) {

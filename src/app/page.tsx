@@ -6,6 +6,12 @@ import { initialAuthRedirect, supabase } from '../utils/supabase';
 import Auth from '../components/Auth';
 import ResetPassword from '../components/ResetPassword';
 import DaisyHome from '../components/room/DaisyHome';
+import GuestRoom from '../components/room/GuestRoom';
+import { realEmail } from '../lib/placeholder-email';
+import { signInRequired } from '../lib/sign-in-required';
+
+// Build-time switch (see docs/exec-plans/active/guest-mode.md): off lets anyone walk in as a guest.
+const SIGN_IN_REQUIRED = signInRequired(process.env.NEXT_PUBLIC_DAISY_REQUIRE_SIGN_IN);
 
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
@@ -61,10 +67,13 @@ export default function Home() {
   // with its recovery session; it goes to the new-password form instead.
   if (initialAuthRedirect.recovery || initialAuthRedirect.error === 'otp_expired') return <ResetPassword />;
 
-  if (!session) return <Auth />;
+  if (!session) return SIGN_IN_REQUIRED ? <Auth /> : <GuestRoom />;
 
   const loginName = profile?.name ?? null;
-  const username = loginName || session.user.email?.split('@')[0] || 'bạn';
+  // A username-only account's email is an internal placeholder: never greet by it.
+  const current = realEmail(session.user.email);
+  const username = loginName || current?.split('@')[0] || 'bạn';
   return <DaisyHome key={session.user.id} userId={session.user.id} username={username} loginName={loginName}
+    accountEmail={{ current, pending: realEmail(session.user.new_email) }}
     onUsernameChanged={name => setProfile({ userId: session.user.id, name })} />;
 }

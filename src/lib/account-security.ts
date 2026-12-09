@@ -105,6 +105,11 @@ export interface PasswordResetDeps {
   /** Asks Supabase Auth to mail a recovery link; Supabase itself answers the same for unknown emails. */
   sendRecoveryEmail(email: string): Promise<void>;
   isLimited(key: string): boolean;
+  /**
+   * False for an address that can never receive mail (the placeholder of a username-only
+   * account): nothing is sent and the response is the same as for any other request.
+   */
+  canMail?(email: string): boolean;
 }
 
 export interface PasswordResetPlan {
@@ -132,7 +137,7 @@ export function planPasswordReset(input: unknown, deps: PasswordResetDeps): Pass
     task: async () => {
       try {
         const email = identifier.includes('@') ? identifier : await deps.findEmailByUsername(identifier);
-        if (email) await deps.sendRecoveryEmail(email);
+        if (email && (deps.canMail?.(email) ?? true)) await deps.sendRecoveryEmail(email);
       } catch (error) {
         // Never log the identifier or email: both are personal data.
         console.error('[password-reset] could not send:', error instanceof Error ? error.name : 'unknown error');

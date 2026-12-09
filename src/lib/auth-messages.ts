@@ -34,6 +34,11 @@ const CODES: Record<string, string> = {
   wrong_current_password: 'Mật khẩu hiện tại chưa đúng.',
   same_password: 'Mật khẩu mới phải khác mật khẩu cũ.',
   rate_limited: 'Thử nhiều lần quá rồi. Đợi vài phút rồi thử lại nhé.',
+  invalid_username: `Tên chưa hợp lệ. ${USERNAME_HINT_VI}`,
+  username_taken: 'Tên này có người dùng rồi. Chọn tên khác nhé.',
+  created_not_signed_in: 'Thẻ làm xong rồi! Bạn vào nhà bằng tên và mật khẩu vừa chọn nhé.',
+  invalid_email: 'Email chưa đúng định dạng.',
+  has_email: 'Tài khoản này đã có email rồi.',
   failed: 'Chưa làm được. Thử lại sau một chút nhé.',
 };
 

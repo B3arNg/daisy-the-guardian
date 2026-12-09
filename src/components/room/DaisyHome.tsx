@@ -13,6 +13,8 @@ import FridgePanel from './FridgePanel';
 import CalendarPanel from './CalendarPanel';
 import ClockPanel, { DueSlip } from './ClockPanel';
 import AccountPanel from './AccountPanel';
+import AuthForm from '../AuthForm';
+import GuestMoveCard, { guestMoveWaiting } from './GuestMoveCard';
 import { useRoomReminders } from '../../hooks/useRoomReminders';
 import { useReminderDevice } from '../../hooks/useReminderDevice';
 import { clearReminderReturn, opensReminders } from '../../lib/reminder-destination';
@@ -44,16 +46,27 @@ function clock(hourOverride: number | null, at = new Date()) {
 }
 
 
-type RoomPanel = HotspotId | JarId | 'jars' | 'account';
-const PANEL_ICON: Record<HotspotId | 'jars' | 'account', IconName> = { diary: 'book', fridge: 'fridge', calendar: 'calendar', clock: 'clock', jars: 'jar', account: 'heart' };
+type RoomPanel = HotspotId | JarId | 'jars' | 'account' | 'signin' | 'move';
+const PANEL_ICON: Record<HotspotId | 'jars' | 'account' | 'signin' | 'move', IconName> = {
+  diary: 'book', fridge: 'fridge', calendar: 'calendar', clock: 'clock', jars: 'jar', account: 'heart', signin: 'heart', move: 'heart',
+};
 
-export default function DaisyHome({ userId, username, offline = false, loginName = null, onUsernameChanged }: {
+export default function DaisyHome({ userId, username, offline: trial = false, guest, loginName = null, accountEmail, onUsernameChanged }: {
   userId: string; username: string; offline?: boolean;
+  /**
+   * Set for someone who has not signed in: the room runs on this browser's own storage, with no
+   * account calls, and the door becomes a sign-in button. `persistent` is false when the browser
+   * refused to keep data, so it only lasts until the tab closes.
+   */
+  guest?: { persistent: boolean };
   /** The saved sign-in name; null when the account has none. */
   loginName?: string | null;
+  /** The account's real and pending email; `current` is null for a username-only account. */
+  accountEmail?: { current: string | null; pending: string | null };
   /** Account settings (name, password) open from the name tag when this is provided and the room is not the offline trial. */
   onUsernameChanged?: (name: string) => void;
 }) {
+  const offline = trial || !!guest;
   const reduced = usePrefersReducedMotion();
   const hourOverride = useHourOverride();
   const [deviceNow, setDeviceNow] = useState(() => new Date());
@@ -63,7 +76,12 @@ export default function DaisyHome({ userId, username, offline = false, loginName
   const [leaving, setLeaving] = useState(false);
   const [exitError, setExitError] = useState(false);
   const slip = reminders.due && <DueSlip key={reminders.due.id} row={reminders.due} reminders={reminders} />;
-  const [panel, setPanel] = useState<RoomPanel | null>(() => !offline && opensReminders() ? 'clock' : null);
+  const [panel, setPanel] = useState<RoomPanel | null>(() => {
+    if (offline) return null;
+    if (opensReminders()) return 'clock';
+    // Signed in on a browser that holds guest data: offer to bring it into the account.
+    return onUsernameChanged && guestMoveWaiting(userId) ? 'move' : null;
+  });
   const [backToJar, setBackToJar] = useState<JarId | null>(null);
   useEffect(() => { if (!offline) clearReminderReturn(); }, [offline]);
   const slips = useIdeaSlips(userId);
@@ -140,6 +158,8 @@ export default function DaisyHome({ userId, username, offline = false, loginName
     setPanel(null);
     setDrawn(null);
   }, []);
+  // Guest data now lives in the account: reload what this visit already loaded from the (then empty) account.
+  const afterMove = useCallback(() => { void reminders.refresh(); void slips.refresh(); }, [reminders, slips]);
   const onPet = (sleeping: boolean) => say(pickLine(sleeping ? SLEEP_LINES : PET_LINES));
   async function leave() {
     setLeaving(true); setExitError(false);
@@ -157,7 +177,9 @@ export default function DaisyHome({ userId, username, offline = false, loginName
       <header className="home-hud" style={{ maxWidth: stageWidth || undefined }}>
         <div className="home-name">
           <h1 className="font-display">Nhà của Daisy</h1>
-          {!offline && onUsernameChanged
+          {guest
+            ? <span className="home-guest">Khách</span>
+            : !offline && onUsernameChanged
             ? <button type="button" className="home-account" onClick={() => open('account')} aria-haspopup="dialog"
                 aria-label={`Thẻ khách quen của ${username}: đổi tên, đổi mật khẩu`} title="Đổi tên, đổi mật khẩu">
                 <PixelIcon name="heart" size={2} /><span className="home-guest" aria-hidden>{username}</span>
@@ -165,9 +187,14 @@ export default function DaisyHome({ userId, username, offline = false, loginName
             : <span className="home-guest">{username}</span>}
         </div>
         {exitError && <span role="alert">Chưa đăng xuất được. Bạn thử lại nhé.</span>}
-        <button type="button" disabled={leaving} onClick={() => void leave()} className="home-exit" aria-label="Ra ngoài (đăng xuất)" title="Đăng xuất trên thiết bị này">
-          <PixelIcon name="door" size={2} /><span aria-hidden>Ra ngoài</span>
-        </button>
+        {guest
+          ? <button type="button" onClick={() => open('signin')} className="home-signin" aria-haspopup="dialog"
+              title="Đăng nhập hoặc làm thẻ để lưu dữ liệu vào tài khoản">
+              <PixelIcon name="heart" size={2} /><span>Đăng nhập</span>
+            </button>
+          : <button type="button" disabled={leaving} onClick={() => void leave()} className="home-exit" aria-label="Ra ngoài (đăng xuất)" title="Đăng xuất trên thiết bị này">
+              <PixelIcon name="door" size={2} /><span aria-hidden>Ra ngoài</span>
+            </button>}
       </header>
       <main className="home-main">
         <RoomScene autoLampOn={['dusk', 'night'].includes(dayPart(now))} reduced={reduced} hourOverride={hourOverride}
@@ -176,6 +203,7 @@ export default function DaisyHome({ userId, username, offline = false, loginName
           onAte={() => say('Miếng phô mai cuối cùng cũng vừa hai má mình!')} onWidth={setStageWidth} />
         <div className="home-dock" style={{ maxWidth: stageWidth || undefined }}>
           {(!panel && slip) || <DialogueBox line={line.text} lineId={line.id} reduced={reduced} />}
+          {guest && !guest.persistent && <p className="clock-scope" role="status">Trình duyệt đang không cho lưu trên máy này, nên dữ liệu chỉ còn đến khi bạn đóng tab. Đăng nhập để giữ lại.</p>}
           <nav aria-label="Đồ vật trong phòng" className="home-shortcuts">
             {(['diary', 'fridge', 'calendar', 'clock', 'jars'] as const).map(id => (
               <button key={id} type="button" onClick={() => open(id)} className="home-shortcut" aria-haspopup="dialog"
@@ -188,14 +216,20 @@ export default function DaisyHome({ userId, username, offline = false, loginName
         </div>
       </main>
       <GameWindow open={windowPanel !== null}
-        title={windowPanel === 'jars' || jar ? 'Hũ lúc rảnh' : windowPanel === 'account' ? 'Thẻ khách quen' : windowPanel ? OBJECT_LABEL[windowPanel] : ''}
+        title={windowPanel === 'jars' || jar ? 'Hũ lúc rảnh' : windowPanel === 'account' ? 'Thẻ khách quen'
+          : windowPanel === 'signin' ? 'Đăng nhập' : windowPanel === 'move' ? 'Chuyển dữ liệu' : windowPanel ? OBJECT_LABEL[windowPanel] : ''}
         icon={windowPanel ? isIdeaJar(windowPanel) ? 'jar' : PANEL_ICON[windowPanel] : undefined}
         onClose={closePanel} footer={slip}>
         {panel === 'diary' && <DiaryPanel userId={userId} now={now} />}
         {panel === 'fridge' && <FridgePanel userId={userId} />}
         {panel === 'calendar' && <CalendarPanel userId={userId} now={deviceNow} reminders={reminders} device={device} />}
         {panel === 'clock' && <ClockPanel now={deviceNow} reminders={reminders} device={device} />}
-        {panel === 'account' && !offline && onUsernameChanged && <AccountPanel loginName={loginName} onUsernameChanged={onUsernameChanged} />}
+        {panel === 'account' && !offline && onUsernameChanged && <AccountPanel userId={userId} loginName={loginName} email={accountEmail}
+          onUsernameChanged={onUsernameChanged} onMoved={afterMove} />}
+        {panel === 'move' && !offline && <div className="clock-panel account-panel">
+          <GuestMoveCard userId={userId} onMoved={afterMove} onDeclined={closePanel} />
+        </div>}
+        {panel === 'signin' && guest && <div className="clock-panel account-panel"><AuthForm inRoom /></div>}
         {panel === 'jars' && <JarPicker slips={slips} counts={counts} onChoose={open} returnTo={backToJar} />}
         {jar && <IdeaJarPanel key={jar} jar={jar} slips={slips} reduced={reduced}
           draw={drawn} landed={!!visibleDraw} onDraw={() => pull(jar)}

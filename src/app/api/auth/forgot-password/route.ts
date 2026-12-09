@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { isRateLimited } from '../../../../lib/rate-limit';
 import { planPasswordReset } from '../../../../lib/account-security';
+import { isPlaceholderEmail } from '../../../../lib/placeholder-email';
 import { clientIp, readServerSecretKey, readSupabaseEnv, statelessClientOptions } from '../../../../lib/server-supabase-env';
 
 // Forgot password. The answer never depends on whether the account exists: a well-formed request
@@ -24,6 +25,8 @@ export async function POST(request: NextRequest) {
 
   const plan = planPasswordReset(input, {
     isLimited: key => isRateLimited(key, 3, 15 * 60 * 1000),
+    // A username-only account has no mailbox: sending would only burn Supabase's mail quota.
+    canMail: email => !isPlaceholderEmail(email),
     findEmailByUsername: async username => {
       // Only a username-shaped identifier needs the secret key, and only after the response is sent.
       const serverKey = readServerSecretKey('forgot-password');
