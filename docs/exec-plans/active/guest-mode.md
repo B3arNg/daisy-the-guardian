@@ -1,6 +1,6 @@
 # Guest mode, optional account, username-only sign-up
 
-Branch `B3arNg/feat-guest-mode` (based on develop `afcda3c`, item 36 included). Status: code, 131 unit tests, tsc, lint and build pass; the migration is applied on production; the sign-up, sign-in, change-name, change-password, add-email-guard and guest-move API paths passed 31/31 on production with throwaway `zz.test.*` accounts (all deleted). Browser acceptance: see "Evidence" at the end.
+Branch `B3arNg/feat-guest-mode` (based on develop `afcda3c`, item 36 included). Status: code, 131 unit tests, tsc, lint and build pass; the migration is applied on production; the sign-up, sign-in, change-name, change-password, add-email-guard and guest-move API paths passed 31/31 on production with throwaway `zz.test.*` accounts (all deleted). Browser acceptance passed (see Evidence).
 
 ## What changed for people
 
@@ -34,12 +34,16 @@ Branch `B3arNg/feat-guest-mode` (based on develop `afcda3c`, item 36 included). 
 
 Sign-up: invalid name, weak password, success (placeholder email, profile username), name taken, case-insensitive duplicate. Sign-in by username, wrong password refused. Change username and change password on a no-email account (old password refused afterwards). Forgot-password for a no-email account answers `ok`. Add-email guards: 401, invalid email, placeholder refused, wrong password refused, has-email. An email-style account still signs in by email and username. Guest → account move with read-back, `chosen_at` preserved, second move adds nothing, anon RPC denied, a future-dated receipt refused, another account cannot read the moved diary. Cleanup left 0 profiles and 0 auth users under the prefix. Evidence: `temp-artifact/guest-mode/prod-api-results.json`.
 
+## Evidence (browser, 2026-12-09)
+
+Run by an Antigravity worker through Orca in Orca's built-in browser 1.4.299 (Chrome/156.0.8078.129), localhost against the production backend, throwaway `zz.test.*` accounts, revision `adc39ad` (docs-only commits after). Phase A (flag off, 13 checks: guest use of diary, fridge, calendar, jar and clock; reload; 0 requests to supabase.co out of 150 in guest mode; sign-up invalid/weak/success/taken/case; move prompt and move; sign-out; sign-in; second profile sync; change password; add-email notice; email account by email and username; declined move; 390 px) all PASS, no defects: `temp-artifact/guest-mode/browser/A/results.md`. Phase B (flag on: full-screen sign-in, no guest room, sign-up, sign-in/out, forgot-password answers the same for real and made-up names, 390 px) all PASS: `temp-artifact/guest-mode/browser/B/results.md`. The "existing email account" was created with the admin API for the test. All test accounts and their rows were then deleted (3 users, 0 profiles and 0 room rows left, none orphaned). Schema fact: `emotion_logs.user_id` references `auth.users` with no cascade, so deleting any account that has diary rows fails ("Database error deleting user") until its rows are removed first.
+
 ## Not verified
 
 - Real mail: there is no SMTP and no inbox we control, so the email-add success path was not run against production, and neither was a delivered reset mail. Token behaviour was probed earlier with admin `generateLink` on throwaway accounts only.
 - Whether GoTrue tries to mail the `.invalid` current address once SMTP exists (the route completes that half through `generateLink` first, but this needs one check after SMTP is set up; otherwise the owner decides on `mailer_secure_email_change_enabled`).
 - An expired email-change link lands on the reset card (`otp_expired` is treated as reset).
-- Real phones, Google sign-in.
+- Real phones, Google sign-in, `npm run preview:room` in a browser (it served `/thu` with 200 only).
 
 ## Before release (this work and item 36 together)
 
