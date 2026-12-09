@@ -53,7 +53,7 @@ Open:
 ## Decisions
 
 - `CLAUDE.md` stays a one-line `@AGENTS.md` pointer; write rules into `AGENTS.md`.
-- Security is RLS. The browser uses only the anon key; the server secret key (`DAISY_SUPABASE_SECRET_KEY` on Vercel) is used solely by `/api/auth/sign-in`.
+- Security is RLS. The browser uses only the anon key; the server secret key (`DAISY_SUPABASE_SECRET_KEY` on Vercel) is used only by username lookups (sign-in, forgot-password).
 - Next.js is 16.2.6: read `node_modules/next/dist/docs/` before writing framework code.
 - Credentials: private `.env.local` and `.env.control.local`, Git-ignored; use per project in a child process with an explicit project ref. Never copy values into docs.
 - Hosts keep their own `TASK.md` / `PROJECT_OVERVIEW.md`; compare before copying.

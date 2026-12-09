@@ -49,9 +49,10 @@ The hosted calendar, clock and jars have ten owner policies. [Hosted catalog and
 ## 5. Auth & Security
 
 - Supabase Auth: sign-in by username or email + password, sign-up with username + email, and Google OAuth. A username (`public.profiles`, created by the `on_auth_user_created` trigger from signup metadata) is resolved to its account by `/api/auth/sign-in` with the server-only secret key; the browser receives session tokens only and calls `setSession`. Email sign-in stays in the browser. Accounts without a profile (Google, older) sign in by email. Migration: `supabase/migrations/20261117161232_profiles_username.sql`.
+- Account settings (branch work, [plan](docs/exec-plans/active/account-enhancements.md)): the room's name tag opens name and password changes. `POST /api/account/password` re-checks the current password on the server and signs out other sessions; `public.change_username` is the only write path to `profiles.username`; `POST /api/auth/forgot-password` answers the same for every account and the emailed link lands on `/reset-password`. Password policy: 8 characters.
 - `src/app/page.tsx` is the gate: `getSession()` on mount plus an `onAuthStateChange`
   subscription; unauthenticated renders `<Auth />`.
-- Tenancy is enforced by RLS (own-row SELECT/INSERT/UPDATE/DELETE on `emotion_logs`; the open "for all users" policies were dropped on 2026-11-18). The browser uses only the anon key. The server-only secret key (selected by `src/lib/server-supabase-key.ts`) is used solely by `/api/auth/sign-in`; never use it to work around a policy.
+- Tenancy is enforced by RLS (own-row SELECT/INSERT/UPDATE/DELETE on `emotion_logs`; the open "for all users" policies were dropped on 2026-11-18). The browser uses only the anon key. The server-only secret key (selected by `src/lib/server-supabase-key.ts`) is used solely by `/api/auth/sign-in` and `/api/auth/forgot-password` (username to account lookup); never use it to work around a policy.
 - `utils/supabase.ts` requires a valid app URL and anon key to initialize.
 
 ## 6. Cross-device reads
