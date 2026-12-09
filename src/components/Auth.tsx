@@ -241,7 +241,7 @@ export default function Auth() {
           </div>
 
           <div className="border-t-2 border-ink bg-paper-2 px-5 py-3 text-center">
-            <button type="button" onClick={switchMode} className="text-2xl text-ink underline decoration-2 underline-offset-4 hover:text-wood-700">
+            <button type="button" onClick={switchMode} className="min-h-11 text-2xl text-ink underline decoration-2 underline-offset-4 hover:text-wood-700">
               {mode === 'login' ? 'Lần đầu tới? Làm thẻ khách quen' : mode === 'signup' ? 'Có thẻ rồi? Vào nhà' : 'Nhớ ra rồi? Vào nhà'}
             </button>
           </div>

@@ -23,8 +23,9 @@ The signed-in room on private HTTPS port 8443 uses hosted account storage for Di
 
 ## Account features (change name, change password, forgot password)
 
-Built on `B3arNg/feature-account-enhancements`; unit tests, tsc, lint and build pass. [Plan, decisions and release needs](docs/exec-plans/active/account-enhancements.md)
-- [ ] Migration `20261209100000` unapplied and no browser or mail test yet: no hosted test project exists (`tyqvfgvxoiwkwrckzanu` is production). Awaiting the owner.
+Built on `B3arNg/feature-account-enhancements`; 98 tests, tsc, lint and build pass. [Plan, decisions and release needs](docs/exec-plans/active/account-enhancements.md)
+- [x] Migration `20261209100000` applied to production `tyqvfgvxoiwkwrckzanu` on 2026-12-09 (owner approved; additive; rollback SQL kept under `temp-artifact/account/`). Tested there with three throwaway accounts, all deleted afterwards.
+- [ ] Code release not done (no push, PR or deploy). Needs: allow-list `https://daisytheguardian.space/reset-password` in Supabase Auth redirect URLs, and custom SMTP for real reset mail.
 
 ## Local integration
 

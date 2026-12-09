@@ -1,6 +1,6 @@
 # Account features: change name, change password, forgot password
 
-Branch `B3arNg/feature-account-enhancements`. Status: code, unit tests, tsc, lint and build pass; the migration is not applied anywhere and no browser or email scenario has run, because `tyqvfgvxoiwkwrckzanu` (production) is the only hosted Supabase project.
+Branch `B3arNg/feature-account-enhancements`. Status: code, 98 unit tests, tsc, lint, build and an in-memory Postgres (PGlite) check of the SQL pass. `tyqvfgvxoiwkwrckzanu` (production) is the only hosted project, so on 2026-12-09 the owner approved applying the migration there and testing with throwaway `zz.test.*` accounts (all deleted afterwards). Verified on the real backend: `change_username` (invalid, success, cooldown, taken, no direct UPDATE, anon denied) and, in a browser, change name, change password (wrong current, weak, mismatch, success, old password refused, other sessions revoked) and the reset link (used link refused, reset works once, old password refused). Not tested: reset mail delivery (no inbox we control; links came from `admin.generateLink`), Google sign-in, real phones.
 
 ## Prior art
 
@@ -19,6 +19,6 @@ Branch `B3arNg/feature-account-enhancements`. Status: code, unit tests, tsc, lin
 
 ## Before release
 
-1. Apply the migration to a test backend, then run: change name (success, taken, invalid, cooldown), change password (wrong current, weak, success then old password refused), forgot password (unknown account same answer, link works once, expired or reused fails), at phone width.
-2. Order matters: apply the migration before deploying the code, or renaming returns only the generic failure message. An expired sign-up confirmation link that lands on `/` (`error_code=otp_expired`) also shows the reset card; its copy ("link expired, used or wrong; go back to the door") fits both.
+1. Done on production (see Status). Still to try with a real inbox after SMTP exists: the forgot-password form for an existing account, end to end.
+2. The migration is already applied, so the code can be deployed any time. Confirmed on production: localhost is not in the Auth redirect allow list, so a link requested with `redirectTo` on another host lands on the Vercel site URL instead. An expired sign-up confirmation link that lands on `/` (`error_code=otp_expired`) also shows the reset card; its copy ("link expired, used or wrong; go back to the door") fits both.
 3. Production: apply the migration; add `https://daisytheguardian.space/reset-password` (and the other hosts) to the Supabase redirect allow list; set up custom SMTP (built-in mail is limited to 2 per hour and team addresses); optionally enable "require current password" in Auth settings; consider an email template using `token_hash` plus `verifyOtp` against link scanners.
