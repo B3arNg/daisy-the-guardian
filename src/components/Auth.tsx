@@ -4,7 +4,8 @@ import { useState, useSyncExternalStore } from 'react';
 import { supabase } from '../utils/supabase';
 import { parseUsername } from '../lib/username';
 import { clearReminderReturn, rememberOAuthDestination, wantsReminders } from '../lib/reminder-destination';
-import { USERNAME_HINT_VI, authMessageVi } from '../lib/auth-messages';
+import { PASSWORD_HINT_VI, USERNAME_HINT_VI, accountCodeVi, authMessageVi } from '../lib/auth-messages';
+import { PASSWORD_MIN_LENGTH } from '../lib/account-security';
 import OutsideScene from './OutsideScene';
 
 function readHourOverride() {
@@ -20,7 +21,7 @@ export default function Auth() {
   const [username, setUsername] = useState(''); // signup
   const [email, setEmail] = useState(''); // signup
   const [password, setPassword] = useState('');
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
   const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
 
   const handleAuth = async (e: React.FormEvent) => {
@@ -29,7 +30,17 @@ export default function Auth() {
     setMessage(null);
 
     try {
-      if (mode === 'signup') {
+      if (mode === 'forgot') {
+        const response = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier }),
+        });
+        const result = await response.json().catch(() => null);
+        // The same answer whether or not the account exists; only malformed or throttled requests differ.
+        if (!response.ok || !result?.ok) throw new Error(accountCodeVi(result?.code));
+        setMessage({ type: 'success', text: 'Nếu tài khoản có thật, Daisy đã gửi thư đặt lại mật khẩu vào email của bạn. Mở thư và bấm vào liên kết nhé (liên kết chỉ dùng được một lần).' });
+      } else if (mode === 'signup') {
         const name = parseUsername(username);
         if (!name) throw new Error(`Tên chưa hợp lệ. ${USERNAME_HINT_VI}`);
         const { error } = await supabase.auth.signUp({
@@ -87,8 +98,14 @@ export default function Auth() {
   };
 
   const switchMode = () => {
-    setMode(mode === 'login' ? 'signup' : 'login');
+    setMode(mode === 'signup' ? 'login' : mode === 'login' ? 'signup' : 'login');
     setMessage(null);
+  };
+
+  const openForgot = () => {
+    setMode('forgot');
+    setMessage(null);
+    setPassword('');
   };
 
   return (
@@ -101,16 +118,19 @@ export default function Auth() {
         <main className="px-frame pop-in w-full max-w-[420px]">
           <div className="border-b-2 border-ink bg-paper-2 px-5 pt-1 pb-3">
             <h1 className="px-plaque font-display -mt-6 text-xl sm:text-2xl">
-              {mode === 'login' ? 'Gõ cửa nhà Daisy' : 'Làm thẻ khách quen'}
+              {mode === 'login' ? 'Gõ cửa nhà Daisy' : mode === 'signup' ? 'Làm thẻ khách quen' : 'Quên mật khẩu'}
             </h1>
             <p className="mt-2 text-2xl leading-tight text-ink-soft">
               {mode === 'login'
                 ? 'Daisy đang thức canh nhà. Cho cô ấy biết bạn là ai nhé.'
-                : 'Chọn một cái tên để Daisy nhớ mặt bạn.'}
+                : mode === 'signup'
+                  ? 'Chọn một cái tên để Daisy nhớ mặt bạn.'
+                  : 'Cho Daisy biết tên hoặc email của bạn, cô ấy sẽ gửi thư để đặt mật khẩu mới.'}
             </p>
           </div>
 
           <div className="space-y-4 px-5 py-4">
+            {mode !== 'forgot' && <>
             <button type="button" onClick={handleGoogleLogin} disabled={loading} className="px-btn px-btn--paper w-full text-2xl">
               <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden>
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -126,9 +146,10 @@ export default function Auth() {
               hoặc
               <span className="h-0.5 flex-1 bg-paper-line" />
             </div>
+            </>}
 
             <form onSubmit={handleAuth} className="space-y-3">
-              {mode === 'login' ? (
+              {mode !== 'signup' ? (
                 <div>
                   <label htmlFor="identifier" className="font-display mb-1 block text-sm">Tên hoặc email</label>
                   <input
@@ -182,7 +203,7 @@ export default function Auth() {
                   </div>
                 </>
               )}
-              <div>
+              {mode !== 'forgot' && <div>
                 <label htmlFor="password" className="font-display mb-1 block text-sm">Mật khẩu</label>
                 <input
                   id="password"
@@ -192,9 +213,17 @@ export default function Auth() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
+                  minLength={mode === 'signup' ? PASSWORD_MIN_LENGTH : undefined}
+                  aria-describedby={mode === 'signup' ? 'password-hint' : undefined}
                   className="px-input"
                 />
-              </div>
+                {mode === 'signup' && <p id="password-hint" className="mt-1 text-lg leading-tight text-ink-soft">{PASSWORD_HINT_VI}</p>}
+                {mode === 'login' && (
+                  <button type="button" onClick={openForgot} className="mt-1 min-h-11 text-xl text-ink underline decoration-2 underline-offset-4 hover:text-wood-700">
+                    Quên mật khẩu?
+                  </button>
+                )}
+              </div>}
 
               {message && (
                 <p
@@ -206,14 +235,14 @@ export default function Auth() {
               )}
 
               <button type="submit" disabled={loading} className="px-btn w-full text-2xl">
-                {loading ? 'Đang mở cửa...' : mode === 'login' ? 'Vào nhà' : 'Làm thẻ'}
+                {loading ? 'Đang mở cửa...' : mode === 'login' ? 'Vào nhà' : mode === 'signup' ? 'Làm thẻ' : 'Gửi thư đặt lại'}
               </button>
             </form>
           </div>
 
           <div className="border-t-2 border-ink bg-paper-2 px-5 py-3 text-center">
             <button type="button" onClick={switchMode} className="text-2xl text-ink underline decoration-2 underline-offset-4 hover:text-wood-700">
-              {mode === 'login' ? 'Lần đầu tới? Làm thẻ khách quen' : 'Có thẻ rồi? Vào nhà'}
+              {mode === 'login' ? 'Lần đầu tới? Làm thẻ khách quen' : mode === 'signup' ? 'Có thẻ rồi? Vào nhà' : 'Nhớ ra rồi? Vào nhà'}
             </button>
           </div>
         </main>

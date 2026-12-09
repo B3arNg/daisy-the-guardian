@@ -21,6 +21,11 @@ Open:
 
 The signed-in room on private HTTPS port 8443 uses hosted account storage for Diary, calendar, clock and all three jars. The original `/thu?hour=14` trial keeps its browser-local data. The approved migrations and their three matching history rows committed together on `tyqvfgvxoiwkwrckzanu` in transaction `2063`. [Owner instructions](temp-artifact/room-account-sync/report.md) · [Hosted receipt](temp-artifact/room-account-sync/hosted-activation/receipt.md)
 
+## Account features (change name, change password, forgot password)
+
+Built on `B3arNg/feature-account-enhancements`; unit tests, tsc, lint and build pass. [Plan, decisions and release needs](docs/exec-plans/active/account-enhancements.md)
+- [ ] Migration `20261209100000` unapplied and no browser or mail test yet: no hosted test project exists (`tyqvfgvxoiwkwrckzanu` is production). Awaiting the owner.
+
 ## Local integration
 
 - The canonical Windows checkout is `D:/Code/daisy-the-guardian` on `develop`. The room redesign, open wheel and draggable standing lampshade are integrated local changes.

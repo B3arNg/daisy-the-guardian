@@ -12,6 +12,7 @@ import DiaryPanel from './DiaryPanel';
 import FridgePanel from './FridgePanel';
 import CalendarPanel from './CalendarPanel';
 import ClockPanel, { DueSlip } from './ClockPanel';
+import AccountPanel from './AccountPanel';
 import { useRoomReminders } from '../../hooks/useRoomReminders';
 import { useReminderDevice } from '../../hooks/useReminderDevice';
 import { clearReminderReturn, opensReminders } from '../../lib/reminder-destination';
@@ -43,10 +44,16 @@ function clock(hourOverride: number | null, at = new Date()) {
 }
 
 
-type RoomPanel = HotspotId | JarId | 'jars';
-const PANEL_ICON: Record<HotspotId | 'jars', IconName> = { diary: 'book', fridge: 'fridge', calendar: 'calendar', clock: 'clock', jars: 'jar' };
+type RoomPanel = HotspotId | JarId | 'jars' | 'account';
+const PANEL_ICON: Record<HotspotId | 'jars' | 'account', IconName> = { diary: 'book', fridge: 'fridge', calendar: 'calendar', clock: 'clock', jars: 'jar', account: 'heart' };
 
-export default function DaisyHome({ userId, username, offline = false }: { userId: string; username: string; offline?: boolean }) {
+export default function DaisyHome({ userId, username, offline = false, loginName = null, onUsernameChanged }: {
+  userId: string; username: string; offline?: boolean;
+  /** The saved sign-in name; null when the account has none. */
+  loginName?: string | null;
+  /** Account settings (name, password) open from the name tag when this is provided and the room is not the offline trial. */
+  onUsernameChanged?: (name: string) => void;
+}) {
   const reduced = usePrefersReducedMotion();
   const hourOverride = useHourOverride();
   const [deviceNow, setDeviceNow] = useState(() => new Date());
@@ -150,7 +157,12 @@ export default function DaisyHome({ userId, username, offline = false }: { userI
       <header className="home-hud" style={{ maxWidth: stageWidth || undefined }}>
         <div className="home-name">
           <h1 className="font-display">Nhà của Daisy</h1>
-          <span className="home-guest">{username}</span>
+          {!offline && onUsernameChanged
+            ? <button type="button" className="home-account" onClick={() => open('account')} aria-haspopup="dialog"
+                aria-label={`Thẻ khách quen của ${username}: đổi tên, đổi mật khẩu`} title="Đổi tên, đổi mật khẩu">
+                <PixelIcon name="heart" size={2} /><span className="home-guest" aria-hidden>{username}</span>
+              </button>
+            : <span className="home-guest">{username}</span>}
         </div>
         {exitError && <span role="alert">Chưa đăng xuất được. Bạn thử lại nhé.</span>}
         <button type="button" disabled={leaving} onClick={() => void leave()} className="home-exit" aria-label="Ra ngoài (đăng xuất)" title="Đăng xuất trên thiết bị này">
@@ -175,13 +187,15 @@ export default function DaisyHome({ userId, username, offline = false }: { userI
           </nav>
         </div>
       </main>
-      <GameWindow open={windowPanel !== null} title={windowPanel === 'jars' || jar ? 'Hũ lúc rảnh' : windowPanel ? OBJECT_LABEL[windowPanel] : ''}
+      <GameWindow open={windowPanel !== null}
+        title={windowPanel === 'jars' || jar ? 'Hũ lúc rảnh' : windowPanel === 'account' ? 'Thẻ khách quen' : windowPanel ? OBJECT_LABEL[windowPanel] : ''}
         icon={windowPanel ? isIdeaJar(windowPanel) ? 'jar' : PANEL_ICON[windowPanel] : undefined}
         onClose={closePanel} footer={slip}>
         {panel === 'diary' && <DiaryPanel userId={userId} now={now} />}
         {panel === 'fridge' && <FridgePanel userId={userId} />}
         {panel === 'calendar' && <CalendarPanel userId={userId} now={deviceNow} reminders={reminders} device={device} />}
         {panel === 'clock' && <ClockPanel now={deviceNow} reminders={reminders} device={device} />}
+        {panel === 'account' && !offline && onUsernameChanged && <AccountPanel loginName={loginName} onUsernameChanged={onUsernameChanged} />}
         {panel === 'jars' && <JarPicker slips={slips} counts={counts} onChoose={open} returnTo={backToJar} />}
         {jar && <IdeaJarPanel key={jar} jar={jar} slips={slips} reduced={reduced}
           draw={drawn} landed={!!visibleDraw} onDraw={() => pull(jar)}

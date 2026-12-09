@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from '../utils/supabase';
+import { initialAuthRedirect, supabase } from '../utils/supabase';
 import Auth from '../components/Auth';
+import ResetPassword from '../components/ResetPassword';
 import DaisyHome from '../components/room/DaisyHome';
 
 export default function Home() {
@@ -56,8 +57,14 @@ export default function Home() {
     );
   }
 
+  // A reset link that landed here (the redirect allow-list fell back to the site root) must not open the room
+  // with its recovery session; it goes to the new-password form instead.
+  if (initialAuthRedirect.recovery || initialAuthRedirect.error === 'otp_expired') return <ResetPassword />;
+
   if (!session) return <Auth />;
 
-  const username = profile?.name || session.user.email?.split('@')[0] || 'bạn';
-  return <DaisyHome key={session.user.id} userId={session.user.id} username={username} />;
+  const loginName = profile?.name ?? null;
+  const username = loginName || session.user.email?.split('@')[0] || 'bạn';
+  return <DaisyHome key={session.user.id} userId={session.user.id} username={username} loginName={loginName}
+    onUsernameChanged={name => setProfile({ userId: session.user.id, name })} />;
 }

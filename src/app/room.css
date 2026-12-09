@@ -145,3 +145,14 @@
 @media (max-width: 400px) {
   .home-shortcut { flex-direction: column; }
 }
+
+/* Name tag that opens the account card (name and password). */
+.home-account {
+  display: flex; align-items: center; gap: 7px; min-width: 44px; min-height: 44px; padding: 0 10px; cursor: pointer;
+  border: 1px solid var(--wood-700); border-radius: 3px; color: var(--wood-100); font-size: 20px;
+}
+.home-account:hover, .home-account:active { background: var(--wood-900); color: var(--cream); }
+.home-account svg { flex: none; }
+@media (max-width: 640px) {
+  .home-account { min-width: 44px; justify-content: center; padding: 0; border-color: transparent; }
+}
