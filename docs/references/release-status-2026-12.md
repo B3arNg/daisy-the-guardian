@@ -1,0 +1,7 @@
+# Release status moved from PROJECT_OVERVIEW.md (2026-12-09)
+
+Verbatim from the overview, links adjusted for this folder.
+
+The owner approved public activation of the fridge, jars and reminders with Supabase Cron. [PR #3](https://github.com/B3arNg/daisy-the-guardian/pull/3) is merged and released. Its branch-preview sandbox expired (HTTP 410). Hosted reminder push and the room camera fix (the camera follows Daisy on her pixel grid) run from public main `29266c5` ([PR #6](https://github.com/B3arNg/daisy-the-guardian/pull/6), released 2026-12-09) with the guarded minute job. The Windows fixture on 35841 demonstrated native delivery on Brave. The offline phone demo uses 3114. [Combined acceptance](../../temp-artifact/room-refinements-integration/joint/report.md) · [Release evidence](../../temp-artifact/room-refinements-public/) · [Sender plan](../exec-plans/active/room-reminder-safe-wake.md)
+
+- Keys and production rollback (item 31 and the released sender, 2026-12-08): the legacy JWT secret is revoked; apps use the publishable key and per-host `sb_secret_` keys; on Vercel sign-in reads only `DAISY_SUPABASE_SECRET_KEY`. Production serves `29266c5` as `dpl_EpYu9BVeLhZHqiCYHwiEXXT5DjHK` (2026-12-09); after a sender full stop, roll back only to `dpl_EoCLZAR488q57Hre1xg8aeqaKhJC` (`27aa28b`), `dpl_CgGXom8m7R9Zj7akz2cSrv8p91B4` or a later verified build. [Keys, bindings and rollback](../SECURITY.md#supabase-keys-vercel-bindings-and-production-rollback)
