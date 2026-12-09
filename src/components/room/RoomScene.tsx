@@ -19,6 +19,7 @@ import type { CoreEmotion } from '../../game/emotionMeta';
 import { OBJECT_HINT, OBJECT_LABEL } from '../../game/copy';
 import { isIdeaJar, jarLabel, JAR_IDS, JarShake, type JarDraw, type JarId } from '../../game/ideaJars';
 import { createJarPainter, JAR_FEET } from '../../game/jarArt';
+import { RoomCamera } from '../../game/roomCamera';
 
 const MIN_VIEW = 112; // narrowest slice of the room (logical px) shown on small screens
 const ORDER: RoomObject[] = ['fridge', 'clock', 'diary', ...CURTAIN_IDS, 'trailingPlant', 'uprightPlant', 'calendar', 'lamp', ...JAR_IDS, 'wheel', 'bowl'];
@@ -121,7 +122,10 @@ export default function RoomScene({
   const dish = useRef(new RockingMotion());
   const particles = useRef<Particle[]>([]);
   const bowl = useRef<{ treat: CoreEmotion | null }>({ treat: null });
-  const cam = useRef({ x: 80, manualUntil: 0 });
+  const cam = useRef(new RoomCamera(80));
+  // Compatibility mouse events after a tap carry hover too. Only a real mouse or pen steers the camera.
+  // x is the cursor inside the view, in room px.
+  const pointer = useRef<{ kind: string; x: number | null }>({ kind: 'mouse', x: null });
   const drag = useRef<SceneDrag | null>(null);
   const tilt = useRef({ angle: 0, release: null as { angle: number; time: number } | null });
   const tapTarget = useRef<EventTarget | null>(null);
@@ -336,17 +340,16 @@ export default function RoomScene({
 
       // camera
       if (lay) {
-        const maxX = ROOM_W - lay.viewW;
-        let target = cam.current.x;
-        if (maxX <= 0) target = 0;
-        else if (!drag.current && !live.current.browsingJars && t > cam.current.manualUntil) {
-          const r = hot && shape(hot);
-          target = (r ? r.x + r.w / 2 : d.x) - lay.viewW / 2;
-        }
-        target = Math.max(0, Math.min(maxX, target));
-        cam.current.x = rm ? target : cam.current.x + (target - cam.current.x) * (1 - Math.exp(-dt * 4));
-        cam.current.x = Math.max(0, Math.min(Math.max(0, maxX), cam.current.x));
-        const cx = Math.round(cam.current.x);
+        const keyboard = source === 'keyboard';
+        const steering = hot && (keyboard || pointer.current.kind !== 'touch')
+          ? { id: hot, keyboard, pointerX: keyboard ? null : pointer.current.x } : null;
+        cam.current.step({
+          dt, daisyX: d.x, viewW: lay.viewW, roomW: ROOM_W, hover: steering,
+          rectOf: id => shape(id as RoomObject),
+          held: !!drag.current || live.current.browsingJars || t <= cam.current.manualUntil, reduced: rm,
+        });
+        // Draw on Daisy's pixel grid so she does not shiver against the room while it follows her.
+        const cx = cam.current.pixel(Math.round(d.x), ROOM_W - lay.viewW);
 
         ctx.imageSmoothingEnabled = false;
         const cy = ROOM_H - lay.viewH;
@@ -411,8 +414,14 @@ export default function RoomScene({
   const roomPoint = (e: Pick<React.MouseEvent, 'clientX' | 'clientY'>): RoomPoint => {
     const rect = canvasRef.current!.getBoundingClientRect();
     const lay = live.current.layout!;
-    return { x: (e.clientX - rect.left) / lay.s + Math.round(cam.current.x),
+    return { x: (e.clientX - rect.left) / lay.s + (cam.current.drawnX ?? Math.round(cam.current.x)),
       y: (e.clientY - rect.top) / lay.s + ROOM_H - lay.viewH };
+  };
+
+  const trackPointer = (e: React.PointerEvent) => {
+    pointer.current.kind = e.pointerType;
+    const canvas = canvasRef.current, lay = live.current.layout;
+    if (canvas && lay) pointer.current.x = (e.clientX - canvas.getBoundingClientRect().left) / lay.s;
   };
 
   const brushPlants = (e: React.PointerEvent) => {
@@ -562,7 +571,8 @@ export default function RoomScene({
     <div ref={wrapRef} className="relative flex min-h-0 w-full flex-1 items-center justify-center">
       <div
         className="room-picture relative"
-        onPointerMoveCapture={brushPlants}
+        onPointerDownCapture={trackPointer}
+        onPointerMoveCapture={e => { trackPointer(e); brushPlants(e); }}
         onPointerLeave={() => { mouseSample.current = null; }}
         style={{
           width: cssW,
