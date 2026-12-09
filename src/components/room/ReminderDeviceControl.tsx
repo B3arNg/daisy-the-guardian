@@ -2,7 +2,7 @@ import type { ReminderDevice } from '../../hooks/useReminderDevice';
 
 const label = {
   loading: 'Đang kiểm tra…',
-  offline: 'Phòng thử chỉ nhắc khi bạn vào phòng.',
+  offline: 'Lời nhắc chỉ hiện khi phòng đang mở hoặc khi bạn mở lại phòng. Đăng nhập để nhận thông báo khi đã đóng tab.',
   unconfigured: 'Phòng này chưa bật gửi thông báo đến thiết bị.',
   unsupported: 'Máy này chưa hỗ trợ. Trên iPhone, thêm Daisy vào Màn hình chính rồi mở lại.',
   denied: 'Trình duyệt đang chặn thông báo. Bạn có thể đổi trong quyền của trang.',

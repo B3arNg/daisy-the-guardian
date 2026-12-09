@@ -332,3 +332,8 @@ dialog.room-dialog[data-window=jar] { width: min(490px, calc(100vw - 20px)); }
   .book-tabs button[aria-pressed=true] span::before { margin-right: 4px; }
   .period-days, .period-calendar .month-weekdays { gap: 1px; }
 }
+
+/* Account card: sign-in name and password. */
+dialog.room-dialog[data-window=heart] { width: min(470px, calc(100vw - 20px)); }
+.account-title { font-size: 27px; line-height: 1.3; }
+.account-section { border-top: 2px solid var(--rule); padding-top: 12px; margin-top: 4px; }

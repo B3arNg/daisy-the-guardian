@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { IdeaSlip } from '../game/ideaJars';
-import { supabase } from '../utils/supabase';
+import { useRoomClient } from '../lib/local-room/room-client';
 import { onRoomReturn } from '../lib/on-room-return';
 
 const table = 'room_idea_slips';
 const fields = 'id, jar, idea';
 
 export function useIdeaSlips(userId: string) {
+  const db = useRoomClient();
   const [rows, setRows] = useState<IdeaSlip[] | null>(null);
   const [readError, setReadError] = useState('');
   const [topic, setTopic] = useState<string | null>(null);
@@ -27,7 +28,7 @@ export function useIdeaSlips(userId: string) {
         const found: IdeaSlip[] = [];
         const pageSize = 200;
         for (let from = 0; ; from += pageSize) {
-          const { data, error } = await supabase.from(table).select(fields).eq('user_id', userId)
+          const { data, error } = await db.from(table).select(fields).eq('user_id', userId)
             .order('id').range(from, from + pageSize - 1).abortSignal(controller.signal);
           if (controller.signal.aborted) return;
           if (error) {
@@ -47,7 +48,7 @@ export function useIdeaSlips(userId: string) {
 
     async function readTopic() {
       try {
-        const { data, error } = await supabase.from('room_jar_topics').select('topic').eq('user_id', userId)
+        const { data, error } = await db.from('room_jar_topics').select('topic').eq('user_id', userId)
           .limit(1).abortSignal(controller.signal);
         if (controller.signal.aborted) return;
         if (error) throw error;
@@ -57,7 +58,7 @@ export function useIdeaSlips(userId: string) {
         if (!controller.signal.aborted) setTopicError('Chưa đọc được tên hũ.');
       }
     }
-  }, [userId]);
+  }, [db, userId]);
 
   useEffect(() => {
     mounted.current = true;
@@ -89,27 +90,27 @@ export function useIdeaSlips(userId: string) {
   }
 
   async function add(row: IdeaSlip) {
-    const { error } = await supabase.from(table).upsert({ user_id: userId, ...row },
+    const { error } = await db.from(table).upsert({ user_id: userId, ...row },
       { onConflict: 'user_id,id', ignoreDuplicates: true });
     if (error) throw error;
     replaced(row.id, row);
   }
 
   async function edit(row: IdeaSlip) {
-    const { data, error } = await supabase.from(table).update({ idea: row.idea }).eq('user_id', userId)
+    const { data, error } = await db.from(table).update({ idea: row.idea }).eq('user_id', userId)
       .eq('id', row.id).select(fields).single();
     if (error) throw error;
     replaced(row.id, data);
   }
 
   async function remove(id: string) {
-    const { error } = await supabase.from(table).delete().eq('user_id', userId).eq('id', id);
+    const { error } = await db.from(table).delete().eq('user_id', userId).eq('id', id);
     if (error) throw error;
     replaced(id);
   }
 
   async function rename(topic: string) {
-    const { error } = await supabase.from('room_jar_topics').upsert({ user_id: userId, topic }, { onConflict: 'user_id' });
+    const { error } = await db.from('room_jar_topics').upsert({ user_id: userId, topic }, { onConflict: 'user_id' });
     if (error) throw error;
     if (!mounted.current) return;
     setTopic(topic);

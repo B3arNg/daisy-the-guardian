@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dayKey, weekdayLong } from '../../game/stats';
-import { supabase } from '../../utils/supabase';
+import { useRoomClient } from '../../lib/local-room/room-client';
 import { onRoomReturn } from '../../lib/on-room-return';
 import PixelIcon from './PixelIcon';
 import ClockPanel from './ClockPanel';
@@ -45,6 +45,7 @@ export default function CalendarPanel({ userId, now, reminders, device }: {
 function MonthPage({ userId, month, today, onSaving }: {
   userId: string; month: Date; today: string; onSaving: (busy: boolean) => void;
 }) {
+  const db = useRoomClient();
   const dates = useMemo(() => Array.from({ length: new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate() },
     (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1)), [month]);
   const [marks, setMarks] = useState<Set<string> | null>(null);
@@ -61,7 +62,7 @@ function MonthPage({ userId, month, today, onSaving }: {
     const controller = new AbortController();
     read.current = controller;
     try {
-      const { data, error } = await supabase.from('period_days').select('day').eq('user_id', userId)
+      const { data, error } = await db.from('period_days').select('day').eq('user_id', userId)
         .gte('day', dayKey(dates[0])).lte('day', dayKey(dates[dates.length - 1])).abortSignal(controller.signal);
       if (controller.signal.aborted) return;
       if (error) setReadError(['PGRST205', '42P01'].includes(error.code) ? 'unavailable' : 'network');
@@ -72,7 +73,7 @@ function MonthPage({ userId, month, today, onSaving }: {
     } catch {
       if (!controller.signal.aborted) setReadError('network');
     }
-  }, [dates, userId]);
+  }, [dates, db, userId]);
   useEffect(() => {
     mounted.current = true;
     queueMicrotask(() => void refresh());
@@ -90,8 +91,8 @@ function MonthPage({ userId, month, today, onSaving }: {
     setStatus('');
     try {
       const result = mark
-        ? await supabase.from('period_days').upsert({ user_id: userId, day }, { onConflict: 'user_id,day', ignoreDuplicates: true })
-        : await supabase.from('period_days').delete().eq('user_id', userId).eq('day', day);
+        ? await db.from('period_days').upsert({ user_id: userId, day }, { onConflict: 'user_id,day', ignoreDuplicates: true })
+        : await db.from('period_days').delete().eq('user_id', userId).eq('day', day);
       if (result.error) throw result.error;
       setMarks(current => {
         const next = new Set(current);

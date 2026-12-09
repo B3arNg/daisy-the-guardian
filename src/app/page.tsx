@@ -2,9 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from '../utils/supabase';
+import { initialAuthRedirect, supabase } from '../utils/supabase';
 import Auth from '../components/Auth';
+import ResetPassword from '../components/ResetPassword';
 import DaisyHome from '../components/room/DaisyHome';
+import GuestRoom from '../components/room/GuestRoom';
+import { realEmail } from '../lib/placeholder-email';
+import { signInRequired } from '../lib/sign-in-required';
+
+// Build-time switch (see docs/exec-plans/active/guest-mode.md): off lets anyone walk in as a guest.
+const SIGN_IN_REQUIRED = signInRequired(process.env.NEXT_PUBLIC_DAISY_REQUIRE_SIGN_IN);
 
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
@@ -56,8 +63,17 @@ export default function Home() {
     );
   }
 
-  if (!session) return <Auth />;
+  // A reset link that landed here (the redirect allow-list fell back to the site root) must not open the room
+  // with its recovery session; it goes to the new-password form instead.
+  if (initialAuthRedirect.recovery || initialAuthRedirect.error === 'otp_expired') return <ResetPassword />;
 
-  const username = profile?.name || session.user.email?.split('@')[0] || 'bạn';
-  return <DaisyHome key={session.user.id} userId={session.user.id} username={username} />;
+  if (!session) return SIGN_IN_REQUIRED ? <Auth /> : <GuestRoom />;
+
+  const loginName = profile?.name ?? null;
+  // A username-only account's email is an internal placeholder: never greet by it.
+  const current = realEmail(session.user.email);
+  const username = loginName || current?.split('@')[0] || 'bạn';
+  return <DaisyHome key={session.user.id} userId={session.user.id} username={username} loginName={loginName}
+    accountEmail={{ current, pending: realEmail(session.user.new_email) }}
+    onUsernameChanged={name => setProfile({ userId: session.user.id, name })} />;
 }

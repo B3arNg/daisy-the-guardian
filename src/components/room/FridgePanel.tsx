@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { drawMeal, type Meal } from '../../game/dishes';
 import { useFridgeRead } from '../../hooks/useFridgeRead';
 import { confirmMeal, readChoices, readMeals } from '../../lib/fridge';
+import { useRoomClient } from '../../lib/local-room/room-client';
 import FridgeMenuEditor from './FridgeMenuEditor';
 import PixelIcon from './PixelIcon';
 
@@ -15,8 +16,9 @@ function ReadError({ refresh, children }: { refresh: () => void; children: React
 }
 
 function ChoiceHistory({ userId }: { userId: string }) {
+  const db = useRoomClient();
   const [limit, setLimit] = useState(20);
-  const read = useCallback((signal: AbortSignal) => readChoices(userId, limit, signal), [userId, limit]);
+  const read = useCallback((signal: AbortSignal) => readChoices(db, userId, limit, signal), [db, userId, limit]);
   const history = useFridgeRead(read);
   return <section aria-label="Lịch sử chốt món">
     {history.failed && <ReadError refresh={history.refresh}>Chưa đọc được lịch sử.</ReadError>}
@@ -35,6 +37,7 @@ type Attempt = { id: string; meal: Meal };
 function MenuPages({ userId, meals, failed, refresh }: {
   userId: string; meals: Meal[]; failed: boolean; refresh: () => Promise<void>;
 }) {
+  const db = useRoomClient();
   const [tab, setTab] = useState<Tab>('draw');
   const lastKey = 'daisy:last-fridge-draw:' + userId;
   const [pick, setPick] = useState(() => {
@@ -70,7 +73,7 @@ function MenuPages({ userId, meals, failed, refresh }: {
     try {
       const next = attempt ?? { id: crypto.randomUUID(), meal: dish };
       setAttempt(next);
-      await confirmMeal(userId, next.id, next.meal);
+      await confirmMeal(db, userId, next.id, next.meal);
       setSaved(true);
     } catch (cause) {
       if ((cause as { code?: string })?.code === '42501') {
@@ -119,7 +122,8 @@ function MenuPages({ userId, meals, failed, refresh }: {
 }
 
 export default function FridgePanel({ userId }: { userId: string }) {
-  const read = useCallback((signal: AbortSignal) => readMeals(userId, signal), [userId]);
+  const db = useRoomClient();
+  const read = useCallback((signal: AbortSignal) => readMeals(db, userId, signal), [db, userId]);
   const menu = useFridgeRead(read);
   if (menu.data) return <MenuPages userId={userId} meals={menu.data} failed={menu.failed} refresh={menu.refresh} />;
   return menu.failed ? <ReadError refresh={menu.refresh}>Chưa mở được thực đơn.</ReadError> : <p role="status">Đang mở tủ lạnh…</p>;

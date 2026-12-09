@@ -22,9 +22,13 @@ land here). This file adds project-specific guidance and wins on direct conflict
 - Clear inherited `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` only in the child process before loading the local control file. Pass its PAT and explicit target only to that child command. Stop when the token is empty, masked or invalid; do not fall back to global login/keyring credentials or switch dashboard accounts.
 - Verify the intended project reference and access before mutations. Pass project flags explicitly; `SUPABASE_PROJECT_REF` in the local file records the target and is not automatically consumed by every CLI command. Never dump env files or reveal keys in tool output.
 
-Application variables: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The server-only secret key is read solely by `src/app/api/auth/sign-in/route.ts` (username sign-in) through `src/lib/server-supabase-key.ts`: on Vercel only the app-owned `DAISY_SUPABASE_SECRET_KEY` (an `sb_secret_` key, never a managed integration variable); off Vercel it falls back to `SUPABASE_SERVICE_ROLE_KEY`. Never prefix it `NEXT_PUBLIC_` or import it from client code.
+Application variables: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The server-only secret key is read solely by the four routes that need the admin API, `src/app/api/auth/sign-in/route.ts` and `src/app/api/auth/forgot-password/route.ts` (username to account), `src/app/api/auth/sign-up/route.ts` (username-only sign-up) and `src/app/api/account/email/route.ts` (adding an email), through `src/lib/server-supabase-key.ts` (via `src/lib/server-supabase-env.ts`): on Vercel only the app-owned `DAISY_SUPABASE_SECRET_KEY` (an `sb_secret_` key, never a managed integration variable); off Vercel it falls back to `SUPABASE_SERVICE_ROLE_KEY`. Never prefix it `NEXT_PUBLIC_` or import it from client code.
 Read the intended target from `.env.control.local`, compare it with the app URL and TASK.md, and retain any staging/production identity guards.
 Windows command details remain in the host's private `SUPABASE-CONTROL.md` when present. Preserve private env files and credential backups during cleanup.
+
+## Guest mode and the sign-in-required flag
+
+The site opens as a guest room (data in this browser, no Supabase calls); signing in is optional ([plan](docs/exec-plans/active/guest-mode.md)). Set the build-time variable `NEXT_PUBLIC_DAISY_REQUIRE_SIGN_IN=1` (or `true`, `yes`, `on`) to bring back the sign-in-required screen; it is off by default and a change needs a rebuild. Sign-up is username + password only (placeholder `.invalid` email); never mail such an address.
 
 ## Documentation navigation
 

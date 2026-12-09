@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { byDeadline, type RoomReminder } from '../game/reminders';
-import { supabase } from '../utils/supabase';
+import { useRoomClient } from '../lib/local-room/room-client';
 import { onRoomReturn } from '../lib/on-room-return';
 
 const table = 'room_reminders';
@@ -10,6 +10,7 @@ const fields = 'id, message, due_at';
 const pageSize = 200;
 
 export function useRoomReminders(userId: string) {
+  const db = useRoomClient();
   const [rows, setRows] = useState<RoomReminder[] | null>(null);
   const [readError, setReadError] = useState('');
   const read = useRef<AbortController | null>(null);
@@ -23,7 +24,7 @@ export function useRoomReminders(userId: string) {
     try {
       const found: RoomReminder[] = [];
       for (let from = 0; ; from += pageSize) {
-        const { data, error } = await supabase.from(table).select(fields).eq('user_id', userId)
+        const { data, error } = await db.from(table).select(fields).eq('user_id', userId)
           .order('due_at').order('id').range(from, from + pageSize - 1).abortSignal(controller.signal);
         if (controller.signal.aborted) return;
         if (error) {
@@ -39,7 +40,7 @@ export function useRoomReminders(userId: string) {
     } catch {
       if (!controller.signal.aborted) setReadError('Daisy chưa đọc được lời nhắc. Bạn thử tải lại nhé.');
     }
-  }, [userId]);
+  }, [db, userId]);
 
   useEffect(() => {
     mounted.current = true;
@@ -63,7 +64,7 @@ export function useRoomReminders(userId: string) {
 
   const add = async (row: RoomReminder) => {
     // The draft keeps its UUID after an uncertain write. A retry cannot enqueue another copy.
-    const { error } = await supabase.from(table).upsert({ user_id: userId, ...row },
+    const { error } = await db.from(table).upsert({ user_id: userId, ...row },
       { onConflict: 'user_id,id', ignoreDuplicates: true });
     if (error) throw error;
     if (!mounted.current) return;
@@ -82,7 +83,7 @@ export function useRoomReminders(userId: string) {
     setPending(new Set(removing.current));
     setRemoveError(null);
     try {
-      const { error } = await supabase.from(table).delete().eq('user_id', userId).eq('id', id);
+      const { error } = await db.from(table).delete().eq('user_id', userId).eq('id', id);
       if (error) throw error;
       if (!mounted.current) return false;
       read.current?.abort();
@@ -107,6 +108,7 @@ export function useRoomReminders(userId: string) {
 export type RoomReminders = ReturnType<typeof useRoomReminders>;
 
 function useDueReminder(userId: string, id: string | undefined, deadline: string | undefined, refresh: () => Promise<void>) {
+  const db = useRoomClient();
   const [presented, setPresented] = useState<string | null>(null);
   useEffect(() => {
     if (!id || !deadline) return;
@@ -134,7 +136,7 @@ function useDueReminder(userId: string, id: string | undefined, deadline: string
       const { signal } = controller;
       const present = async () => {
         // A different tab can acknowledge or cancel while this one is waiting for the lock.
-        const { data, error } = await supabase.from(table).select('id').eq('user_id', userId)
+        const { data, error } = await db.from(table).select('id').eq('user_id', userId)
           .eq('id', id).abortSignal(signal);
         if (signal.aborted) return;
         if (error) throw error;
@@ -166,6 +168,6 @@ function useDueReminder(userId: string, id: string | undefined, deadline: string
       window.removeEventListener('pageshow', check);
       window.removeEventListener('pagehide', release);
     };
-  }, [userId, id, deadline, refresh]);
+  }, [db, userId, id, deadline, refresh]);
   return presented;
 }
