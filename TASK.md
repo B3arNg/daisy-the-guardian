@@ -6,6 +6,10 @@ Live work board: current job, open items, decisions, handoff. Architecture is in
 
 The owner selected **Bật trên web chính** for item 30. This covers the public room, three additive migrations, production Web Push and one Supabase minute job. [PR #3](https://github.com/B3arNg/daisy-the-guardian/pull/3) packages the accepted code as `f9fd3ee` on the prior public commit. The three migrations are live (ledger 9 rows). Item 31 (2026-12-08): the leaked legacy HS256 secret is revoked and legacy API keys are disabled. Production, the owner-app and `:3000` (rebuilt at `714b42a` via `temp-artifact/ordinary-room-3000/app.mjs`) use the publishable key and new per-host secret keys. On Vercel, username sign-in reads only the app-owned, Production-only `DAISY_SUPABASE_SECRET_KEY`, so the integration-managed `SUPABASE_SERVICE_ROLE_KEY` can no longer break it ([PR #4](https://github.com/B3arNg/daisy-the-guardian/pull/4), `6efa6db`). [Auth hotfix (VI)](temp-artifact/room-refinements-public/auth-hotfix/report.md) Generic Preview username sign-in fails closed; a Preview needs its own branch-scoped key. Linux is hypothetical. [Rotation report (VI)](temp-artifact/room-refinements-public/rotation-item31/report.md) The Supabase Preview check fails on known migration timestamp drift. [Status (VI)](temp-artifact/room-refinements-public/takeover/report.md) · [Release evidence](temp-artifact/room-refinements-public/) · [Activation and rollback](docs/exec-plans/completed/room-reminder-push.md)
 
+## Room camera jitter (branch `B3arNg/fix-room-camera-jitter`, local only)
+
+Cause: hover replaced Daisy as the camera target, and the hotspot buttons move with the camera, so recentring slid the object off the resting cursor, ended the hover and swung back (100–169 reversals per walk at 640 px). A tap's compatibility hover also stuck on phones (42 px off Daisy). Fix: `src/game/roomCamera.ts` gives one Daisy target; pointer hover only reveals a cut-off object, capped to stay under the cursor and keep Daisy 20 px in view, after a 0.12 s dwell and 0.25 s grace; touch hover never steers; frame-rate-independent critically damped spring. `RoomScene.tsx` uses it; tests in `test/room-camera.test.mjs`. Checks: 79/79 tests, tsc, lint 0 errors, build (placeholder public env). Brave 158 probe: 0 reversals in walks, phone follow error 0. [Evidence](temp-artifact/camera-jitter/report.md) · [Preview](http://127.0.0.1:3135/thu?hour=14). Untested: real phones and mouse, Orca browser, `:3000`.
+
 ## Item 30: guarded credential-free hosted reminder wake
 
 pg_net's queue grants `ALL` to `PUBLIC` and cannot be revoked on hosted Daisy, so the one minute job queues a credential-free wake to `/api/reminders/wake` only when a device has due work, using the claim's own due predicate. Idle minutes make no application request. The app authenticates to the database with its own secret; the database chooses leased, due, opted-in devices and their destinations. `/dispatch`, the Vault-reading tick and the history purge are gone. [Plan, cost, rollout and rollback](docs/exec-plans/active/room-reminder-safe-wake.md) · [Evidence](../orca/worktrees/daisy-the-guardian/room-reminder-safe-sender/temp-artifact/safe-sender/report.md)
@@ -13,7 +17,6 @@ pg_net's queue grants `ALL` to `PUBLIC` and cannot be revoked on hosted Daisy, s
 Live since 2026-12-08 10:19 UTC: public main `27aa28b` (tree `eebf86f`; PR #5 merged by fast-forward) serves both aliases as `dpl_EoCLZAR488q57Hre1xg8aeqaKhJC`. The production worker secret was rotated, its hash stored and the one `postgres`-owned job `daisy-room-reminders` scheduled; old sender Vault entries were deleted. Real idle ticks succeed with 0 rows and no request; one hosted pg_net probe got 204. Production has 0 enrolled devices. Before release: one instance 17/17, Preview `dpl_GBJFRZDvTV8Lg1MHX4eDxS6Qavuk` 23/23, native Windows notification and 121 fixture checks (pg_cron/pg_net stand-ins).
 
 Open:
-- [x] Canonical `develop` fast-forwarded to the private branch `f079adb` (item 32, 2026-12-08). Its code, assets and operations SQL equal public `27aa28b`; only one migration comment and one test literal keep the owner's real example username, which `main` replaced with a fictional one.
 - [ ] First real due delivery is unobserved (no devices yet); check `cron.job_run_details` and one `net._http_response` then.
 - Rollback: full stop (plan) as `postgres`, then only `dpl_CgGXom8m7R9Zj7akz2cSrv8p91B4` or newer; the noted hash is in the private safe-sender folder.
 
@@ -40,7 +43,6 @@ Open:
 ## Open items carried over
 
 - [ ] A real-account hosted sign-in is unverified (owner's private-tab check). Production passes the nonexistent-user probe (401).
-- [x] The release-time 502 on the phone trial was resolved. Port 3114 serves the verified offline bundle; 8443 serves the account room. [Phone recovery](temp-artifact/phone-preview/850a66d87f90-20261208-0048/report.md)
 - [ ] Not tested: Google OAuth round trip, email sign-up with a real confirmation mail, accounts without a profile (they sign in by email).
 - [ ] The two Google accounts were given a weak password at the owner's request; change it.
 - [ ] Local migration `20261118120000_profiles_username_allow_dot.sql` is recorded remotely as `20261118083721`; rename before any `supabase db push`.

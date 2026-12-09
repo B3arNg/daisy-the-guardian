@@ -56,3 +56,8 @@ Open the wall clock to set a one-time reminder in device-local time. Daisy keeps
 Tap one of the three glass jars on the shelf to write, edit or remove an idea. Shake that jar back and forth or choose “Rút một mẩu” to draw from it. The paper stays available for the next visit. [Clip, storage boundaries and combined verification](../../temp-artifact/room-idea-jars/accepted/report.md)
 
 Open the red Diary on the small table below the window. Its cloth cover opens to three paper tabs. Daisy Ink supplies Vietnamese lettering for this book, the fridge menu, calendar and room shortcuts. The bowl still feeds Daisy. The review room starts with two fictional pages and keeps sample pages and calendar dates in this browser profile. Run `npm run preview:room` to serve it on loopback with Docker off. The ordinary signed-in room at port 3000 uses its configured backend.
+
+## Resolved items moved from TASK.md (2026-12-09)
+
+- [x] Canonical `develop` fast-forwarded to the private branch `f079adb` (item 32, 2026-12-08). Its code, assets and operations SQL equal public `27aa28b`; only one migration comment and one test literal keep the owner's real example username, which `main` replaced with a fictional one.
+- [x] The release-time 502 on the phone trial was resolved. Port 3114 serves the verified offline bundle; 8443 serves the account room. [Phone recovery](temp-artifact/phone-preview/850a66d87f90-20261208-0048/report.md)
