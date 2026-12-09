@@ -95,10 +95,41 @@ export class RoomCamera {
   readonly gate = new HoverGate();
   private keyboard = false;
   private anchor: number | null = null;
+  /** The whole-pixel camera last drawn, and Daisy's drawn x relative to it. */
+  drawnX: number | null = null;
+  private offset = 0;
+  private lastX: number;
   x: number;
 
   constructor(x: number) {
     this.x = x;
+    this.lastX = x;
+  }
+
+  /**
+   * Picks the whole-pixel camera to draw. Rounding the camera and Daisy separately makes them
+   * cross pixel boundaries on different frames while she walks and the camera follows, so she
+   * shivers 1 room px against the room. Any pixel within 1 px of the smooth x is allowed: while
+   * the camera moves with her it steps on the same frame she does, otherwise it stays put, and
+   * when the old pixel no longer fits it moves to the fitting pixel nearest the old one, so a
+   * fast camera still steps one pixel at a time. daisyPx is Daisy's rounded centre.
+   */
+  pixel(daisyPx: number, maxX: number): number {
+    const x = this.x, delta = x - this.lastX, top = Math.max(0, maxX);
+    const moving = Math.abs(delta) > 0.002 ? Math.sign(delta) : 0;
+    this.lastX = x;
+    const fits = (c: number) => c >= 0 && c <= top && Math.abs(c - x) < 1;
+    const prev = this.drawnX, locked = daisyPx - this.offset;
+    let c: number;
+    if (prev !== null && fits(locked) && (locked === prev || Math.sign(locked - prev) === moving)) c = locked;
+    else if (prev !== null && fits(prev)) c = prev;
+    else if (prev !== null) {
+      const lo = clamp(Math.floor(x), 0, top), hi = clamp(Math.ceil(x), 0, top);
+      c = Math.abs(lo - prev) <= Math.abs(hi - prev) ? lo : hi;
+    } else c = clamp(Math.round(x), 0, top);
+    this.drawnX = c;
+    this.offset = daisyPx - c;
+    return c;
   }
 
   /**

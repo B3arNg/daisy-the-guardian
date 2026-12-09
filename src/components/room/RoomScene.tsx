@@ -343,11 +343,13 @@ export default function RoomScene({
         const keyboard = source === 'keyboard';
         const steering = hot && (keyboard || pointer.current.kind !== 'touch')
           ? { id: hot, keyboard, pointerX: keyboard ? null : pointer.current.x } : null;
-        const cx = Math.round(cam.current.step({
+        cam.current.step({
           dt, daisyX: d.x, viewW: lay.viewW, roomW: ROOM_W, hover: steering,
           rectOf: id => shape(id as RoomObject),
           held: !!drag.current || live.current.browsingJars || t <= cam.current.manualUntil, reduced: rm,
-        }));
+        });
+        // Draw on Daisy's pixel grid so she does not shiver against the room while it follows her.
+        const cx = cam.current.pixel(Math.round(d.x), ROOM_W - lay.viewW);
 
         ctx.imageSmoothingEnabled = false;
         const cy = ROOM_H - lay.viewH;
@@ -412,7 +414,7 @@ export default function RoomScene({
   const roomPoint = (e: Pick<React.MouseEvent, 'clientX' | 'clientY'>): RoomPoint => {
     const rect = canvasRef.current!.getBoundingClientRect();
     const lay = live.current.layout!;
-    return { x: (e.clientX - rect.left) / lay.s + Math.round(cam.current.x),
+    return { x: (e.clientX - rect.left) / lay.s + (cam.current.drawnX ?? Math.round(cam.current.x)),
       y: (e.clientY - rect.top) / lay.s + ROOM_H - lay.viewH };
   };
 

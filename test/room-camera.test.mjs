@@ -139,3 +139,65 @@ test('the camera never overshoots when Daisy stops walking, and holds still whil
   const x = cam.x;
   for (let i = 0; i < 30; i++) assert.equal(step(20, true), x);
 });
+
+// Daisy walks at her real speed and the camera follows. Her drawn x and the drawn camera are both
+// whole pixels; her screen x is their difference.
+function walkOnScreen(drawn, { fps = 120, seconds = 4, from = 90, to = 150, viewW = 205, start = 0 } = {}) {
+  const cam = new RoomCamera(start), dt = 1 / fps, screen = [], cams = [];
+  let x = from;
+  for (let i = 0; i < seconds * fps; i++) {
+    x += Math.sign(to - x) * Math.min(Math.abs(to - x), 22 * dt);
+    cam.step({ dt, daisyX: x, viewW, roomW: ROOM_W, hover: null, rectOf: () => CLOCK, held: false, reduced: false });
+    const bx = Math.round(x - 16), cx = drawn(cam, bx, ROOM_W - viewW);
+    cams.push(cx);
+    screen.push(bx - cx);
+  }
+  return { screen, cams };
+}
+
+test('rounding the camera on its own makes Daisy shiver on screen while it follows her (regression model)', () => {
+  const { screen } = walkOnScreen(cam => Math.round(cam.x));
+  assert.ok(reversals(screen) > 20, `expected a shiver, got ${reversals(screen)} reversals`);
+});
+
+test('the drawn camera keeps Daisy steady on screen while it follows her', () => {
+  for (const fps of [60, 120, 144]) {
+    for (const [from, to] of [[90, 150], [160, 60]]) {
+      const { screen, cams } = walkOnScreen((cam, bx, maxX) => cam.pixel(bx, maxX), { fps, from, to, start: Math.max(0, from - 102.5) });
+      assert.ok(reversals(screen) <= 1, `fps ${fps} ${from}->${to}: screen reversed ${reversals(screen)} times`);
+      assert.ok(reversals(cams) === 0, `fps ${fps} ${from}->${to}: camera reversed`);
+      assert.ok(cams.every(c => c >= 0 && c <= ROOM_W - 205));
+    }
+  }
+});
+
+test('the drawn camera stays within a pixel of the smooth one and holds still when the camera does', () => {
+  const cam = new RoomCamera(40.5);
+  // Held at a fractional x while Daisy walks: the drawn camera must not follow her steps.
+  const drawn = new Set();
+  for (let bx = 100; bx < 130; bx++) drawn.add(cam.pixel(bx, 51));
+  assert.equal(drawn.size, 1);
+  // A moving camera with Daisy standing still steps monotonically and never lags by a pixel.
+  const xs = [];
+  for (let i = 0; i <= 100; i++) {
+    cam.x = 40.5 + i * 0.1;
+    const c = cam.pixel(120, 51);
+    assert.ok(Math.abs(c - cam.x) < 1, `${c} vs ${cam.x}`);
+    xs.push(c);
+  }
+  assert.equal(reversals(xs), 0);
+  // At the room edges it is clamped.
+  cam.x = 0; assert.equal(cam.pixel(10, 51), 0);
+  cam.x = 51; assert.equal(cam.pixel(200, 51), 51);
+});
+
+test('a fast camera still steps one pixel at a time when it can', () => {
+  const cam = new RoomCamera(40);
+  let prev = cam.pixel(120, 200);
+  for (let i = 1; i <= 100; i++) {
+    cam.x = 40 + i * 0.7; // under one pixel per frame, as in a hover swing
+    const c = cam.pixel(120, 200);
+    assert.ok(Math.abs(c - prev) <= 1, `jumped ${c - prev} px at frame ${i}`);
+    prev = c;
+  }
+});
