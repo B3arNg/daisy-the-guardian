@@ -50,7 +50,7 @@ The hosted calendar, clock and jars have ten owner policies. [Hosted catalog and
 
 - Guest first: with no session `page.tsx` renders `GuestRoom` (browser-local storage, no Supabase calls); sign-in is optional and offers to move guest data into the account. `NEXT_PUBLIC_DAISY_REQUIRE_SIGN_IN=1` (build time, off by default) restores the sign-in-required screen. [Plan](docs/exec-plans/active/guest-mode.md)
 - Supabase Auth: sign-in by username or email + password, sign-up with username + password only (`/api/auth/sign-up`, admin API, `.invalid` placeholder email; an email can be added later in the account card), and Google OAuth. A username (`public.profiles`, from signup metadata) is resolved by `/api/auth/sign-in` with the server-only secret key; the browser receives session tokens only. Accounts without a profile (Google, older) sign in by email.
-- Account settings (branch work, [plan](docs/exec-plans/active/account-enhancements.md)): the room's name tag opens name and password changes. `POST /api/account/password` re-checks the current password on the server and signs out other sessions; `public.change_username` is the only write path to `profiles.username`; `POST /api/auth/forgot-password` answers the same for every account and the emailed link lands on `/reset-password`. Password policy: 8 characters.
+- Account settings (released 2026-12-09 in main `4e528ec`, [plan](docs/exec-plans/active/account-enhancements.md)): the room's name tag opens name and password changes. `POST /api/account/password` re-checks the current password on the server and signs out other sessions; `public.change_username` is the only write path to `profiles.username`; `POST /api/auth/forgot-password` answers the same for every account and the emailed link lands on `/reset-password`. Password policy: 8 characters.
 - `src/app/page.tsx` is the gate: `getSession()` plus `onAuthStateChange`; no session renders `<GuestRoom />` (or `<Auth />` when the flag is on).
 - Tenancy is enforced by RLS (own-row SELECT/INSERT/UPDATE/DELETE on `emotion_logs`; the open "for all users" policies were dropped on 2026-11-18). The browser uses only the anon key. The server-only secret key (selected by `src/lib/server-supabase-key.ts`) is used solely by the four admin routes: sign-in, forgot-password, sign-up and account/email; never use it to work around a policy.
 - `utils/supabase.ts` requires a valid app URL and anon key to initialize.
@@ -72,7 +72,7 @@ npm start
 
 Private HTTPS port 8443 serves the account room. The offline trial uses browser-local profiles. Loopback port 3104 responds. The Tailscale trial target on 3114 was restored after release. [Host details](temp-artifact/room-account-sync/report.md)
 
-Public activation of the fridge, jars and reminders is released (main `29266c5`, PR #3 and #6, with the guarded minute job). [Release status and evidence](docs/references/release-status-2026-12.md)
+Public activation of the fridge, jars and reminders is released (PR #3 and #6, with the guarded minute job). Account settings (change name, change password, forgot password) and guest mode are released too (PR #7, main and production `4e528ec`, `dpl_5Srq2DihdoZnZ8PfLYQ6ZG5TVChS`, rollback `dpl_EpYu9BVeLhZHqiCYHwiEXXT5DjHK`); the reset and add-email mails wait for SMTP. [Release status and evidence](docs/references/release-status-2026-12.md)
 
 Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` previews room lighting. Use Orca feature worktrees, integrate on `develop` and release from `main` through GitHub and Vercel.
 
@@ -85,7 +85,7 @@ Run lint, tests, build and browser acceptance for UI changes. `?hour=0..23` prev
 - Supabase `tyqvfgvxoiwkwrckzanu` holds production data. Use an isolated backend for test accounts. Hosted fixtures require separate approval.
 - Application keys live in the private, Git-ignored `.env.local`; a project-scoped control token lives in `.env.control.local` (expires 2027-01-07; Windows holds a matching copy). Never copy values into docs.
 - Control commands: use the repo-local token in a child process, clear any inherited `SUPABASE_ACCESS_TOKEN`, and pass the explicit project ref. No global login fallback.
-- Keys and production rollback (item 31, 2026-12-08): the legacy JWT secret is revoked; apps use the publishable key and per-host `sb_secret_` keys; on Vercel the four admin routes read only `DAISY_SUPABASE_SECRET_KEY`. Production serves `29266c5` (`dpl_EpYu9BVeLhZHqiCYHwiEXXT5DjHK`); the rollback targets are in [the keys and rollback section](docs/SECURITY.md#supabase-keys-vercel-bindings-and-production-rollback).
+- Keys and production rollback (item 31, 2026-12-08): the legacy JWT secret is revoked; apps use the publishable key and per-host `sb_secret_` keys; on Vercel the four admin routes read only `DAISY_SUPABASE_SECRET_KEY`. Production serves `4e528ec` (`dpl_5Srq2DihdoZnZ8PfLYQ6ZG5TVChS`, PR #7); the rollback targets are in [the keys and rollback section](docs/SECURITY.md#supabase-keys-vercel-bindings-and-production-rollback).
 - Vercel CLI cannot deploy production (`vercel deploy --prod` is refused), so production deploys go through `main` on GitHub. Current work and open items: `TASK.md`.
 
 ## Documentation map
