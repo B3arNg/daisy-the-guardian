@@ -1,10 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { MEAL_NAME_LIMIT, type Meal } from '../../game/dishes';
 import { addMeal, editMeal, removeMeal } from '../../lib/fridge';
+import { useRoomClient } from '../../lib/local-room/room-client';
 
 export default function FridgeMenuEditor({ userId, meals, failed, refresh, onPick }: {
   userId: string; meals: Meal[]; failed: boolean; refresh: () => Promise<void>; onPick: (meal: Meal) => void;
 }) {
+  const db = useRoomClient();
   const [editing, setEditing] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -54,10 +56,10 @@ export default function FridgeMenuEditor({ userId, meals, failed, refresh, onPic
       return;
     }
     void change(async () => {
-      if (editing) await editMeal(userId, { id: editing, name });
+      if (editing) await editMeal(db, userId, { id: editing, name });
       else {
         if (draft.current?.name !== name) draft.current = { id: crypto.randomUUID(), name };
-        await addMeal(userId, draft.current);
+        await addMeal(db, userId, draft.current);
       }
       write();
     }, editing ? 'Đã sửa tên món.' : 'Đã thêm món.');
@@ -65,7 +67,7 @@ export default function FridgeMenuEditor({ userId, meals, failed, refresh, onPic
 
   function remove(meal: Meal) {
     void change(async () => {
-      await removeMeal(userId, meal.id);
+      await removeMeal(db, userId, meal.id);
       if (editing === meal.id) write();
     }, 'Đã xóa món.');
   }
