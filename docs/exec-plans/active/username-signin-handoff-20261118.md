@@ -6,7 +6,7 @@ Written on Omarchy for continuing on Windows. Each host keeps its own `TASK.md` 
 
 - **Night Hearth theme.** Colors are semantic tokens in `src/app/globals.css` (`:root` = light, `.dark` = dark; `html` is fixed to `dark`). Components use token classes (`bg-surface`, `text-ink`, `border-line`, `bg-gold`, `bg-joy-soft`, ...), not hex. Palette notes: `docs/DESIGN.md`.
 - **Username sign-in.** Login accepts a username or an email. A username goes to `POST /api/auth/sign-in`, which resolves it with the server-only service-role key and returns only `access_token` and `refresh_token`; the browser calls `supabase.auth.setSession`. Email sign-in stays in the browser. Sign-up takes username + email + password; the `on_auth_user_created` trigger creates the `public.profiles` row from signup metadata. Header greeting reads the username from `profiles`.
-- Files: `src/app/api/auth/sign-in/route.ts`, `src/lib/{server-sign-in,username,rate-limit}.ts`, `src/components/Auth.tsx`, `test/auth-username.test.mjs` (`npm test`, needs Node 22.6+), `supabase/migrations/20261117161232_profiles_username.sql`, `supabase/migrations/20261118120000_profiles_username_allow_dot.sql`.
+- Files: `src/app/api/auth/sign-in/route.ts`, `src/lib/{server-sign-in,username,rate-limit}.ts`, `src/components/Auth.tsx`, `test/auth-username.test.mjs` (`npm test`, needs Node 22.6+), `supabase/migrations/20261117161232_profiles_username.sql`, `supabase/migrations/20261118083721_profiles_username_allow_dot.sql`.
 
 ## Hosted Supabase state (project `tyqvfgvxoiwkwrckzanu`, the only project; treat as production)
 
